@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { Medal, Star } from "lucide-react";
 import { ReportCard } from "../../ui/ReportCard";
 import { cn } from "../../../lib/utils";
+import { Tooltip, TooltipTrigger, TooltipContent } from "../../ui/tooltip";
 
 interface MinMaxReportProps {
   monthReportData: any;
@@ -89,12 +90,40 @@ export const MinMaxReport: React.FC<MinMaxReportProps> = ({
                     )}
                   </td>
                   <td className="py-2.5 text-center pr-4 font-mono tabular-nums">
-                    <span 
-                      className="px-3 py-2 rounded-md text-xs font-bold"
-                      style={{ backgroundColor: `hsl(${hue}, 85%, 90%)`, color: `hsl(${hue}, 85%, 25%)` }}
-                    >
-                      {t.zeroPoints || 0}
-                    </span>
+                    {t.zeroPoints > 0 ? (
+                      <Tooltip>
+                        <TooltipTrigger
+                          className="px-3 py-1.5 rounded-md text-xs font-bold cursor-help inline-flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
+                          style={{ backgroundColor: `hsl(${hue}, 85%, 90%)`, color: `hsl(${hue}, 85%, 25%)` }}
+                        >
+                          {t.zeroPoints}
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="bg-neutral-900 text-white text-xs border border-neutral-800 p-3 max-w-sm rounded-xl shadow-xl">
+                          <div className="space-y-1.5 font-sans text-left">
+                            <div className="font-bold border-b border-neutral-700 pb-1 text-neutral-300 flex items-center justify-between gap-3">
+                              <span>Ciclistas con 0 puntos ({t.zeroPoints})</span>
+                              <span className="text-[10px] text-neutral-400 font-normal">{t.team}</span>
+                            </div>
+                            <div className="max-h-60 overflow-y-auto space-y-1 pt-1 pr-1">
+                              {t.zeroPointsCyclists?.map((c: any, i: number) => (
+                                <div key={i} className="text-xs text-neutral-200 flex items-center gap-1.5">
+                                  <span className="font-medium text-white">{c.ciclista}</span>
+                                  <span className="text-amber-400 font-mono text-[11px] font-semibold">[#{c.round}]</span>
+                                  <span className="text-neutral-400 text-[11px]">({c.team})</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      <span 
+                        className="px-3 py-1.5 rounded-md text-xs font-bold inline-block"
+                        style={{ backgroundColor: `hsl(${hue}, 85%, 90%)`, color: `hsl(${hue}, 85%, 25%)` }}
+                      >
+                        0
+                      </span>
+                    )}
                   </td>
                 </tr>
               )})}
@@ -171,12 +200,40 @@ export const MinMaxReport: React.FC<MinMaxReportProps> = ({
                     )}
                   </td>
                   <td className="py-2.5 text-center pr-4 font-mono tabular-nums">
-                    <span 
-                      className="px-3 py-2 rounded-md text-xs font-bold"
-                      style={{ backgroundColor: `hsl(${hue}, 85%, 90%)`, color: `hsl(${hue}, 85%, 25%)` }}
-                    >
-                      {r.zeroPoints || 0}
-                    </span>
+                    {r.zeroPoints > 0 ? (
+                      <Tooltip>
+                        <TooltipTrigger
+                          className="px-3 py-1.5 rounded-md text-xs font-bold cursor-help inline-flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
+                          style={{ backgroundColor: `hsl(${hue}, 85%, 90%)`, color: `hsl(${hue}, 85%, 25%)` }}
+                        >
+                          {r.zeroPoints}
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="bg-neutral-900 text-white text-xs border border-neutral-800 p-3 max-w-sm rounded-xl shadow-xl">
+                          <div className="space-y-1.5 font-sans text-left">
+                            <div className="font-bold border-b border-neutral-700 pb-1 text-neutral-300 flex items-center justify-between gap-3">
+                              <span>Ciclistas con 0 puntos ({r.zeroPoints})</span>
+                              <span className="text-[10px] text-neutral-400 font-normal">Ronda {r.round}</span>
+                            </div>
+                            <div className="max-h-60 overflow-y-auto space-y-1 pt-1 pr-1">
+                              {r.zeroPointsCyclists?.map((c: any, i: number) => (
+                                <div key={i} className="text-xs text-neutral-200 flex items-center gap-1.5">
+                                  <span className="font-medium text-white">{c.ciclista}</span>
+                                  <span className="text-amber-400 font-mono text-[11px] font-semibold">[#{c.round}]</span>
+                                  <span className="text-neutral-400 text-[11px]">({c.team})</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      <span 
+                        className="px-3 py-1.5 rounded-md text-xs font-bold inline-block"
+                        style={{ backgroundColor: `hsl(${hue}, 85%, 90%)`, color: `hsl(${hue}, 85%, 25%)` }}
+                      >
+                        0
+                      </span>
+                    )}
                   </td>
                 </tr>
               )})}

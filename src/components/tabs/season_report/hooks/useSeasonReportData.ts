@@ -438,6 +438,7 @@ export function useSeasonReportData({ files, leaderboard, selectedMonths, requir
         const totalTeamPts = teamPoints[team] || 0;
         
         let zeroPointsCount = 0;
+        const zeroPointsCyclists: { ciclista: string; round: string; team: string }[] = [];
         eleccionesList.forEach((el) => {
           if (el.team === team) {
             const rNum = parseInt(el.round, 10);
@@ -445,16 +446,24 @@ export function useSeasonReportData({ files, leaderboard, selectedMonths, requir
               const pts = allCyclistPoints[el.ciclista] || 0;
               if (pts === 0) {
                 zeroPointsCount++;
+                zeroPointsCyclists.push({
+                  ciclista: el.ciclista,
+                  round: el.round,
+                  team: el.team,
+                });
               }
             }
           }
         });
+
+        zeroPointsCyclists.sort((a, b) => parseInt(a.round, 10) - parseInt(b.round, 10));
 
         return {
           team: teamNameWithDraftRank,
           draftRank: draftRank !== "-" ? parseInt(draftRank, 10) : 999,
           pts: totalTeamPts,
           zeroPoints: zeroPointsCount,
+          zeroPointsCyclists,
           best: sorted.length > 0 ? [`${sorted[0][0]} <${cyclistRondaMap[sorted[0][0]] || "-"}>`, sorted[0][1]] : null,
           worst: sorted.length > 0 ? [`${sorted[sorted.length - 1][0]} <${cyclistRondaMap[sorted[sorted.length - 1][0]] || "-"}>`, sorted[sorted.length - 1][1]] : null,
         };
@@ -467,27 +476,35 @@ export function useSeasonReportData({ files, leaderboard, selectedMonths, requir
         const sorted = Object.entries(cMap).sort((a, b) => b[1] - a[1]);
         
         let zeroPointsCount = 0;
+        const zeroPointsCyclists: { ciclista: string; round: string; team: string }[] = [];
         eleccionesList.forEach((el) => {
           if (parseInt(el.round, 10) === parseInt(round, 10)) {
             const pts = allCyclistPoints[el.ciclista] || 0;
             if (pts === 0) {
               zeroPointsCount++;
+              zeroPointsCyclists.push({
+                ciclista: el.ciclista,
+                round: el.round,
+                team: el.team,
+              });
             }
           }
         });
 
+        zeroPointsCyclists.sort((a, b) => a.ciclista.localeCompare(b.ciclista));
+
         return {
           round,
           zeroPoints: zeroPointsCount,
+          zeroPointsCyclists,
           best: sorted.length > 0 ? [`${sorted[0][0]} (${monthlyCyclistTeamMap[sorted[0][0]] || ""})`, sorted[0][1]] : null,
           worst: sorted.length > 0 ? [`${sorted[sorted.length - 1][0]} (${monthlyCyclistTeamMap[sorted[sorted.length - 1][0]] || ""})`, sorted[sorted.length - 1][1]] : null,
         };
       })
       .sort((a, b) => parseInt(a.round) - parseInt(b.round));
 
-    
-    
     const bestPicksCount: Record<string, number> = {};
+    const bestPicksDetails: Record<string, { cyclist: string; round: string; pts: number }[]> = {};
     if (leaderboard) {
       leaderboard?.forEach(player => {
         const team = player.nombreEquipo;
@@ -496,22 +513,45 @@ export function useSeasonReportData({ files, leaderboard, selectedMonths, requir
           const draftRank = DRAFT_RANK_MAP[team] || "-";
           const teamNameWithDraftRank = `${team} [#${draftRank}]`;
           bestPicksCount[teamNameWithDraftRank] = 0;
+          bestPicksDetails[teamNameWithDraftRank] = [];
         }
       });
     }
 
     minMaxRound.forEach(r => {
       if (r.best) {
-         // extract the team
-         const bestCyclist = (r.best[0] as string).split(' (')[0];
-         const bestTeam = monthlyCyclistTeamMap[bestCyclist];
+         // extract the cyclist
+         const bestCyclist = (r.best[0] as string).split(' (')[0].trim();
+         let bestTeam = monthlyCyclistTeamMap[bestCyclist] || cyclistTeamMap[bestCyclist];
+         if (!bestTeam) {
+           const foundEl = eleccionesList.find(el => el.ciclista === bestCyclist);
+           if (foundEl) {
+             const draftRank = DRAFT_RANK_MAP[foundEl.team] || "-";
+             bestTeam = `${foundEl.team} [#${draftRank}]`;
+           }
+         }
          if (bestTeam && bestTeam.trim() !== '') {
+           if (bestPicksCount[bestTeam] === undefined) {
+             bestPicksCount[bestTeam] = 0;
+             bestPicksDetails[bestTeam] = [];
+           }
            bestPicksCount[bestTeam] = (bestPicksCount[bestTeam] || 0) + 1;
+           const rStr = r.round.toString().padStart(2, "0");
+           bestPicksDetails[bestTeam].push({
+             cyclist: bestCyclist,
+             round: rStr,
+             pts: Number(r.best[1]) || 0
+           });
          }
       }
     });
+
     const bestPicks = Object.entries(bestPicksCount)
-      .map(([team, count]) => ({ team, count }))
+      .map(([team, count]) => ({ 
+        team, 
+        count,
+        picks: (bestPicksDetails[team] || []).sort((a, b) => parseInt(a.round, 10) - parseInt(b.round, 10))
+      }))
       .sort((a, b) => {
         if (b.count !== a.count) return b.count - a.count;
         return a.team.localeCompare(b.team);

@@ -9,6 +9,8 @@ import { RaceStageBreakdown } from "./stats/RaceStageBreakdown";
 import { RaceRetiredCyclists } from "./stats/RaceRetiredCyclists";
 import { RacePointsPerRound } from "./stats/RacePointsPerRound";
 import { RaceDetailedBreakdown } from "./stats/RaceDetailedBreakdown";
+import { MetricKpiCard } from "../../ui/MetricKpiCard";
+import { Bike, Award, Zap, UserX } from "lucide-react";
 
 interface RaceStatsProps {
   raceCyclists: any[];
@@ -215,8 +217,65 @@ export const RaceStats = ({
     setTimeout(() => setIsDetailedBreakdownTextCopying(false), 2000);
   };
 
+  const statsOverview = React.useMemo(() => {
+    const totalCyclistsCount = raceCyclists?.length || 0;
+    const sortedByPoints = [...(raceCyclists || [])].sort((a, b) => (b.puntos || 0) - (a.puntos || 0));
+    const mvpCyclist = sortedByPoints[0];
+    const mvpName = mvpCyclist?.ciclista || "Sin puntuador";
+    const mvpPoints = mvpCyclist?.puntos || maxCyclistRacePoints || 0;
+    const mvpTeam = mvpCyclist?.equipo || "";
+    const totalPointsAwarded = (raceCyclists || []).reduce((acc: number, c: any) => acc + (c.puntos || 0), 0);
+    const retiredCount = retiredCyclists?.length || 0;
+
+    return {
+      totalCyclistsCount,
+      mvpName,
+      mvpPoints,
+      mvpTeam,
+      totalPointsAwarded,
+      retiredCount,
+    };
+  }, [raceCyclists, maxCyclistRacePoints, retiredCyclists]);
+
   return (
     <>
+      {/* Race Stats Summary Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <MetricKpiCard
+          variant="blue"
+          icon={Bike}
+          title="Ciclistas con Puntos"
+          value={statsOverview.totalCyclistsCount}
+          unit="ciclistas"
+          subtitle="En clasificaciones oficiales de carrera"
+        />
+        <MetricKpiCard
+          variant="amber"
+          icon={Award}
+          title="Ciclista MVP"
+          badge={statsOverview.mvpPoints > 0 ? `${statsOverview.mvpPoints} pts` : undefined}
+          value={<span className="truncate block font-bold text-base sm:text-lg">{statsOverview.mvpName}</span>}
+          subtitle={statsOverview.mvpTeam || "Mayor anotador individual"}
+        />
+        <MetricKpiCard
+          variant="emerald"
+          icon={Zap}
+          title="Puntos Repartidos"
+          value={statsOverview.totalPointsAwarded.toLocaleString()}
+          unit="pts"
+          subtitle="Etapas y clasificación general"
+        />
+        <MetricKpiCard
+          variant={statsOverview.retiredCount > 0 ? "rose" : "neutral"}
+          icon={UserX}
+          title="Abandonos Registrados"
+          value={statsOverview.retiredCount}
+          unit="ciclistas"
+          badge={statsOverview.retiredCount === 0 ? "Sin bajas" : `${statsOverview.retiredCount} DNF/DNS`}
+          subtitle={statsOverview.retiredCount === 0 ? "Todos los participantes finalizaron" : "Corredores retirados o fuera de control"}
+        />
+      </div>
+
       <RaceCyclistsTable
         raceCyclists={raceCyclists}
         minCyclistRacePoints={minCyclistRacePoints}

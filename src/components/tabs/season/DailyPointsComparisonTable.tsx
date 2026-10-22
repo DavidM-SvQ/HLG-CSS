@@ -24,17 +24,8 @@ import { ExportToolbar } from "../../ui/ExportToolbar";
 import { useTableScreenshot } from "../../../hooks/useTableScreenshot";
 import { copyTextToClipboard } from "../../../lib/clipboard";
 import { toast } from "sonner";
-
-function getTeamOrderFormatted(nombreEquipo: string, orden?: string) {
-  const clean = (nombreEquipo || "").replace(/\s*\[#\d+\]$/, "").trim();
-  const rawO = orden || (nombreEquipo ? nombreEquipo.match(/\[#(\d+)\]/)?.[1] : "") || "";
-  const o = rawO ? String(rawO).replace(/^#/, "").padStart(2, "0") : "";
-  return {
-    cleanName: clean,
-    order: o,
-    fullName: o ? `${clean} [#${o}]` : clean,
-  };
-}
+import { getTeamOrderFormatted } from "../../../lib/formatters";
+import { MetricKpiCard } from "../../ui/MetricKpiCard";
 
 interface DailyPointsComparisonTableProps {
   activeTeams: PlayerScore[];
@@ -372,63 +363,51 @@ export function DailyPointsComparisonTable({
         {summaryKpis && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full">
             {/* Top Scorer */}
-            <div className="bg-white p-3.5 rounded-xl border border-neutral-200 shadow-2xs flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200/60">
-                <Trophy className="w-5 h-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <span className="text-[11px] font-medium text-neutral-500 block truncate">
-                  Equipo de la Jornada
-                </span>
-                <span className="text-sm font-bold text-neutral-900 truncate block">
-                  {summaryKpis.topTeam ? getTeamOrderFormatted(summaryKpis.topTeam.nombreEquipo, summaryKpis.topTeam.orden).fullName : "Sin puntos"}
-                </span>
-                <span className="text-xs text-amber-600 font-semibold font-mono tabular-nums">
+            <MetricKpiCard
+              layout="row"
+              variant="amber"
+              icon={Trophy}
+              title="Equipo de la Jornada"
+              value={summaryKpis.topTeam ? getTeamOrderFormatted(summaryKpis.topTeam.nombreEquipo, summaryKpis.topTeam.orden).fullName : "Sin puntos"}
+              subtitle={
+                <span className="font-mono font-semibold tabular-nums text-amber-700">
                   {summaryKpis.topTeam ? `+${summaryKpis.topTeam.puntosDia} pts` : "0 pts"}
                 </span>
-              </div>
-            </div>
+              }
+            />
 
             {/* Best Climber */}
-            <div className="bg-white p-3.5 rounded-xl border border-neutral-200 shadow-2xs flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-200/60">
-                <TrendingUp className="w-5 h-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <span className="text-[11px] font-medium text-neutral-500 block truncate">
-                  Mayor Escalada
-                </span>
-                <span className="text-sm font-bold text-neutral-900 truncate block">
-                  {summaryKpis.bestClimber ? getTeamOrderFormatted(summaryKpis.bestClimber.nombreEquipo, summaryKpis.bestClimber.orden).fullName : "Sin cambios"}
-                </span>
-                <span className="text-xs text-emerald-600 font-semibold">
-                  {summaryKpis.bestClimber
-                    ? `+${summaryKpis.bestClimber.deltaPos} posiciones (${summaryKpis.bestClimber.posPrevia}º → ${summaryKpis.bestClimber.posNueva}º)`
-                    : "Mantiene posiciones"}
-                </span>
-              </div>
-            </div>
+            <MetricKpiCard
+              layout="row"
+              variant="emerald"
+              icon={TrendingUp}
+              title="Mayor Escalada"
+              value={summaryKpis.bestClimber ? getTeamOrderFormatted(summaryKpis.bestClimber.nombreEquipo, summaryKpis.bestClimber.orden).fullName : "Sin cambios"}
+              subtitle={
+                summaryKpis.bestClimber
+                  ? `+${summaryKpis.bestClimber.deltaPos} posiciones (${summaryKpis.bestClimber.posPrevia}º → ${summaryKpis.bestClimber.posNueva}º)`
+                  : "Mantiene posiciones"
+              }
+            />
 
             {/* Races & Total Points */}
-            <div className="bg-white p-3.5 rounded-xl border border-neutral-200 shadow-2xs flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-200/60">
-                <Flag className="w-5 h-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <span className="text-[11px] font-medium text-neutral-500 block truncate">
-                  Carreras y Puntos Repartidos
-                </span>
-                <span className="text-sm font-bold text-neutral-900 truncate block">
-                  {summaryKpis.races.length > 0
-                    ? summaryKpis.races.slice(0, 2).join(", ") +
-                      (summaryKpis.races.length > 2 ? ` (+${summaryKpis.races.length - 2})` : "")
-                    : "Prueba sin clasificar"}
-                </span>
-                <span className="text-xs text-blue-600 font-semibold font-mono tabular-nums">
+            <MetricKpiCard
+              layout="row"
+              variant="blue"
+              icon={Flag}
+              title="Carreras y Puntos Repartidos"
+              value={
+                summaryKpis.races.length > 0
+                  ? summaryKpis.races.slice(0, 2).join(", ") +
+                    (summaryKpis.races.length > 2 ? ` (+${summaryKpis.races.length - 2})` : "")
+                  : "Prueba sin clasificar"
+              }
+              subtitle={
+                <span className="font-mono font-semibold tabular-nums text-blue-700">
                   {summaryKpis.totalPuntosJornada} pts en total
                 </span>
-              </div>
-            </div>
+              }
+            />
           </div>
         )}
 

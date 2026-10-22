@@ -6,6 +6,8 @@ import { Input } from "../../ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../ui/select";
 import { Button } from "../../ui/button";
 import { ReportCard } from "../../ui/ReportCard";
+import { VirtualizedTableBody } from "../../ui/VirtualizedTableBody";
+import { SearchableRaceSelect } from "../../ui/SearchableRaceSelect";
 
 export function InfoPointsTable({
   setInfoSubTab,
@@ -22,8 +24,11 @@ export function InfoPointsTable({
   pointsCategoryFilter,
   setPointsCategoryFilter,
   files,
-  memoizedPointsData
+  memoizedPointsData,
+  uniqueRaces = []
 }: any) {
+  const scrollContainerRef = React.useRef<HTMLDivElement>(null);
+
   return (
     <ReportCard
       title={
@@ -50,12 +55,14 @@ export function InfoPointsTable({
       }}
       headerExtra={
         <div className="flex items-center gap-2 flex-wrap">
-          <Input
-            type="text"
-            placeholder="Buscar carrera..."
-            value={localRaceSearch}
-            onChange={(e) => setLocalRaceSearch(e.target.value)}
-            className="w-48 bg-white border-neutral-300 focus-visible:ring-blue-500 rounded-lg"
+          <SearchableRaceSelect
+            races={uniqueRaces}
+            selectedRace={localRaceSearch}
+            onSelectRace={setLocalRaceSearch}
+            files={files}
+            placeholder="-- Buscar o seleccionar carrera --"
+            widthClass="w-72"
+            showTagInTrigger={false}
           />
           <Select
             value={pointsCategoryFilter}
@@ -101,7 +108,7 @@ export function InfoPointsTable({
           </Button>
         )}
         <div className="flex-1 min-h-0 overflow-hidden">
-          <div className="table-responsive-wrapper min-h-[300px] overflow-auto w-full md:px-0 px-2 pt-2 h-full pb-4 max-w-full">
+          <div ref={scrollContainerRef} className="table-responsive-wrapper min-h-[300px] overflow-auto w-full md:px-0 px-2 pt-2 h-full pb-4 max-w-full">
             <table className="w-full text-sm text-left bg-transparent md:bg-white rounded-xl shadow-sm md:shadow-none md:rounded-lg block md:table border-collapse">
               <thead className="text-xs text-neutral-500 uppercase border-b border-neutral-100 sticky top-0 z-10 shadow-sm hidden md:table-header-group bg-neutral-50 opacity-100">
                 <tr className="bg-neutral-50">
@@ -111,8 +118,13 @@ export function InfoPointsTable({
                   <th className="px-6 py-3 bg-neutral-50 z-20 text-right">Puntos</th>
                 </tr>
               </thead>
-              <tbody className="bg-transparent md:bg-white md:divide-y divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 block md:table-row-group">
-                {memoizedPointsData.map((r: any, idx: number) => (
+              <VirtualizedTableBody
+                items={memoizedPointsData}
+                scrollElementRef={scrollContainerRef}
+                colSpan={4}
+                estimateSize={44}
+                className="bg-transparent md:bg-white md:divide-y divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 block md:table-row-group"
+                renderRow={(r: any, idx: number) => (
                   <tr
                     key={idx}
                     className="hover:bg-neutral-50 transition-colors text-[11px] md:divide-x divide-neutral-100 flex flex-col md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none min-h-[44px]"
@@ -134,8 +146,8 @@ export function InfoPointsTable({
                       <div className="text-right">{getVal(r, "Puntos")}</div>
                     </td>
                   </tr>
-                ))}
-              </tbody>
+                )}
+              />
             </table>
           </div>
         </div>

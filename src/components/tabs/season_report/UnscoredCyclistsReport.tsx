@@ -8,6 +8,8 @@ import { copyImageToClipboard, copyTextToClipboard } from "../../../lib/clipboar
 import { flushSync } from "react-dom";
 import { useTableScreenshot } from "../../../hooks/useTableScreenshot";
 import { Button } from "../../ui/button";
+import { VirtualizedTableBody } from "../../ui/VirtualizedTableBody";
+import { formatTeamWithOrder } from "../../../lib/formatters";
 
 interface UnscoredCyclistsReportProps {
   files: AppState;
@@ -29,6 +31,7 @@ export const UnscoredCyclistsReport: React.FC<UnscoredCyclistsReportProps> = ({
   expandNodeForCapture
 }) => {
   const unscoredTableRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { handleCopyImage: copyUnscoredImage, handleDownloadImage: downloadUnscoredImage, isCopying: isUnscoredTableCopyingState } = useTableScreenshot(unscoredTableRef);
   
   const [unscoredCyclistsSortColumn, setUnscoredCyclistsSortColumn] = useUrlState<string>("unscoredSort", "jugador");
@@ -247,6 +250,7 @@ export const UnscoredCyclistsReport: React.FC<UnscoredCyclistsReportProps> = ({
       className="mt-8"
     >
       <div
+        ref={scrollContainerRef}
         className={cn(
           "overflow-x-auto overflow-y-auto bg-white scrollbar-thin",
           isUnscoredExpanded ? "max-h-none" : "h-[800px]",
@@ -315,14 +319,25 @@ export const UnscoredCyclistsReport: React.FC<UnscoredCyclistsReportProps> = ({
                 </th>
               </tr>
             </thead>
-            <tbody className="md:divide-y divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 block md:table-row-group">
-              {(() => {
-                const maxCarreras = Math.max(...filtered.map((c) => c.carreras), 0);
-                const maxDias = Math.max(...filtered.map((c) => c.dias), 0);
+            {filtered.length === 0 ? (
+              <tbody className="divide-y divide-neutral-100">
+                <tr className="block md:table-row">
+                  <td colSpan={5} className="px-6 py-10 text-center text-neutral-400 italic text-[11px] block md:table-cell w-full">
+                    No hay ciclistas sin puntuar que coincidan con los criterios.
+                  </td>
+                </tr>
+              </tbody>
+            ) : (
+              <VirtualizedTableBody
+                items={filtered}
+                scrollElementRef={scrollContainerRef}
+                colSpan={5}
+                estimateSize={42}
+                className="md:divide-y divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 block md:table-row-group"
+                renderRow={(c, idx) => {
+                  const maxCarreras = Math.max(...filtered.map((item) => item.carreras), 0);
+                  const maxDias = Math.max(...filtered.map((item) => item.dias), 0);
 
-                if (filtered.length === 0) return <tr className="block md:table-row"><td colSpan={5} className="px-6 py-10 text-center text-neutral-400 italic text-[11px] block md:table-cell w-full">No hay ciclistas sin puntuar que coincidan con los criterios.</td></tr>;
-
-                return filtered.map((c, idx) => {
                   let isHiddenVisual = false;
                   if (isUnscoredCopying) {
                     if (isUnscoredCopying === "full") isHiddenVisual = false;
@@ -340,7 +355,9 @@ export const UnscoredCyclistsReport: React.FC<UnscoredCyclistsReportProps> = ({
                     <tr key={idx} className="hover:bg-neutral-50 transition-colors text-[11px] md:divide-x divide-neutral-100 flex flex-col md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 group/row">
                       <td className="px-4 py-3 md:py-1 flex justify-between items-center md:table-cell gap-2 rounded-t-xl md:rounded-none bg-neutral-50/50 md:bg-transparent">
                         <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Jugador</span>
-                        <div className="text-right md:text-left text-neutral-600"><span className="font-medium">{c.nombreEquipo}</span> <span className="text-neutral-400 font-normal text-[9px]">[<span className="font-mono tabular-nums opacity-60">#{}</span>]</span></div>
+                        <div className="text-right md:text-left text-neutral-600 font-medium">
+                          {formatTeamWithOrder(c.nombreEquipo, c.orden)}
+                        </div>
                       </td>
                       <td className="px-4 py-3 md:py-1 flex justify-between items-center md:table-cell gap-2">
                         <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Ciclista</span>
@@ -360,9 +377,9 @@ export const UnscoredCyclistsReport: React.FC<UnscoredCyclistsReportProps> = ({
                       </td>
                     </tr>
                   );
-                });
-              })()}
-            </tbody>
+                }}
+              />
+            )}
           </table>
         </div>
       </div>

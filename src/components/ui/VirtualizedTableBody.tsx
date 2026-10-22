@@ -14,15 +14,13 @@ export function VirtualizedTableBody({
   colSpan?: number;
   estimateSize?: number;
   className?: string;
-  scrollElementRef: React.RefObject<HTMLDivElement>;
+  scrollElementRef: React.RefObject<HTMLDivElement | null>;
 }) {
   const [, forceUpdate] = React.useReducer((x) => x + 1, 0);
 
   React.useEffect(() => {
-    if (scrollElementRef.current) {
-      forceUpdate();
-    }
-  }, [scrollElementRef.current]);
+    forceUpdate();
+  }, []);
 
   const isExporting = typeof document !== "undefined" && (
     document.querySelector(".is-exporting") !== null ||

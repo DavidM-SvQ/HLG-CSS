@@ -1,6 +1,6 @@
 {
-  "summary": "Plan de implementación para la nueva vista de puntos diarios por equipos y comparativa entre fechas en 'Resultados temporada -> Evolución por fechas'. Incluye arquitectura de datos, componentes interactivos, tabla de deltas de posición y puntos, y exportación homogénea.",
-  "updatedAt": "2026-10-16T06:41:26.928028933Z",
+  "summary": "Plan to optimize performance on first tab switch to Cyclists/Draft by optimizing heavy computations and adding smooth asynchronous loading skeletons.",
+  "updatedAt": "2026-10-18T20:31:40.190190966Z",
   "requestFeedback": true,
   "userFacing": true
 }

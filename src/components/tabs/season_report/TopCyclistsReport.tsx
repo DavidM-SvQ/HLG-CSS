@@ -82,8 +82,8 @@ export const TopCyclistsReport: React.FC<TopCyclistsReportProps> = ({
         }}
         bodyClassName="p-0 border-t border-neutral-100"
       >
-        <div className="overflow-x-auto overflow-y-hidden bg-neutral-50/20 pb-8 rounded-b-2xl">
-          <div ref={containerRef} className={cn("table-responsive-wrapper min-h-[300px] overflow-x-auto w-full crosshair-container pb-4 px-2 md:px-0 mt-2 md:mt-0")}>
+        <div className="overflow-x-auto bg-neutral-50/20 pb-4 rounded-b-2xl">
+          <div ref={containerRef} className={cn("table-responsive-wrapper min-h-[300px] max-h-[650px] overflow-auto w-full crosshair-container pb-4 px-2 md:px-0 mt-2 md:mt-0")}>
             <table className="w-full text-xs text-left block md:table min-w-0 md:min-w-[700px] mx-auto bg-transparent md:bg-white rounded-xl shadow-sm md:shadow-none rounded-lg border-collapse">
               <thead className="text-[10px] text-neutral-500 uppercase z-20 sticky top-0 bg-neutral-50 shadow-sm border-b border-neutral-100 hidden md:table-header-group">
                 <tr className="divide-x divide-neutral-100">
@@ -117,11 +117,16 @@ export const TopCyclistsReport: React.FC<TopCyclistsReportProps> = ({
                   })}
                 </tr>
               </thead>
-              <tbody className="divide-y md:divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 bg-transparent md:bg-white block md:table-row-group">
-                {sortedStats.map((s: any, idx: number) => {
+              <VirtualizedTableBody
+                items={sortedStats}
+                scrollElementRef={containerRef}
+                colSpan={10}
+                estimateSize={42}
+                className="divide-y md:divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 bg-transparent md:bg-white block md:table-row-group"
+                renderRow={(s: any, idx: number) => {
                   const { name, data, numCarreras, ppc, ppd, originalPos } = s;
                   return (
-                    <tr key={idx} className="hover:bg-neutral-50 transition-colors top-cyclists-row text-[11px] md:divide-x md:divide-neutral-100 flex flex-row flex-wrap md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100 items-stretch">
+                    <tr key={name || idx} className="hover:bg-neutral-50 transition-colors top-cyclists-row text-[11px] md:divide-x md:divide-neutral-100 flex flex-row flex-wrap md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100 items-stretch">
                       <td className="w-1/6 md:w-[50px] px-4 py-3 md:px-3 md:py-1 flex md:table-cell items-center justify-between md:justify-center border-b border-neutral-100 md:border-none bg-neutral-50/50 md:bg-transparent rounded-t-xl md:rounded-none">
                         <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider"></span>
                         <span className={cn("w-6 h-6 md:w-5 md:h-5 md:mx-auto rounded-full flex items-center justify-center text-[10px] md:text-[9px] font-bold shadow-sm md:shadow-none bg-white md:bg-transparent", originalPos === 1 ? "bg-yellow-100 text-yellow-700 border border-yellow-200 md:border-none" : originalPos === 2 ? "bg-neutral-200 text-neutral-600 border border-neutral-300 md:border-none" : originalPos === 3 ? "bg-orange-100 text-orange-700 border border-orange-200 md:border-none" : "bg-neutral-100 text-neutral-500 border border-neutral-200 md:border-none")}>
@@ -169,8 +174,8 @@ export const TopCyclistsReport: React.FC<TopCyclistsReportProps> = ({
                       </td>
                     </tr>
                   );
-                })}
-              </tbody>
+                }}
+              />
             </table>
           </div>
         </div>
@@ -190,8 +195,8 @@ export const TopCyclistsReport: React.FC<TopCyclistsReportProps> = ({
         }}
         bodyClassName="p-0 border-t border-neutral-100"
       >
-        <div className="overflow-x-auto overflow-y-hidden bg-neutral-50/20 pb-8 rounded-b-2xl">
-          <div ref={noDraftContainerRef} className={cn("table-responsive-wrapper min-h-[300px] overflow-x-auto w-full crosshair-container px-2 md:px-0 mt-2 md:mt-0 pb-4")}>
+        <div className="overflow-x-auto bg-neutral-50/20 pb-4 rounded-b-2xl">
+          <div ref={noDraftContainerRef} className={cn("table-responsive-wrapper min-h-[300px] max-h-[650px] overflow-auto w-full crosshair-container px-2 md:px-0 mt-2 md:mt-0 pb-4")}>
             <table className="w-full text-xs text-left bg-transparent md:bg-white rounded-xl shadow-sm md:shadow-none rounded-lg block md:table min-w-0 md:min-w-[700px] mx-auto border-collapse">
               <thead className="text-[10px] text-neutral-500 uppercase z-20 sticky top-0 bg-neutral-50 shadow-sm border-b border-neutral-100 hidden md:table-header-group">
                 <tr className="divide-x divide-neutral-100">
@@ -202,9 +207,14 @@ export const TopCyclistsReport: React.FC<TopCyclistsReportProps> = ({
                   <th className="px-4 py-3 font-bold border-b border-neutral-200 text-right">Puntos</th>
                 </tr>
               </thead>
-              <tbody className="divide-y md:divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 bg-transparent md:bg-white block md:table-row-group">
-                {monthReportData.topNoDraftCyclists?.map((s: any, idx: number) => (
-                  <tr key={idx} className="hover:bg-neutral-50 transition-colors text-[11px] md:divide-x md:divide-neutral-100 flex flex-col md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100">
+              <VirtualizedTableBody
+                items={monthReportData.topNoDraftCyclists || []}
+                scrollElementRef={noDraftContainerRef}
+                colSpan={5}
+                estimateSize={42}
+                className="divide-y md:divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 bg-transparent md:bg-white block md:table-row-group"
+                renderRow={(s: any, idx: number) => (
+                  <tr key={s.cyclist || idx} className="hover:bg-neutral-50 transition-colors text-[11px] md:divide-x md:divide-neutral-100 flex flex-col md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100">
                     <td className="px-4 py-3 md:px-3 md:py-1 flex justify-between items-center md:table-cell text-center font-bold text-neutral-400 bg-neutral-50/50 md:bg-transparent rounded-t-xl md:rounded-none">
                       <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Posición</span>
                       {s.originalPos}º
@@ -217,7 +227,7 @@ export const TopCyclistsReport: React.FC<TopCyclistsReportProps> = ({
                       <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Equipo</span>
                       {s.eq}
                     </td>
-                    <td className="px-4 py-3 md:px-3 md:py-1 text-base flex justify-between items-center md:table-cell md:text-center" title={s.pais}>
+                    <td className="px-4 py-3 md:px-4 md:py-1 text-base flex justify-between items-center md:table-cell md:text-center" title={s.pais}>
                       <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">País</span>
                       <span className="text-xl md:text-base">{getFlagEmoji(s.pais)}</span>
                     </td>
@@ -226,8 +236,8 @@ export const TopCyclistsReport: React.FC<TopCyclistsReportProps> = ({
                       <span className="font-mono tabular-nums tracking-tight">{formatNumberSpanish(s.pts)}</span>
                     </td>
                   </tr>
-                ))}
-              </tbody>
+                )}
+              />
             </table>
           </div>
         </div>

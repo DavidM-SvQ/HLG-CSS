@@ -8,6 +8,7 @@ import { flushSync } from "react-dom";
 import { useTableScreenshot } from "../../../hooks/useTableScreenshot";
 import { Button } from "../../ui/button";
 import { ReportCard } from "../../ui/ReportCard";
+import { VirtualizedTableBody } from "../../ui/VirtualizedTableBody";
 
 interface UndebutedCyclistsReportProps {
   files: AppState;
@@ -29,6 +30,7 @@ export const UndebutedCyclistsReport: React.FC<UndebutedCyclistsReportProps> = (
   expandNodeForCapture
 }) => {
   const undebutedTableRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { handleCopyImage: copyUndebutedImage, handleDownloadImage: downloadUndebutedImage, isCopying: isUndebutedTableCopyingState } = useTableScreenshot(undebutedTableRef);
   
   const [undebutedCyclistsSortColumn, setUndebutedCyclistsSortColumn] = useUrlState<string>("undebutedSort", "jugador");
@@ -215,7 +217,8 @@ export const UndebutedCyclistsReport: React.FC<UndebutedCyclistsReportProps> = (
       bodyClassName="p-0 border-t border-neutral-100"
     >
       <div
-        className={cn("overflow-x-auto overflow-y-auto bg-white scrollbar-thin rounded-b-xl", isUndebutedExpanded ? "max-h-none" : "h-[800px]")}
+        ref={scrollContainerRef}
+        className={cn("overflow-x-auto overflow-y-auto bg-white scrollbar-thin rounded-b-xl", isUndebutedExpanded ? "max-h-none" : "max-h-[750px]")}
       >
         <div className="table-responsive-wrapper min-h-[300px] overflow-x-auto w-full crosshair-container md:px-0 px-2 pt-2">
           <table className="w-full text-xs text-left bg-transparent md:bg-white rounded-xl shadow-sm md:shadow-none md:rounded-lg block md:table border-collapse">
@@ -250,11 +253,22 @@ export const UndebutedCyclistsReport: React.FC<UndebutedCyclistsReportProps> = (
                 </th>
               </tr>
             </thead>
-            <tbody className="md:divide-y divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 block md:table-row-group">
-              {(() => {
-                if (filtered.length === 0) return <tr className="block md:table-row"><td colSpan={3} className="px-6 py-10 text-center text-neutral-400 italic text-[11px] block md:table-cell w-full">No hay ciclistas sin debutar que coincidan con los criterios.</td></tr>;
-
-                return filtered.map((c, idx) => {
+            {filtered.length === 0 ? (
+              <tbody className="divide-y divide-neutral-100">
+                <tr className="block md:table-row">
+                  <td colSpan={3} className="px-6 py-10 text-center text-neutral-400 italic text-[11px] block md:table-cell w-full">
+                    No hay ciclistas sin debutar que coincidan con los criterios.
+                  </td>
+                </tr>
+              </tbody>
+            ) : (
+              <VirtualizedTableBody
+                items={filtered}
+                scrollElementRef={scrollContainerRef}
+                colSpan={3}
+                estimateSize={38}
+                className="md:divide-y divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 block md:table-row-group"
+                renderRow={(c: any, idx: number) => {
                   let isHiddenVisual = false;
                   if (isUndebutedCopying) {
                     if (isUndebutedCopying === "full") isHiddenVisual = false;
@@ -269,10 +283,10 @@ export const UndebutedCyclistsReport: React.FC<UndebutedCyclistsReportProps> = (
                   if (isHiddenVisual && isUndebutedCopying) return null;
 
                   return (
-                    <tr key={idx} className="hover:bg-neutral-50 transition-colors text-[11px] md:divide-x divide-neutral-100 flex flex-col md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 group/row">
+                    <tr key={`${c.ciclista}-${idx}`} className="hover:bg-neutral-50 transition-colors text-[11px] md:divide-x divide-neutral-100 flex flex-col md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 group/row">
                       <td className="px-4 py-3 md:py-1 flex justify-between items-center md:table-cell gap-2 rounded-t-xl md:rounded-none bg-neutral-50/50 md:bg-transparent">
                         <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Jugador</span>
-                        <div className="text-right md:text-left text-neutral-600 font-medium"> {c.nombreEquipo} <span className="text-neutral-400 font-normal text-[9px]"> [<span className="font-mono tabular-nums opacity-60">#{}</span>]</span> </div>
+                        <div className="text-right md:text-left text-neutral-600 font-medium"> {c.nombreEquipo} <span className="text-neutral-400 font-normal text-[9px]"> [<span className="font-mono tabular-nums opacity-60">#{c.orden}</span>]</span> </div>
                       </td>
                       <td className="px-4 py-3 md:py-1 flex justify-between items-center md:table-cell gap-2">
                         <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Ciclista</span>
@@ -284,9 +298,9 @@ export const UndebutedCyclistsReport: React.FC<UndebutedCyclistsReportProps> = (
                       </td>
                     </tr>
                   );
-                });
-              })()}
-            </tbody>
+                }}
+              />
+            )}
           </table>
         </div>
       </div>

@@ -8,6 +8,9 @@ import { useDataStore } from "../../lib/stores/useDataStore";
 import { useComputedStore } from "../../lib/stores/useComputedStore";
 import { useDraftViewData } from './draft/hooks/useDraftViewData';
 import { TableSkeleton } from '../ui/Skeleton';
+import { MetricKpiCard } from "../ui/MetricKpiCard";
+import { Zap, Award, CheckCircle2, Users } from "lucide-react";
+import { getVal } from '../../lib/data-processing';
 
 const DraftElections = React.lazy(() => import('./draft/DraftElections').then(m => ({ default: m.DraftElections })));
 const DraftDatos = React.lazy(() => import('./draft/DraftDatos').then(m => ({ default: m.DraftDatos })));
@@ -27,6 +30,40 @@ export const DraftView = () => {
   const [draftSubTab, setDraftSubTab] = useUrlState<"elecciones" | "datos" | "comparaciones" | "fantasma">("draftSubTab", "elecciones");
 
   const { teamTotalPoints, draftCyclistStats, draftComputedData } = useDraftViewData(files, leaderboard, cyclistMetadata);
+
+  const draftSummary = React.useMemo(() => {
+    let totalPts = 0;
+    let maxPts = 0;
+    let mvp = { name: "Ninguno", puntos: 0, victorias: 0, equipo: "" };
+    const totalPicks = files.elecciones?.data?.length || 0;
+    let debuts = 0;
+    let scored = 0;
+
+    files.elecciones?.data?.forEach((row: any) => {
+      const ciclista = (getVal(row, "Ciclista") || "").trim();
+      if (!ciclista) return;
+      const stats = draftCyclistStats[ciclista] || { puntos: 0, victorias: 0 };
+      const meta = cyclistMetadata[ciclista];
+      
+      totalPts += stats.puntos;
+      if (stats.puntos > 0) scored++;
+      if (meta && meta.diasCompeticion > 0) debuts++;
+
+      if (stats.puntos > maxPts) {
+        maxPts = stats.puntos;
+        const eq = getVal(row, "Nombre_Equipo") || getVal(row, "Nombre_TG") || "";
+        mvp = { name: ciclista, puntos: stats.puntos, victorias: stats.victorias, equipo: eq };
+      }
+    });
+
+    return {
+      totalDraftPoints: totalPts,
+      totalPicksCount: totalPicks,
+      topDraftCyclist: mvp,
+      debutCount: debuts,
+      scoredCount: scored,
+    };
+  }, [files.elecciones?.data, draftCyclistStats, cyclistMetadata]);
 
   return (
     <div className="space-y-8">
@@ -86,6 +123,46 @@ export const DraftView = () => {
           </Button>
         </div>
       </div>
+
+      {/* Draft Global Summary Cards */}
+      {draftSummary.totalPicksCount > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <MetricKpiCard
+            variant="blue"
+            icon={Zap}
+            title="Puntos Totales Draft"
+            value={draftSummary.totalDraftPoints.toLocaleString()}
+            unit="pts"
+            subtitle={`Media de ${(draftSummary.totalDraftPoints / (draftSummary.totalPicksCount || 1)).toFixed(1)} pts por elección`}
+          />
+          <MetricKpiCard
+            variant="amber"
+            icon={Award}
+            title="MVP del Draft"
+            badge={draftSummary.topDraftCyclist.puntos > 0 ? `${draftSummary.topDraftCyclist.puntos} pts` : undefined}
+            value={<span className="truncate block font-bold text-base sm:text-lg">{draftSummary.topDraftCyclist.name}</span>}
+            subtitle={draftSummary.topDraftCyclist.equipo ? `Equipo: ${draftSummary.topDraftCyclist.equipo}` : "Mayor anotador"}
+          />
+          <MetricKpiCard
+            variant="emerald"
+            icon={CheckCircle2}
+            title="Efectividad Anotadora"
+            value={draftSummary.totalPicksCount > 0 ? `${((draftSummary.scoredCount / draftSummary.totalPicksCount) * 100).toFixed(1)}%` : "0%"}
+            badge={`${draftSummary.scoredCount} de ${draftSummary.totalPicksCount}`}
+            subtitle="Elecciones con al menos 1 punto"
+            progress={draftSummary.totalPicksCount > 0 ? Math.round((draftSummary.scoredCount / draftSummary.totalPicksCount) * 100) : 0}
+          />
+          <MetricKpiCard
+            variant="purple"
+            icon={Users}
+            title="Ciclistas con Debut"
+            value={draftSummary.debutCount}
+            unit={`/ ${draftSummary.totalPicksCount}`}
+            subtitle={`${draftSummary.totalPicksCount - draftSummary.debutCount} corredores aún sin debutar`}
+            progress={draftSummary.totalPicksCount > 0 ? Math.round((draftSummary.debutCount / draftSummary.totalPicksCount) * 100) : 0}
+          />
+        </div>
+      )}
 
       <AnimatePresence mode="wait">
         {draftSubTab === "elecciones" && (

@@ -62,6 +62,7 @@ export const RaceView = (props: RaceViewProps) => {
             selectedRace={selectedRace} 
             setSelectedRace={setSelectedRace} 
             tagInfo={tagInfo}
+            raceDataObj={raceDataObj}
           />
 
           {selectedRace ? (

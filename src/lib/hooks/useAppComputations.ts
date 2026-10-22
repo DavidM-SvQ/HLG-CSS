@@ -70,6 +70,20 @@ export function useAppComputations() {
       return;
     }
 
+    const cacheKey = `fantasy_ciclismo_computed_${currentSig}`;
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        setComputedData(parsed);
+        setIsComputing(false);
+        lastDataSig.current = currentSig;
+        return;
+      }
+    } catch (e) {
+      // ignore
+    }
+
     const timer = setTimeout(() => {
       lastDataSig.current = currentSig;
       setIsComputing(true);
@@ -789,7 +803,7 @@ export function useAppComputations() {
 
           const globalTeamPartialWinsCount = { totals: partialWins, byRace };
 
-          setComputedData({
+          const computedPayload = {
             leaderboard: sortedLeaderboard,
             cyclistMetadata,
             playerOrderMap,
@@ -816,7 +830,14 @@ export function useAppComputations() {
                 ciclista: r["Ciclista"],
               })),
             ],
-          });
+          };
+
+          setComputedData(computedPayload);
+          try {
+            sessionStorage.setItem(cacheKey, JSON.stringify(computedPayload));
+          } catch (e) {
+            // ignore
+          }
 
           setIsComputing(false);
         }, 10);

@@ -16,6 +16,7 @@ export interface MultiSelectDropdownProps {
   className?: string;
   buttonClassName?: string;
   allCountLabel?: string;
+  dropdownAlign?: "left" | "right";
 }
 
 export function MultiSelectDropdown({
@@ -32,6 +33,7 @@ export function MultiSelectDropdown({
   className,
   buttonClassName,
   allCountLabel = "Todas",
+  dropdownAlign = "left",
 }: MultiSelectDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -165,7 +167,7 @@ export function MultiSelectDropdown({
       </button>
 
       {isOpen && (
-        <div className="absolute top-full left-0 mt-1.5 w-max min-w-full max-w-xs bg-white border border-neutral-200 rounded-lg shadow-xl z-50 p-2.5 animate-in fade-in-50 zoom-in-95">
+        <div className={cn("absolute top-full mt-1.5 w-max min-w-full max-w-xs bg-white border border-neutral-200 rounded-lg shadow-xl z-50 p-2.5 animate-in fade-in-50 zoom-in-95", dropdownAlign === "right" ? "right-0" : "left-0")}>
           {/* Quick Actions Header */}
           <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-neutral-100 text-xs">
             <button

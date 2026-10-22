@@ -34,21 +34,6 @@ export const InfoView = () => {
 
   const [pointsCategoryFilter, setPointsCategoryFilter] = useUrlState<string>("pointsCategoryFilter", "");
   const [pointsRaceSearch, setPointsRaceSearch] = useUrlState<string>("pointsRaceSearch", "");
-  const [localRaceSearch, setLocalRaceSearch] = useState<string>("");
-  
-  useEffect(() => {
-    if (pointsRaceSearch !== localRaceSearch) {
-      setLocalRaceSearch(pointsRaceSearch);
-    }
-  }, [pointsRaceSearch, localRaceSearch]);
-  
-  const debouncedRaceSearch = useDebounce(localRaceSearch, 300);
-  
-  useEffect(() => {
-    if (debouncedRaceSearch !== pointsRaceSearch) {
-      setPointsRaceSearch(debouncedRaceSearch);
-    }
-  }, [debouncedRaceSearch, pointsRaceSearch, setPointsRaceSearch]);
   
   const [isPointsCopying, setIsPointsCopying] = useState(false);
   const [isPointsImageCopying, setIsPointsImageCopying] = useState(false);
@@ -75,23 +60,70 @@ export const InfoView = () => {
     setIsRacesImageCopying(!!isRacesImageCopyingHook);
   }, [isRacesImageCopyingHook]);
 
+  const uniqueRaces = useMemo(() => {
+    if (!files?.carreras?.data) return [];
+    return Array.from(
+      new Set(files.carreras.data.map((r: any) => getVal(r, "Carrera")).filter(Boolean))
+    ) as string[];
+  }, [files?.carreras?.data]);
+
   const memoizedPointsData = React.useMemo(() => {
     let filteredPoints = files.puntos?.data || [];
 
     if (pointsRaceSearch.trim()) {
       const searchLower = pointsRaceSearch.toLowerCase();
-      const matchedRaces = files.carreras?.data?.filter((r: any) =>
-        getVal(r, "Carrera")?.toLowerCase().includes(searchLower)
-      ) || [];
+      const matchedRaces = files.carreras?.data?.filter((r: any) => {
+        const carreraName = String(getVal(r, "Carrera") || "");
+        return isSameRace(carreraName, pointsRaceSearch) || carreraName.toLowerCase().includes(searchLower);
+      }) || [];
+
       const matchedCategories = new Set(
-        matchedRaces.map((r: any) => getVal(r, "Categoría")?.trim())
+        matchedRaces.map((r: any) => String(getVal(r, "Categoría") || "").trim()).filter(Boolean)
       );
-      filteredPoints = filteredPoints.filter((p: any) =>
-        matchedCategories.has(getVal(p, "Categoría")?.trim())
+
+      const allPuntosCategories = Array.from(
+        new Set((files.puntos?.data || []).map((p: any) => String(getVal(p, "Categoría") || "").trim()).filter(Boolean))
       );
+
+      const resolvedPuntosCats = new Set<string>();
+      matchedCategories.forEach((rCat) => {
+        const rc = rCat.toLowerCase();
+        allPuntosCategories.forEach((pCat) => {
+          const pc = pCat.toLowerCase();
+          if (
+            pc === rc ||
+            pc.includes(rc) ||
+            rc.includes(pc) ||
+            (rc.includes("world") && pc.includes("world")) ||
+            (rc.includes("monument") && pc.includes("monument")) ||
+            (rc.includes("giro") && pc.includes("giro")) ||
+            (rc.includes("tour") && pc.includes("tour")) ||
+            (rc.includes("vuelta") && pc.includes("vuelta"))
+          ) {
+            resolvedPuntosCats.add(pCat);
+          }
+        });
+      });
+
+      allPuntosCategories.forEach((pCat) => {
+        if (pCat.toLowerCase().includes(searchLower)) {
+          resolvedPuntosCats.add(pCat);
+        }
+      });
+
+      if (resolvedPuntosCats.size > 0) {
+        filteredPoints = filteredPoints.filter((p: any) =>
+          resolvedPuntosCats.has(String(getVal(p, "Categoría") || "").trim())
+        );
+      } else {
+        filteredPoints = filteredPoints.filter((p: any) =>
+          String(getVal(p, "Categoría") || "").toLowerCase().includes(searchLower) ||
+          String(getVal(p, "Tipo") || "").toLowerCase().includes(searchLower)
+        );
+      }
     } else if (pointsCategoryFilter) {
       filteredPoints = filteredPoints.filter(
-        (p: any) => getVal(p, "Categoría")?.trim() === pointsCategoryFilter.trim()
+        (p: any) => String(getVal(p, "Categoría")?.trim() || "") === pointsCategoryFilter.trim()
       );
     }
     
@@ -289,12 +321,13 @@ export const InfoView = () => {
                       handleCopyPointsImage={handleCopyPointsImage}
                       isPointsImageCopying={isPointsImageCopying}
                       handleDownloadPointsImage={handleDownloadPointsImage}
-                      localRaceSearch={localRaceSearch}
-                      setLocalRaceSearch={setLocalRaceSearch}
+                      localRaceSearch={pointsRaceSearch}
+                      setLocalRaceSearch={setPointsRaceSearch}
                       pointsCategoryFilter={pointsCategoryFilter}
                       setPointsCategoryFilter={setPointsCategoryFilter}
                       files={files}
                       memoizedPointsData={memoizedPointsData}
+                      uniqueRaces={uniqueRaces}
                     />
                   </Suspense>
                 )}

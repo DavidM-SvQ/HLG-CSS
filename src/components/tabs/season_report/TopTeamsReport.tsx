@@ -1,11 +1,13 @@
 import React, { useRef, useState, useMemo } from "react";
-import { Grid, Crown, Medal, Maximize2, Minimize2, CheckCircle2, Copy, ClipboardList, History, Trophy } from "lucide-react";
+import { Grid, Crown, Medal, Maximize2, Minimize2, CheckCircle2, Copy, ClipboardList, History, Trophy, RotateCcw } from "lucide-react";
 import { ReportCard } from "../../ui/ReportCard";
 import { cn } from "../../../lib/utils";
 import { formatNumberSpanish } from "../../../lib/data-processing";
 import { TopTeamsTableContent } from "../season/TopTeamsTableContent";
 import { useTableScreenshot } from "../../../hooks/useTableScreenshot";
 import { flushSync } from "react-dom";
+import { MultiSelectDropdown } from "../../ui/MultiSelectDropdown";
+import { Button } from "../../ui/button";
 
 interface TopTeamsReportProps {
   monthReportData: any;
@@ -36,8 +38,114 @@ export const TopTeamsReport: React.FC<TopTeamsReportProps> = ({
   const [topTeamsSortColumn, setTopTeamsSortColumn] = useState<string>("puntos");
   const [topTeamsSortDirection, setTopTeamsSortDirection] = useState<"asc"|"desc">("desc");
 
+  const [historyCategoriesFilter, setHistoryCategoriesFilter] = useState<string[]>([]);
+  const [historyMonthsFilter, setHistoryMonthsFilter] = useState<string[]>([]);
+
   const { handleCopyImage: copyHistory, handleDownloadImage: downloadHistory } = useTableScreenshot(ref3);
   const [isHistoryCopying, setIsHistoryCopying] = useState<string | null>(null);
+
+  const getRaceMonthNumber = (fecha: any): number | null => {
+    if (!fecha) return null;
+    const parts = fecha.toString().trim().split(/[-/]/);
+    if (parts.length >= 2) {
+      const m = parseInt(parts[1], 10);
+      if (!isNaN(m) && m >= 1 && m <= 12) {
+        return m;
+      }
+    }
+    return null;
+  };
+
+  const historyCategories = useMemo(() => {
+    if (!monthReportData?.raceWinners) return [];
+    const cats = new Set<string>();
+    monthReportData.raceWinners.forEach((r: any) => {
+      const cat = r.categoria?.toString().trim();
+      if (cat) cats.add(cat);
+    });
+    return Array.from(cats).sort((a, b) => a.localeCompare(b));
+  }, [monthReportData?.raceWinners]);
+
+  const historyMonths = useMemo(() => {
+    const monthIndices = new Set<number>();
+    if (availableMonths && availableMonths.length > 0) {
+      availableMonths.forEach((m: number) => monthIndices.add(m));
+    }
+    if (monthReportData?.raceWinners) {
+      monthReportData.raceWinners.forEach((r: any) => {
+        const m = getRaceMonthNumber(r.fecha);
+        if (m !== null) monthIndices.add(m - 1);
+      });
+    }
+    if (monthIndices.size === 0) {
+      for (let i = 0; i < 12; i++) monthIndices.add(i);
+    }
+    return Array.from(monthIndices)
+      .sort((a, b) => a - b)
+      .map((mIdx) => monthNamesDefault[mIdx]);
+  }, [availableMonths, monthReportData?.raceWinners]);
+
+  const isAllCategoriesSelected = useMemo(() => {
+    if (historyCategoriesFilter.includes("__NONE__")) return false;
+    return (
+      historyCategoriesFilter.length === 0 ||
+      historyCategoriesFilter.includes("All") ||
+      historyCategoriesFilter.includes("Todas") ||
+      historyCategoriesFilter.includes("Todos") ||
+      (historyCategories.length > 0 && historyCategories.every((c) => historyCategoriesFilter.includes(c)))
+    );
+  }, [historyCategoriesFilter, historyCategories]);
+
+  const isNoneCategoriesSelected = historyCategoriesFilter.includes("__NONE__");
+
+  const isAllMonthsSelected = useMemo(() => {
+    if (historyMonthsFilter.includes("__NONE__")) return false;
+    return (
+      historyMonthsFilter.length === 0 ||
+      historyMonthsFilter.includes("All") ||
+      historyMonthsFilter.includes("Todas") ||
+      historyMonthsFilter.includes("Todos") ||
+      (historyMonths.length > 0 && historyMonths.every((m) => historyMonthsFilter.includes(m)))
+    );
+  }, [historyMonthsFilter, historyMonths]);
+
+  const isNoneMonthsSelected = historyMonthsFilter.includes("__NONE__");
+
+  const filteredRaceWinners = useMemo(() => {
+    if (!monthReportData?.raceWinners) return [];
+    if (isNoneCategoriesSelected || isNoneMonthsSelected) return [];
+
+    return monthReportData.raceWinners.filter((r: any) => {
+      // Category filter
+      if (!isAllCategoriesSelected) {
+        const cat = r.categoria?.toString().trim() || "";
+        if (!historyCategoriesFilter.includes(cat)) {
+          return false;
+        }
+      }
+
+      // Month filter
+      if (!isAllMonthsSelected) {
+        const mNum = getRaceMonthNumber(r.fecha);
+        const mName = mNum ? monthNamesDefault[mNum - 1] : "";
+        if (!historyMonthsFilter.includes(mName)) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [
+    monthReportData?.raceWinners,
+    isNoneCategoriesSelected,
+    isNoneMonthsSelected,
+    isAllCategoriesSelected,
+    historyCategoriesFilter,
+    isAllMonthsSelected,
+    historyMonthsFilter,
+  ]);
+
+  const hasHistoryFilters = !isAllCategoriesSelected || !isAllMonthsSelected;
 
   const prepareHistoryTable = (container: HTMLElement, subset?: string) => {
     if (subset && subset !== "full") {
@@ -281,7 +389,16 @@ export const TopTeamsReport: React.FC<TopTeamsReportProps> = ({
 
       {monthReportData.raceWinners && monthReportData.raceWinners.length > 0 && (
         <ReportCard
-          title={`Historial de Ganadores por Carrera${monthsText ? ` [${monthsText}]` : ""}`}
+          title={
+            <div className="flex items-center gap-2 flex-wrap">
+              <span>{`Historial de Ganadores por Carrera${monthsText ? ` [${monthsText}]` : ""}`}</span>
+              {hasHistoryFilters && (
+                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-200">
+                  {filteredRaceWinners.length} de {monthReportData.raceWinners.length}
+                </span>
+              )}
+            </div>
+          }
           subtitle="Relación cronológica de las victorias obtenidas por los equipos en cada carrera."
           icon={<History />}
           className="text-purple-600 mt-8"
@@ -294,6 +411,55 @@ export const TopTeamsReport: React.FC<TopTeamsReportProps> = ({
             isImageCopying: isHistoryCopying,
             onDownloadImage: handleDownloadHistory
           }}
+          headerExtra={
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="w-40 sm:w-48">
+                <MultiSelectDropdown
+                  allItems={historyCategories}
+                  selectedItems={historyCategoriesFilter}
+                  onChange={setHistoryCategoriesFilter}
+                  placeholderAll="Todas las categorías"
+                  placeholderNone="Ninguna categoría"
+                  unitLabelSingular="categoría"
+                  unitLabelPlural="categorías"
+                  allCountLabel="Todas"
+                  className="w-full"
+                  buttonClassName="bg-white border-neutral-300 hover:border-neutral-400 text-xs h-9 rounded-lg"
+                />
+              </div>
+
+              <div className="w-36 sm:w-44">
+                <MultiSelectDropdown
+                  allItems={historyMonths}
+                  selectedItems={historyMonthsFilter}
+                  onChange={setHistoryMonthsFilter}
+                  placeholderAll="Todos los meses"
+                  placeholderNone="Ningún mes"
+                  unitLabelSingular="mes"
+                  unitLabelPlural="meses"
+                  allCountLabel="Todos"
+                  className="w-full"
+                  buttonClassName="bg-white border-neutral-300 hover:border-neutral-400 text-xs h-9 rounded-lg"
+                />
+              </div>
+
+              {hasHistoryFilters && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setHistoryCategoriesFilter([]);
+                    setHistoryMonthsFilter([]);
+                  }}
+                  className="h-9 px-2.5 text-neutral-500 hover:text-neutral-900 bg-white border-neutral-200 hover:bg-neutral-50 rounded-lg text-xs flex items-center gap-1 shadow-2xs shrink-0"
+                  title="Restablecer filtros"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Restablecer</span>
+                </Button>
+              )}
+            </div>
+          }
           bodyClassName="p-0 border-t border-neutral-100"
         >
           <div className={cn("overflow-x-auto overflow-y-auto bg-neutral-50/20 scrollbar-thin rounded-b-xl", isHistoryExpanded ? "max-h-none" : "h-[400px]")}>
@@ -309,30 +475,38 @@ export const TopTeamsReport: React.FC<TopTeamsReportProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 bg-white">
-                  {monthReportData.raceWinners.map((r: any, idx: number) => {
-                    return (
-                      <tr key={idx} className="hover:bg-purple-50/30 transition-colors group">
-                        <td className="px-6 py-2.5  font-mono tabular-nums text-xs text-neutral-500">{r.fecha}</td>
-                        <td className="px-6 py-2.5 font-medium text-neutral-900 max-w-[200px] truncate" title={r.race}>{r.race}</td>
-                        <td className="px-6 py-2.5">
-                          {r.categoria ? <span className="px-3 py-2 text-[10px] font-bold rounded-md bg-neutral-100 text-neutral-600 tracking-wider uppercase">{r.categoria}</span> : null}
-                        </td>
-                        <td className="px-6 py-2.5">
-                          <div className="flex justify-center">
-                            {r.winnerTeam !== "-" ? (
-                              <div className="flex items-center gap-1.5 px-3 py-1 bg-yellow-50 text-yellow-800 rounded-full font-bold text-xs ring-1 ring-yellow-600/20 shadow-sm whitespace-nowrap">
-                                <Crown className="w-3 h-3 text-yellow-600 shrink-0" />
-                                <span className="truncate">{r.winnerTeam}</span> <span className="shrink-0 opacity-60 font-mono tabular-nums">[#{r.draftRank}]</span>
-                              </div>
-                            ) : (
-                              <span className="text-neutral-400 font-mono tabular-nums">-</span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-6 py-2.5 text-right font-mono tabular-nums font-bold text-blue-600">{r.winnerPts}</td>
-                      </tr>
-                    );
-                  })}
+                  {filteredRaceWinners.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-6 py-10 text-center text-neutral-400 text-sm italic bg-neutral-50/30">
+                        No se encontraron carreras con los filtros seleccionados.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredRaceWinners.map((r: any, idx: number) => {
+                      return (
+                        <tr key={idx} className="hover:bg-purple-50/30 transition-colors group">
+                          <td className="px-6 py-2.5 font-mono tabular-nums text-xs text-neutral-500">{r.fecha}</td>
+                          <td className="px-6 py-2.5 font-medium text-neutral-900 max-w-[200px] truncate" title={r.race}>{r.race}</td>
+                          <td className="px-6 py-2.5">
+                            {r.categoria ? <span className="px-3 py-2 text-[10px] font-bold rounded-md bg-neutral-100 text-neutral-600 tracking-wider uppercase">{r.categoria}</span> : null}
+                          </td>
+                          <td className="px-6 py-2.5">
+                            <div className="flex justify-center">
+                              {r.winnerTeam !== "-" ? (
+                                <div className="flex items-center gap-1.5 px-3 py-1 bg-yellow-50 text-yellow-800 rounded-full font-bold text-xs ring-1 ring-yellow-600/20 shadow-sm whitespace-nowrap">
+                                  <Crown className="w-3 h-3 text-yellow-600 shrink-0" />
+                                  <span className="truncate">{r.winnerTeam}</span> <span className="shrink-0 opacity-60 font-mono tabular-nums">[#{r.draftRank}]</span>
+                                </div>
+                              ) : (
+                                <span className="text-neutral-400 font-mono tabular-nums">-</span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-6 py-2.5 text-right font-mono tabular-nums font-bold text-blue-600">{r.winnerPts}</td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
