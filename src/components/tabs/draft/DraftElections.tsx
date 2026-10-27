@@ -116,14 +116,6 @@ export const DraftElections: React.FC<DraftElectionsProps> = ({
   const { maxPuntos, minCarreras, minDc, minPpc, minPpd, minPct } = draftComputedData;
   const numBlocks = Math.ceil(draftFilteredData.length / 50);
 
-  if (!files?.elecciones?.data) {
-    return (
-      <div className="text-center py-20 text-neutral-500 italic">
-        No hay datos del draft cargados.
-      </div>
-    );
-  }
-
   const allRounds = useMemo(() => {
     if (!files?.elecciones?.data) return [];
     return Array.from(
@@ -145,6 +137,14 @@ export const DraftElections: React.FC<DraftElectionsProps> = ({
       )
     ).sort() as string[];
   }, [files?.elecciones?.data]);
+
+  if (!files?.elecciones?.data) {
+    return (
+      <div className="text-center py-20 text-neutral-500 italic">
+        No hay datos del draft cargados.
+      </div>
+    );
+  }
 
   const filtersUI = (
     <div className="flex flex-col sm:flex-row flex-wrap items-center gap-3 w-full md:w-auto">

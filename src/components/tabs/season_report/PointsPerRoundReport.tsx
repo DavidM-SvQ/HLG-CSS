@@ -2,6 +2,7 @@ import React, { useRef, useMemo, useState } from "react";
 import { Grid } from "lucide-react";
 import { ReportCard } from "../../ui/ReportCard";
 import { cn } from "../../../lib/utils";
+import { Tooltip, TooltipTrigger, TooltipContent } from "../../ui/tooltip";
 
 interface PointsPerRoundReportProps {
   monthReportData: any;
@@ -36,9 +37,58 @@ export const PointsPerRoundReport: React.FC<PointsPerRoundReportProps> = ({
           cellStyle = { backgroundColor: '#fef9c3', color: '#854d0e' };
         }
 
+        const cyclists = monthReportData.roundTeamCyclistDetails?.[round]?.[team] || [];
+
+        const cellContent = (
+          <span className={cn("cursor-default inline-block px-1 py-0.5 rounded", isZero ? "text-red-400" : "text-neutral-900")}>
+            {pts > 0 ? pts : "0"}
+          </span>
+        );
+
+        if (cyclists.length > 0) {
+          return (
+            <td key={round} className={cn("px-2 py-2 text-center border-r border-neutral-100", isZero ? "text-red-400" : "text-neutral-900")} style={cellStyle}>
+              <Tooltip>
+                <TooltipTrigger className="cursor-help w-full h-full flex items-center justify-center">
+                  {cellContent}
+                </TooltipTrigger>
+                <TooltipContent side="top" className="bg-neutral-900 text-white text-xs border border-neutral-800 p-3 max-w-sm rounded-xl shadow-xl z-50">
+                  <div className="space-y-2 font-sans text-left">
+                    <div className="font-bold border-b border-neutral-700 pb-1 text-neutral-300 flex items-center justify-between gap-3">
+                      <span>Ronda {round} - {team}</span>
+                      <span className="text-[10px] text-neutral-400 font-normal">{pts} pts</span>
+                    </div>
+                    <div className="max-h-60 overflow-y-auto space-y-2 pt-1 pr-1">
+                      {cyclists.map((c: any, i: number) => (
+                        <div key={i} className="bg-neutral-800/80 p-2 rounded-lg space-y-1 border border-neutral-700/50">
+                          <div className="font-bold text-white text-xs flex items-center gap-1.5">
+                            <span>{c.ciclista}</span>
+                            <span className="text-amber-400 font-mono text-[11px]">[#{c.ronda}]</span>
+                          </div>
+                          <div className="text-[11px] text-neutral-300">
+                            Equipo: <span className="font-medium text-white">{c.team}</span>
+                          </div>
+                          <div className="flex items-center gap-3 text-[11px] text-neutral-300">
+                            <div>Puntos tot: <span className="font-bold text-emerald-400 font-mono">{c.puntosTotales}</span></div>
+                            <div>Victorias: <span className="font-bold text-blue-400 font-mono">{c.victorias}</span></div>
+                          </div>
+                          <div className="text-[10px] text-neutral-400 pt-0.5 border-t border-neutral-700/40 flex items-center justify-between gap-2">
+                            <span>Pos. ronda: <strong className="text-neutral-200">{c.roundRank}</strong></span>
+                            <span>Pos. total: <strong className="text-neutral-200">{c.globalRank}</strong></span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </TooltipContent>
+              </Tooltip>
+            </td>
+          );
+        }
+
         return (
           <td key={round} className={cn("px-2 py-2 text-center border-r border-neutral-100", isZero ? "text-red-400" : "text-neutral-900")} style={cellStyle}>
-            <span className="cursor-default">{pts > 0 ? pts : "0"}</span>
+            {cellContent}
           </td>
         );
       });

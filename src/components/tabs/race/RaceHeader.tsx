@@ -26,12 +26,14 @@ export const RaceHeader = ({
   tagInfo,
   raceDataObj,
 }: RaceHeaderProps) => {
-  const currentTag = tagInfo || React.useMemo(() => {
+  const fallbackTag = React.useMemo(() => {
     if (!selectedRace) return null;
     const match = files?.carreras?.data?.find((r: any) => isSameRace(getVal(r, "Carrera"), selectedRace));
     const cat = match ? getVal(match, "Categoría") : undefined;
     return getRaceTag(selectedRace, cat);
   }, [selectedRace, files?.carreras?.data]);
+
+  const currentTag = tagInfo || fallbackTag;
 
   const raceDetails = React.useMemo(() => {
     if (!selectedRace) return null;

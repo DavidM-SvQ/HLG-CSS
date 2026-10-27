@@ -136,6 +136,18 @@ export const CyclistDetailView: React.FC<CyclistDetailViewProps> = ({
     return map;
   }, [files?.puntos?.data]);
 
+  const sortedDraftCyclistsGlobal = useMemo(() => {
+    const draftCyclists = Object.keys(cyclistRoundMap).filter(c => {
+      const r = cyclistRoundMap[c];
+      return r && r !== "-" && r !== "No draft";
+    });
+    return draftCyclists.sort((a, b) => {
+      const ptsA = cyclistMetadata[a]?.puntosTotales || 0;
+      const ptsB = cyclistMetadata[b]?.puntosTotales || 0;
+      return ptsB - ptsA;
+    });
+  }, [cyclistRoundMap, cyclistMetadata]);
+
   const allFilteredItems = useMemo(() => {
     if (!selectedCyclistDetail) return [];
     
@@ -265,6 +277,35 @@ export const CyclistDetailView: React.FC<CyclistDetailViewProps> = ({
                   roundRankColor = "text-red-500";
                   roundRankIcon = <AlertTriangle className="w-5 h-5" />;
                 }
+              }
+            }
+          }
+
+          let globalRankText = "-";
+          let globalRankColor = "text-neutral-800";
+          let globalRankIcon = null;
+          if (ronda !== "-" && ronda !== "No draft" && sortedDraftCyclistsGlobal.length > 0) {
+            const idx = sortedDraftCyclistsGlobal.indexOf(ciclista);
+            if (idx !== -1) {
+              const rank = idx + 1;
+              const total = sortedDraftCyclistsGlobal.length;
+              const pct = Math.max(1, Math.ceil((rank / total) * 100));
+              globalRankText = `#${rank} (Top ${pct}%)`;
+              if (rank === 1) {
+                globalRankColor = "text-yellow-500";
+                globalRankIcon = <Trophy className="w-5 h-5 fill-yellow-500" />;
+              } else if (pct <= 10) {
+                globalRankColor = "text-emerald-500";
+                globalRankIcon = <ChevronsUp className="w-5 h-5" />;
+              } else if (pct <= 50) {
+                globalRankColor = "text-neutral-600";
+                globalRankIcon = <Minus className="w-5 h-5 text-neutral-400" />;
+              } else if (pct <= 80) {
+                globalRankColor = "text-orange-500";
+                globalRankIcon = <ChevronsDown className="w-5 h-5" />;
+              } else {
+                globalRankColor = "text-red-500";
+                globalRankIcon = <AlertTriangle className="w-5 h-5" />;
               }
             }
           }
@@ -457,6 +498,13 @@ export const CyclistDetailView: React.FC<CyclistDetailViewProps> = ({
                       <div className="flex items-center gap-1">
                         {roundRankIcon}
                         <span className={cn("text-lg font-bold leading-none", roundRankColor)}>{roundRankText}</span>
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[10px] text-neutral-500 uppercase font-bold tracking-wider text-nowrap">Ranking General</span>
+                      <div className="flex items-center gap-1">
+                        {globalRankIcon}
+                        <span className={cn("text-lg font-bold leading-none", globalRankColor)}>{globalRankText}</span>
                       </div>
                     </div>
                   </div>

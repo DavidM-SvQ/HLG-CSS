@@ -673,6 +673,100 @@ export function useSeasonReportData({ files, leaderboard, selectedMonths, requir
       return `${t.team} [#${draftRank}]`;
     }); 
 
+    const draftCyclistsSet = new Set<string>();
+    leaderboard?.forEach(player => {
+      const team = player.nombreEquipo;
+      if (team !== "No draft" && team !== "No draft [99]") {
+        player.detalles?.forEach(d => {
+          if (d.ciclista) draftCyclistsSet.add(d.ciclista);
+        });
+      }
+    });
+
+    const draftCyclistsArray = Array.from(draftCyclistsSet).map(c => ({
+      ciclista: c,
+      puntosTotales: allCyclistPoints[c] || 0,
+      victorias: cyclistStats[c]?.victorias || 0,
+    })).sort((a, b) => b.puntosTotales - a.puntosTotales);
+
+    const globalRankMap = new Map<string, string>();
+    draftCyclistsArray.forEach((item, idx) => {
+      globalRankMap.set(item.ciclista, `${idx + 1} de ${draftCyclistsArray.length}`);
+    });
+
+    const roundCyclistRankMap = new Map<string, string>();
+    const cyclistsByRound: Record<string, string[]> = {};
+    leaderboard?.forEach(player => {
+      const team = player.nombreEquipo;
+      if (team !== "No draft" && team !== "No draft [99]") {
+        player.detalles?.forEach(d => {
+          if (d.ciclista && d.ronda) {
+            const rNum = parseInt(d.ronda, 10);
+            if (!isNaN(rNum)) {
+              const rStr = String(rNum).padStart(2, '0');
+              if (!cyclistsByRound[rStr]) cyclistsByRound[rStr] = [];
+              if (!cyclistsByRound[rStr].includes(d.ciclista)) {
+                cyclistsByRound[rStr].push(d.ciclista);
+              }
+            }
+          }
+        });
+      }
+    });
+
+    Object.entries(cyclistsByRound).forEach(([round, cyclists]) => {
+      const sorted = [...cyclists].sort((a, b) => {
+        const ptsA = allCyclistPoints[a] || 0;
+        const ptsB = allCyclistPoints[b] || 0;
+        return ptsB - ptsA;
+      });
+      sorted.forEach((c, idx) => {
+        roundCyclistRankMap.set(`${round}_${c}`, `${idx + 1} de ${sorted.length}`);
+      });
+    });
+
+    const roundTeamCyclistDetails: Record<string, Record<string, Array<{
+      ciclista: string;
+      ronda: string;
+      team: string;
+      puntosTotales: number;
+      victorias: number;
+      roundRank: string;
+      globalRank: string;
+    }>>> = {};
+
+    leaderboard?.forEach(player => {
+      const team = player.nombreEquipo;
+      if (team !== "No draft" && team !== "No draft [99]") {
+        const draftRank = DRAFT_RANK_MAP[team] || "-";
+        const teamNameWithDraftRank = `${team} [#${draftRank}]`;
+
+        player.detalles?.forEach(d => {
+          if (!d.ciclista) return;
+          if (!visibleRaces.has(d.carrera)) return;
+          const rNum = parseInt(d.ronda || "0", 10);
+          if (isNaN(rNum) || rNum <= 0) return;
+          const rStr = String(rNum).padStart(2, '0');
+
+          if (!roundTeamCyclistDetails[rStr]) roundTeamCyclistDetails[rStr] = {};
+          if (!roundTeamCyclistDetails[rStr][teamNameWithDraftRank]) roundTeamCyclistDetails[rStr][teamNameWithDraftRank] = [];
+
+          const list = roundTeamCyclistDetails[rStr][teamNameWithDraftRank];
+          if (!list.some(item => item.ciclista === d.ciclista)) {
+            list.push({
+              ciclista: d.ciclista,
+              ronda: rStr,
+              team: teamNameWithDraftRank,
+              puntosTotales: allCyclistPoints[d.ciclista] || 0,
+              victorias: cyclistStats[d.ciclista]?.victorias || 0,
+              roundRank: roundCyclistRankMap.get(`${rStr}_${d.ciclista}`) || "-",
+              globalRank: globalRankMap.get(d.ciclista) || "-",
+            });
+          }
+        });
+      }
+    });
+
     return {
       topTeams,
       raceWinners,
@@ -688,6 +782,7 @@ export function useSeasonReportData({ files, leaderboard, selectedMonths, requir
           ),
         ])
       ),
+      roundTeamCyclistDetails,
       minMaxTeam,
       minMaxRound, bestPicks,
       topNoDraftCyclists,
