@@ -21,7 +21,7 @@ export const MONTHS = [
 
 export function useMonthlyEvolutionChartData() {
   const context = useContext(SeasonViewContext)!;
-  const { files } = useDataStore();
+  const files = useDataStore((s) => s.files);
   const { filteredLeaderboard = [], LINE_COLORS = [] } = context || {};
 
   const [hoveredTeam, setHoveredTeam] = useState<string | null>(null);

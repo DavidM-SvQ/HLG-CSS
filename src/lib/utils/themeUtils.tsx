@@ -31,7 +31,7 @@ export function getRaceTag(raceName: string, raceCategory?: string): RaceTagInfo
   if (isTour) {
     return {
       label: "Le Tour",
-      badgeClasses: "bg-amber-100 text-amber-950 border border-amber-300 font-bold",
+      badgeClasses: "bg-amber-100 text-amber-950 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-400/40 font-bold",
       icon: "🇫🇷",
       category: "Tour de France"
     };
@@ -60,7 +60,7 @@ export function getRaceTag(raceName: string, raceCategory?: string): RaceTagInfo
   if (isGiro) {
     return {
       label: "Il Giro",
-      badgeClasses: "bg-pink-100 text-pink-950 border border-pink-300 font-bold",
+      badgeClasses: "bg-pink-100 text-pink-950 border border-pink-300 dark:bg-pink-500/20 dark:text-pink-300 dark:border-pink-400/40 font-bold",
       icon: "🇮🇹",
       category: "Giro d'Italia"
     };
@@ -94,7 +94,7 @@ export function getRaceTag(raceName: string, raceCategory?: string): RaceTagInfo
   if (isVuelta) {
     return {
       label: "La Vuelta",
-      badgeClasses: "bg-red-100 text-red-950 border border-red-300 font-bold",
+      badgeClasses: "bg-red-100 text-red-950 border border-red-300 dark:bg-red-500/20 dark:text-red-300 dark:border-red-400/40 font-bold",
       icon: "🇪🇸",
       category: "Vuelta a España"
     };
@@ -113,7 +113,7 @@ export function getRaceTag(raceName: string, raceCategory?: string): RaceTagInfo
   if (isMonument) {
     return {
       label: "Monumentos",
-      badgeClasses: "bg-slate-100 text-slate-800 border border-slate-300 font-bold",
+      badgeClasses: "bg-slate-100 text-slate-800 border border-slate-300 dark:bg-slate-700/60 dark:text-slate-200 dark:border-slate-500/50 font-bold",
       icon: "🏛️",
       category: "Monumento"
     };
@@ -136,7 +136,7 @@ export function getRaceTag(raceName: string, raceCategory?: string): RaceTagInfo
   if (isMundial) {
     return {
       label: "Mundiales",
-      badgeClasses: "bg-sky-100 text-sky-950 border border-sky-300 font-bold",
+      badgeClasses: "bg-sky-100 text-sky-950 border border-sky-300 dark:bg-sky-500/20 dark:text-sky-300 dark:border-sky-400/40 font-bold",
       icon: "🌈",
       category: catLower.includes("crono") ? "Mundial Crono" : "Mundial Ruta"
     };
@@ -160,7 +160,7 @@ export function getRaceTag(raceName: string, raceCategory?: string): RaceTagInfo
   if (isJJOO) {
     return {
       label: "JJOO",
-      badgeClasses: "bg-amber-100 text-amber-950 border border-amber-400 font-bold",
+      badgeClasses: "bg-amber-100 text-amber-950 border border-amber-400 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-400/40 font-bold",
       icon: "🥇",
       category: catLower.includes("crono") ? "JJOO Crono" : "JJOO Ruta"
     };
@@ -183,7 +183,7 @@ export function getRaceTag(raceName: string, raceCategory?: string): RaceTagInfo
   if (isEuropeo) {
     return {
       label: "Europeos",
-      badgeClasses: "bg-blue-100 text-blue-950 border border-blue-400 font-bold",
+      badgeClasses: "bg-blue-100 text-blue-950 border border-blue-400 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-400/40 font-bold",
       icon: "⭐",
       category: catLower.includes("crono") ? "Europeo Crono" : "Europeo Ruta"
     };
@@ -201,7 +201,7 @@ export function getRaceTag(raceName: string, raceCategory?: string): RaceTagInfo
   if (isClassic) {
     return {
       label: "Clásica",
-      badgeClasses: "bg-stone-100 text-stone-800 border border-stone-300 font-bold",
+      badgeClasses: "bg-stone-100 text-stone-800 border border-stone-300 dark:bg-stone-700/60 dark:text-stone-200 dark:border-stone-500/50 font-bold",
       icon: "🚴",
       category: "Clásica"
     };
@@ -213,7 +213,7 @@ export function getRaceTag(raceName: string, raceCategory?: string): RaceTagInfo
 export function getRaceTheme(raceName: string, isThemesEnabled: boolean, raceCategory?: string) {
   if (!raceName || !isThemesEnabled) {
     return {
-      containerClasses: "bg-white border-neutral-200",
+      containerClasses: "bg-white dark:bg-[#1a1d24] border-slate-200 dark:border-slate-800",
       themeBadge: null,
       tagInfo: null
     };
@@ -224,7 +224,7 @@ export function getRaceTheme(raceName: string, isThemesEnabled: boolean, raceCat
 
   if (!tagInfo) {
     return {
-      containerClasses: "bg-white border-neutral-200",
+      containerClasses: "bg-white dark:bg-[#1a1d24] border-slate-200 dark:border-slate-800",
       themeBadge: null,
       tagInfo: null
     };
@@ -232,13 +232,13 @@ export function getRaceTheme(raceName: string, isThemesEnabled: boolean, raceCat
 
   if (tagInfo.label === "Le Tour") {
     return {
-      containerClasses: "border-yellow-300 shadow-[0_0_40px_rgba(234,179,8,0.15)] bg-yellow-50/30 overflow-hidden",
+      containerClasses: "border-yellow-300 dark:border-yellow-500/40 shadow-[0_0_40px_rgba(234,179,8,0.15)] bg-yellow-50/30 dark:bg-[#1a1d24] overflow-hidden",
       tagInfo,
       themeBadge: (
         <>
-          <div className="absolute inset-0 opacity-[0.5] mix-blend-multiply pointer-events-none" style={{ backgroundImage: pattern }} />
-          <div className="absolute -top-[150px] -right-[150px] w-[400px] h-[400px] bg-yellow-400/20 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-[150px] -left-[150px] w-[300px] h-[300px] bg-yellow-300/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute inset-0 opacity-[0.5] dark:opacity-[0.15] mix-blend-multiply pointer-events-none" style={{ backgroundImage: pattern }} />
+          <div className="absolute -top-[150px] -right-[150px] w-[400px] h-[400px] bg-yellow-400/20 dark:bg-yellow-400/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-[150px] -left-[150px] w-[300px] h-[300px] bg-yellow-300/20 dark:bg-yellow-300/10 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute top-0 right-0 z-20 bg-gradient-to-r from-yellow-400 to-yellow-500 text-yellow-950 text-xs font-black px-4 py-1.5 rounded-tr-2xl rounded-bl-2xl shadow-sm border-b border-l border-yellow-300 uppercase tracking-wider flex items-center gap-1.5">
             <span className="text-[10px]">🇫🇷</span> LE TOUR
           </div>
@@ -247,13 +247,13 @@ export function getRaceTheme(raceName: string, isThemesEnabled: boolean, raceCat
     };
   } else if (tagInfo.label === "Il Giro") {
     return {
-      containerClasses: "border-pink-300 shadow-[0_0_40px_rgba(236,72,153,0.15)] bg-pink-50/30 overflow-hidden",
+      containerClasses: "border-pink-300 dark:border-pink-500/40 shadow-[0_0_40px_rgba(236,72,153,0.15)] bg-pink-50/30 dark:bg-[#1a1d24] overflow-hidden",
       tagInfo,
       themeBadge: (
         <>
-          <div className="absolute inset-0 opacity-[0.5] mix-blend-multiply pointer-events-none" style={{ backgroundImage: pattern }} />
-          <div className="absolute -top-[150px] -right-[150px] w-[400px] h-[400px] bg-pink-400/20 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-[150px] -left-[150px] w-[300px] h-[300px] bg-pink-300/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute inset-0 opacity-[0.5] dark:opacity-[0.15] mix-blend-multiply pointer-events-none" style={{ backgroundImage: pattern }} />
+          <div className="absolute -top-[150px] -right-[150px] w-[400px] h-[400px] bg-pink-400/20 dark:bg-pink-500/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-[150px] -left-[150px] w-[300px] h-[300px] bg-pink-300/20 dark:bg-pink-400/10 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute top-0 right-0 z-20 bg-gradient-to-r from-pink-500 to-pink-600 text-white text-xs font-black px-4 py-1.5 rounded-tr-2xl rounded-bl-2xl shadow-sm border-b border-l border-pink-400 uppercase tracking-wider flex items-center gap-1.5">
             <span className="text-[10px]">🇮🇹</span> IL GIRO
           </div>
@@ -262,13 +262,13 @@ export function getRaceTheme(raceName: string, isThemesEnabled: boolean, raceCat
     };
   } else if (tagInfo.label === "La Vuelta") {
     return {
-      containerClasses: "border-red-300 shadow-[0_0_40px_rgba(239,68,68,0.15)] bg-red-50/30 overflow-hidden",
+      containerClasses: "border-red-300 dark:border-red-500/40 shadow-[0_0_40px_rgba(239,68,68,0.15)] bg-red-50/30 dark:bg-[#1a1d24] overflow-hidden",
       tagInfo,
       themeBadge: (
         <>
-          <div className="absolute inset-0 opacity-[0.5] mix-blend-multiply pointer-events-none" style={{ backgroundImage: pattern }} />
-          <div className="absolute -top-[150px] -right-[150px] w-[400px] h-[400px] bg-red-500/15 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-[150px] -left-[150px] w-[300px] h-[300px] bg-red-400/15 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute inset-0 opacity-[0.5] dark:opacity-[0.15] mix-blend-multiply pointer-events-none" style={{ backgroundImage: pattern }} />
+          <div className="absolute -top-[150px] -right-[150px] w-[400px] h-[400px] bg-red-500/15 dark:bg-red-500/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-[150px] -left-[150px] w-[300px] h-[300px] bg-red-400/15 dark:bg-red-400/10 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute top-0 right-0 z-20 bg-gradient-to-r from-red-600 to-red-700 text-white text-xs font-black px-4 py-1.5 rounded-tr-2xl rounded-bl-2xl shadow-sm border-b border-l border-red-500 uppercase tracking-wider flex items-center gap-1.5">
             <span className="text-[10px]">🇪🇸</span> LA VUELTA
           </div>
@@ -277,13 +277,13 @@ export function getRaceTheme(raceName: string, isThemesEnabled: boolean, raceCat
     };
   } else if (tagInfo.label === "Monumentos") {
     return {
-      containerClasses: "border-slate-300 shadow-[0_0_40px_rgba(148,163,184,0.15)] bg-slate-50/50 overflow-hidden",
+      containerClasses: "border-slate-300 dark:border-slate-700 shadow-[0_0_40px_rgba(148,163,184,0.15)] bg-slate-50/50 dark:bg-[#1a1d24] overflow-hidden",
       tagInfo,
       themeBadge: (
         <>
-          <div className="absolute inset-0 opacity-[0.5] mix-blend-multiply pointer-events-none" style={{ backgroundImage: pattern }} />
-          <div className="absolute -top-[150px] -right-[150px] w-[400px] h-[400px] bg-slate-400/20 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-[150px] -left-[150px] w-[300px] h-[300px] bg-slate-400/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute inset-0 opacity-[0.5] dark:opacity-[0.15] mix-blend-multiply pointer-events-none" style={{ backgroundImage: pattern }} />
+          <div className="absolute -top-[150px] -right-[150px] w-[400px] h-[400px] bg-slate-400/20 dark:bg-slate-500/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-[150px] -left-[150px] w-[300px] h-[300px] bg-slate-400/20 dark:bg-slate-500/10 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute top-0 right-0 z-20 bg-gradient-to-r from-slate-700 to-slate-800 text-white text-xs font-black px-4 py-1.5 rounded-tr-2xl rounded-bl-2xl shadow-sm border-b border-l border-slate-600 uppercase tracking-wider flex items-center gap-1.5">
             🏛️ MONUMENTOS
           </div>
@@ -292,13 +292,13 @@ export function getRaceTheme(raceName: string, isThemesEnabled: boolean, raceCat
     };
   } else if (tagInfo.label === "Mundiales") {
     return {
-      containerClasses: "border-sky-300 shadow-[0_0_40px_rgba(56,189,248,0.18)] bg-sky-50/30 overflow-hidden",
+      containerClasses: "border-sky-300 dark:border-sky-500/40 shadow-[0_0_40px_rgba(56,189,248,0.18)] bg-sky-50/30 dark:bg-[#1a1d24] overflow-hidden",
       tagInfo,
       themeBadge: (
         <>
-          <div className="absolute inset-0 opacity-[0.5] mix-blend-multiply pointer-events-none" style={{ backgroundImage: pattern }} />
-          <div className="absolute -top-[150px] -right-[150px] w-[400px] h-[400px] bg-sky-400/20 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-[150px] -left-[150px] w-[300px] h-[300px] bg-blue-300/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute inset-0 opacity-[0.5] dark:opacity-[0.15] mix-blend-multiply pointer-events-none" style={{ backgroundImage: pattern }} />
+          <div className="absolute -top-[150px] -right-[150px] w-[400px] h-[400px] bg-sky-400/20 dark:bg-sky-400/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-[150px] -left-[150px] w-[300px] h-[300px] bg-blue-300/20 dark:bg-blue-400/10 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute top-0 right-0 z-20 bg-gradient-to-r from-blue-600 via-emerald-600 to-amber-500 text-white text-xs font-black px-4 py-1.5 rounded-tr-2xl rounded-bl-2xl shadow-sm border-b border-l border-sky-400 uppercase tracking-wider flex items-center gap-1.5">
             🌈 MUNDIALES
           </div>
@@ -307,13 +307,13 @@ export function getRaceTheme(raceName: string, isThemesEnabled: boolean, raceCat
     };
   } else if (tagInfo.label === "JJOO") {
     return {
-      containerClasses: "border-amber-300 shadow-[0_0_40px_rgba(245,158,11,0.18)] bg-amber-50/30 overflow-hidden",
+      containerClasses: "border-amber-300 dark:border-amber-500/40 shadow-[0_0_40px_rgba(245,158,11,0.18)] bg-amber-50/30 dark:bg-[#1a1d24] overflow-hidden",
       tagInfo,
       themeBadge: (
         <>
-          <div className="absolute inset-0 opacity-[0.5] mix-blend-multiply pointer-events-none" style={{ backgroundImage: pattern }} />
-          <div className="absolute -top-[150px] -right-[150px] w-[400px] h-[400px] bg-amber-400/20 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-[150px] -left-[150px] w-[300px] h-[300px] bg-yellow-300/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute inset-0 opacity-[0.5] dark:opacity-[0.15] mix-blend-multiply pointer-events-none" style={{ backgroundImage: pattern }} />
+          <div className="absolute -top-[150px] -right-[150px] w-[400px] h-[400px] bg-amber-400/20 dark:bg-amber-400/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-[150px] -left-[150px] w-[300px] h-[300px] bg-yellow-300/20 dark:bg-yellow-300/10 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute top-0 right-0 z-20 bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-slate-950 text-xs font-black px-4 py-1.5 rounded-tr-2xl rounded-bl-2xl shadow-sm border-b border-l border-amber-300 uppercase tracking-wider flex items-center gap-1.5">
             🥇 JJOO
           </div>
@@ -322,13 +322,13 @@ export function getRaceTheme(raceName: string, isThemesEnabled: boolean, raceCat
     };
   } else if (tagInfo.label === "Europeos") {
     return {
-      containerClasses: "border-blue-400 shadow-[0_0_40px_rgba(37,99,235,0.18)] bg-blue-50/30 overflow-hidden",
+      containerClasses: "border-blue-400 dark:border-blue-500/40 shadow-[0_0_40px_rgba(37,99,235,0.18)] bg-blue-50/30 dark:bg-[#1a1d24] overflow-hidden",
       tagInfo,
       themeBadge: (
         <>
-          <div className="absolute inset-0 opacity-[0.5] mix-blend-multiply pointer-events-none" style={{ backgroundImage: pattern }} />
-          <div className="absolute -top-[150px] -right-[150px] w-[400px] h-[400px] bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-[150px] -left-[150px] w-[300px] h-[300px] bg-indigo-400/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute inset-0 opacity-[0.5] dark:opacity-[0.15] mix-blend-multiply pointer-events-none" style={{ backgroundImage: pattern }} />
+          <div className="absolute -top-[150px] -right-[150px] w-[400px] h-[400px] bg-blue-500/20 dark:bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-[150px] -left-[150px] w-[300px] h-[300px] bg-indigo-400/20 dark:bg-indigo-400/10 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute top-0 right-0 z-20 bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-900 text-yellow-300 text-xs font-black px-4 py-1.5 rounded-tr-2xl rounded-bl-2xl shadow-sm border-b border-l border-blue-500 uppercase tracking-wider flex items-center gap-1.5">
             ⭐ EUROPEOS
           </div>
@@ -337,12 +337,12 @@ export function getRaceTheme(raceName: string, isThemesEnabled: boolean, raceCat
     };
   } else if (tagInfo.label === "Clásica") {
     return {
-      containerClasses: "border-stone-200 shadow-[0_0_40px_rgba(168,162,158,0.1)] bg-stone-50/30 overflow-hidden",
+      containerClasses: "border-stone-200 dark:border-slate-700 shadow-[0_0_40px_rgba(168,162,158,0.1)] bg-stone-50/30 dark:bg-[#1a1d24] overflow-hidden",
       tagInfo,
       themeBadge: (
         <>
-          <div className="absolute inset-0 opacity-[0.4] mix-blend-multiply pointer-events-none" style={{ backgroundImage: pattern }} />
-          <div className="absolute -top-[100px] -right-[100px] w-[300px] h-[300px] bg-stone-300/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute inset-0 opacity-[0.4] dark:opacity-[0.15] mix-blend-multiply pointer-events-none" style={{ backgroundImage: pattern }} />
+          <div className="absolute -top-[100px] -right-[100px] w-[300px] h-[300px] bg-stone-300/20 dark:bg-stone-500/10 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute top-0 right-0 z-20 bg-gradient-to-r from-stone-500 to-stone-600 text-white text-xs font-bold px-4 py-1 rounded-tr-2xl rounded-bl-2xl shadow-sm border-b border-l border-stone-400 uppercase tracking-wider flex items-center gap-1.5">
             🚴 CLÁSICA
           </div>
@@ -352,7 +352,7 @@ export function getRaceTheme(raceName: string, isThemesEnabled: boolean, raceCat
   }
 
   return {
-    containerClasses: "bg-white border-neutral-200",
+    containerClasses: "bg-white dark:bg-[#1a1d24] border-slate-200 dark:border-slate-800",
     themeBadge: null,
     tagInfo
   };

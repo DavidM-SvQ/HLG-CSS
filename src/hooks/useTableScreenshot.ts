@@ -61,8 +61,17 @@ export function useTableScreenshot<T extends HTMLElement>(externalRef?: React.Re
   const internalRef = useRef<T>(null);
   const ref = externalRef || internalRef;
 
+  const resolveExportBg = (explicitBg?: string) => {
+    const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+    if (isDark && (!explicitBg || explicitBg.toLowerCase() === '#ffffff' || explicitBg.toLowerCase() === 'white')) {
+      return '#1a1d24';
+    }
+    return explicitBg || '#ffffff';
+  };
+
   const handleCopyImage = async (options: ScreenshotOptions = {}) => {
-    const { fileName = 'export.png', scale = 3, onBeforeCapture, onAfterCapture, style, width, filter, backgroundColor = '#ffffff' } = options;
+    const { fileName = 'export.png', scale = 3, onBeforeCapture, onAfterCapture, style, width, filter } = options;
+    const backgroundColor = resolveExportBg(options.backgroundColor);
     if (!ref.current || isCopying) return;
     setIsCopying(true);
     
@@ -118,7 +127,8 @@ export function useTableScreenshot<T extends HTMLElement>(externalRef?: React.Re
   };
 
   const handleDownloadImage = async (options: ScreenshotOptions = {}) => {
-    const { fileName = 'export.png', scale = 3, onBeforeCapture, onAfterCapture, style, width, filter, backgroundColor = '#ffffff' } = options;
+    const { fileName = 'export.png', scale = 3, onBeforeCapture, onAfterCapture, style, width, filter } = options;
+    const backgroundColor = resolveExportBg(options.backgroundColor);
     if (!ref.current || isDownloading) return;
     setIsDownloading(true);
     

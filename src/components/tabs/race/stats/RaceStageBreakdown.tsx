@@ -3,6 +3,7 @@ import { Flag, X } from "lucide-react";
 import { ReportCard } from "../../../ui/ReportCard";
 import { Button } from "../../../ui/button";
 import { cn } from "../../../../lib/utils";
+import { useTheme } from "../../../../lib/theme/ThemeContext";
 
 export const RaceStageBreakdown = ({
   finalColumns,
@@ -15,6 +16,7 @@ export const RaceStageBreakdown = ({
   onDownloadImage,
   tableRef,
 }: any) => {
+  const { isDark } = useTheme();
   const [sortConfig, setSortConfig] = React.useState<{ key: string; direction: "asc" | "desc" } | null>(null);
 
   const requestSort = (key: string) => {
@@ -221,17 +223,26 @@ export const RaceStageBreakdown = ({
                       })}
                       <td
                         className="px-3 py-2 text-center font-mono tabular-nums font-bold sticky right-0 z-10 border-l border-neutral-100 text-[11px]"
-                        style={{
-                          backgroundColor: `hsl(${Math.max(
-                            0,
-                            Math.min(
-                              1,
-                              (team.total - minTotal) /
-                                (maxTotal - minTotal || 1)
-                            )
-                          ) * 120}, 70%, 75%)`,
-                          color: "#000000",
-                        }}
+                        style={(() => {
+                          const hue =
+                            Math.max(
+                              0,
+                              Math.min(
+                                1,
+                                (team.total - minTotal) /
+                                  (maxTotal - minTotal || 1)
+                              )
+                            ) * 120;
+                          return isDark
+                            ? {
+                                backgroundColor: `hsla(${hue}, 76%, 44%, 0.28)`,
+                                color: `hsl(${hue}, 92%, 78%)`,
+                              }
+                            : {
+                                backgroundColor: `hsl(${hue}, 70%, 75%)`,
+                                color: "#000000",
+                              };
+                        })()}
                       >
                         {team.total}
                       </td>

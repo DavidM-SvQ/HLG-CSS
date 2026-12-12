@@ -1,4 +1,82 @@
-export type ParsedData = Record<string, any>[];
+export type DataRow = Record<string, any>;
+export type ParsedData<TRow extends DataRow = DataRow> = TRow[];
+
+export interface CarreraRow extends DataRow {
+  Carrera?: string;
+  Prueba?: string;
+  Categoría?: string;
+  Categoria?: string;
+  Fecha?: string;
+}
+
+export interface CiclistaRow extends DataRow {
+  Ciclista?: string;
+  Pais?: string;
+  País?: string;
+  Equipo?: string;
+  URL?: string;
+  Link?: string;
+}
+
+export interface EleccionRow extends DataRow {
+  Ciclista?: string;
+  Nombre_TG?: string;
+  Jugador?: string;
+  Manager?: string;
+  Nombre_Equipo?: string;
+  Equipo?: string;
+  Edad?: string | number;
+  Ronda?: string | number;
+  País?: string;
+  Pais?: string;
+}
+
+export interface EquipoRow extends DataRow {
+  "EQUIPO COMPLETO"?: string;
+  "EQUIPO BREVE"?: string;
+}
+
+export interface PuntoRow extends DataRow {
+  Categoría?: string;
+  Tipo?: string;
+  Posición?: string | number;
+  Puntos?: string | number;
+}
+
+export interface ResultadoRow extends DataRow {
+  Fecha?: string;
+  Carrera?: string;
+  Tipo?: string;
+  Etapa?: string;
+  Posición?: string | number;
+  Pos?: string | number;
+  Nacido?: string | number;
+  Ciclista?: string;
+  Equipo?: string;
+  País?: string;
+}
+
+export interface StartlistCyclistEntry {
+  nombre: string;
+  dorsal?: string;
+}
+
+export interface StartlistPlayerGroup {
+  jugador: string;
+  ciclistas: Array<string | StartlistCyclistEntry>;
+}
+
+export interface StartlistEntry extends DataRow {
+  carrera?: string;
+  resultados?: StartlistPlayerGroup[];
+  rawText?: string;
+  updatedAt?: string;
+}
+
+export interface ConfigItemRow extends DataRow {
+  key?: string;
+  value?: unknown;
+}
 
 export interface User {
   id: string;
@@ -9,9 +87,9 @@ export interface User {
   };
 }
 
-export interface FileState {
+export interface FileState<TRow extends DataRow = DataRow> {
   file: File | null;
-  data: ParsedData | null;
+  data: ParsedData<TRow> | null;
   error: string | null;
   loading?: boolean;
   updatedAt?: string;
@@ -24,16 +102,15 @@ export interface SeasonOption {
 }
 
 export interface AppState {
-  carreras: FileState;
-  ciclistas: FileState;
-  elecciones: FileState;
-  equipos: FileState;
-  puntos: FileState;
-  resultados: FileState;
-  startlist: FileState;
-  configuracion: FileState;
+  carreras: FileState<CarreraRow>;
+  ciclistas: FileState<CiclistaRow>;
+  elecciones: FileState<EleccionRow>;
+  equipos: FileState<EquipoRow>;
+  puntos: FileState<PuntoRow>;
+  resultados: FileState<ResultadoRow>;
+  startlist: FileState<StartlistEntry>;
+  configuracion: FileState<ConfigItemRow>;
 }
-
 
 export interface PlayerScoreDetail {
   ciclista: string;
@@ -53,6 +130,39 @@ export interface PlayerScore {
   orden?: string;
   puntos: number;
   detalles: PlayerScoreDetail[];
+}
+
+export interface UnassignedPointLogEntry {
+  ciclista: string;
+  carrera: string;
+  tipoResultado: string;
+  posicion: string;
+  reason: string;
+  timestamp?: number;
+  originalIndex?: number;
+}
+
+export interface AssignedPointLogEntry {
+  ciclista: string;
+  carrera: string;
+  tipoResultado: string;
+  posicion: string;
+  puntos: number;
+  etapa?: string;
+  fecha?: string;
+  timestamp?: number;
+  originalIndex?: number;
+  nombreEquipo?: string | null;
+  orden?: string | null;
+  ronda?: string | null;
+}
+
+export interface DebugRowSummary {
+  info?: string;
+  originalIndex?: number;
+  rawKeys?: string;
+  carrera?: unknown;
+  ciclista?: unknown;
 }
 
 export interface CyclistMetadata {

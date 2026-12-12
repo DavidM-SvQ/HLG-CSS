@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useComputedStore } from "../../../../lib/stores/useComputedStore";
+import { useShallow } from "zustand/react/shallow";
 import { formatTeamWithOrder } from "../../../../lib/formatters";
 
 export interface UseRaceAnalysisDataProps {
@@ -13,7 +14,10 @@ export function useRaceAnalysisData({
   selectedRace,
   leaderboard: propLeaderboard,
 }: UseRaceAnalysisDataProps) {
-  const { raceWinners, leaderboard: storeLeaderboard } = useComputedStore();
+  const { raceWinners, leaderboard: storeLeaderboard } = useComputedStore(useShallow((s) => ({
+    raceWinners: s.raceWinners,
+    leaderboard: s.leaderboard,
+  })));
   const leaderboard = propLeaderboard || storeLeaderboard;
 
   const isFinished = useMemo(() => {

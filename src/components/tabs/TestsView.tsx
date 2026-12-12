@@ -6,16 +6,22 @@ import { TestsIdeasTracker } from './tests/TestsIdeasTracker';
 import { TestsCalendarHeatmap } from './tests/TestsCalendarHeatmap';
 import { useDataStore } from '../../lib/stores/useDataStore';
 import { useComputedStore } from '../../lib/stores/useComputedStore';
+import { useShallow } from 'zustand/react/shallow';
 import { useTestsViewData } from './tests/hooks/useTestsViewData';
 
 export function TestsView() {
-  const { files } = useDataStore();
+  const files = useDataStore((s) => s.files);
   const { 
     leaderboard,
     cyclistMetadata,
     playerTeamMap,
     cyclistRoundMap
-  } = useComputedStore();
+  } = useComputedStore(useShallow((s) => ({
+    leaderboard: s.leaderboard,
+    cyclistMetadata: s.cyclistMetadata,
+    playerTeamMap: s.playerTeamMap,
+    cyclistRoundMap: s.cyclistRoundMap,
+  })));
   
   const [dependencyTopCount, setDependencyTopCount] = useState<number>(3);
   

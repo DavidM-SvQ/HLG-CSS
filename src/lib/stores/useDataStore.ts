@@ -64,12 +64,16 @@ export const parseSeasonConfigFromData = (data: any[]): { activeSeason?: string;
   return { activeSeason, availableSeasons, seasonOptions };
 };
 
+export type SyncStatus = "idle" | "checking" | "syncing" | "synced" | "offline";
+
 interface DataStore {
   files: AppState;
   selectedSeason: string;
   activeSeason: string;
   availableSeasons: string[];
   seasonOptions: SeasonOption[];
+  syncStatus: SyncStatus;
+  syncPendingCount: number;
   setFiles: (updater: AppState | ((prev: AppState) => AppState)) => void;
   updateFile: (fileKey: keyof AppState, state: Partial<FileState>) => void;
   setSelectedSeason: (season: string, isSupabaseConfigured?: boolean) => Promise<void>;
@@ -97,6 +101,8 @@ export const useDataStore = create<DataStore>((set, get) => ({
   activeSeason: "2026",
   availableSeasons: ["2026", "2027"],
   seasonOptions: defaultSeasonOptions,
+  syncStatus: "idle",
+  syncPendingCount: 0,
   
   setFiles: (updater) => set((state) => ({
     files: typeof updater === 'function' ? updater(state.files) : updater
@@ -141,6 +147,27 @@ export const useDataStore = create<DataStore>((set, get) => ({
   },
 
   fetchGlobalFile: async (id, force = false, isSupabaseConfigured = false, seasonOverride?: string) => {
+    let trackedSync = false;
+    const beginSync = () => {
+      if (trackedSync) return;
+      trackedSync = true;
+      set((state) => ({
+        syncPendingCount: state.syncPendingCount + 1,
+        syncStatus: "syncing",
+      }));
+    };
+    const endSync = (statusOnDone: SyncStatus = "synced") => {
+      if (!trackedSync) return;
+      trackedSync = false;
+      set((state) => {
+        const nextCount = Math.max(0, state.syncPendingCount - 1);
+        return {
+          syncPendingCount: nextCount,
+          syncStatus: nextCount > 0 ? "syncing" : statusOnDone,
+        };
+      });
+    };
+
     try {
       if (id === "configuracion") {
         // Global configuration is shared across seasons
@@ -169,6 +196,7 @@ export const useDataStore = create<DataStore>((set, get) => ({
         }
 
         if (isSupabaseConfigured && navigator.onLine) {
+          beginSync();
           const { data, error } = await supabase
             .from("global_files")
             .select("*")
@@ -212,6 +240,9 @@ export const useDataStore = create<DataStore>((set, get) => ({
               files: { ...prev.files, configuracion: { ...prev.files.configuracion, loading: false } }
             }));
           }
+          endSync("synced");
+        } else if (isSupabaseConfigured && !navigator.onLine) {
+          set({ syncStatus: "offline" });
         }
         return;
       }
@@ -291,10 +322,13 @@ export const useDataStore = create<DataStore>((set, get) => ({
 
       if (!navigator.onLine) {
         set((prev) => ({
+          syncStatus: "offline",
           files: { ...prev.files, [id]: { ...prev.files[id], loading: false, error: "Offline" } }
         }));
         return;
       }
+
+      beginSync();
 
       // Query Supabase: first for seasonScopedId
       let remoteData: any = null;
@@ -371,6 +405,8 @@ export const useDataStore = create<DataStore>((set, get) => ({
       set((prev) => ({
         files: { ...prev.files, [id]: { ...prev.files[id], loading: false } }
       }));
+    } finally {
+      endSync(navigator.onLine ? "synced" : "offline");
     }
   },
 
@@ -439,16 +475,23 @@ export const useDataStore = create<DataStore>((set, get) => ({
     if (!isSupabaseConfigured || !navigator.onLine) {
       // Set any remaining loading states to false if offline
       set((prev) => {
-        const nextFiles = { ...prev.files };
-        (Object.keys(nextFiles) as (keyof AppState)[]).forEach((key) => {
-          if (nextFiles[key].loading && !nextFiles[key].data) {
-            nextFiles[key] = { ...nextFiles[key], loading: false };
+        const nextFiles: AppState = { ...prev.files };
+        const clearLoading = <K extends keyof AppState>(key: K) => {
+          const entry = nextFiles[key];
+          if (entry.loading && !entry.data) {
+            nextFiles[key] = { ...entry, loading: false };
           }
-        });
-        return { files: nextFiles };
+        };
+        (Object.keys(nextFiles) as (keyof AppState)[]).forEach(clearLoading);
+        return {
+          files: nextFiles,
+          syncStatus: !navigator.onLine ? "offline" : "idle",
+        };
       });
       return;
     }
+
+    set({ syncStatus: "checking" });
 
     try {
       // Query metadata timestamps for all files in ONE fast call
@@ -458,12 +501,13 @@ export const useDataStore = create<DataStore>((set, get) => ({
 
       if (Array.isArray(remoteMeta)) {
         const metaMap = new Map<string, string>(remoteMeta.map((m: any) => [m.id, m.updated_at]));
+        const fetches: Promise<void>[] = [];
 
         // Check configuracion
         const currentConfig = get().files.configuracion;
         const configRemoteUpdated = metaMap.get("configuracion");
         if (!currentConfig.data || (configRemoteUpdated && currentConfig.updatedAt !== configRemoteUpdated)) {
-          get().fetchGlobalFile("configuracion", true, isSupabaseConfigured);
+          fetches.push(get().fetchGlobalFile("configuracion", true, isSupabaseConfigured));
         }
 
         // Check essential seasonal files
@@ -474,12 +518,27 @@ export const useDataStore = create<DataStore>((set, get) => ({
           const currentFile = get().files[id];
 
           if (!currentFile.data || (remoteUpdated && currentFile.updatedAt !== remoteUpdated)) {
-            get().fetchGlobalFile(id, true, isSupabaseConfigured);
+            fetches.push(get().fetchGlobalFile(id, true, isSupabaseConfigured));
           }
         });
+
+        if (fetches.length > 0) {
+          await Promise.allSettled(fetches);
+        } else {
+          set((state) => ({
+            syncStatus: state.syncPendingCount > 0 ? "syncing" : "synced",
+          }));
+        }
+      } else {
+        set((state) => ({
+          syncStatus: state.syncPendingCount > 0 ? "syncing" : "synced",
+        }));
       }
     } catch (err) {
       console.warn("Background metadata check failed:", err);
+      set((state) => ({
+        syncStatus: state.syncPendingCount > 0 ? "syncing" : (navigator.onLine ? "idle" : "offline"),
+      }));
     }
   }
 }));

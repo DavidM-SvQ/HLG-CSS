@@ -5,7 +5,7 @@ import { useSeasonMilestonesLogic } from "./tabs/season/hooks/useSeasonMilestone
 import { toast } from "sonner";
 
 export function MilestoneNotifier() {
-  const { files } = useDataStore();
+  const files = useDataStore((s) => s.files);
   const leaderboard = useComputedStore((s) => s.leaderboard);
   const cyclistMetadata = useComputedStore((s) => s.cyclistMetadata);
   const raceWinners = useComputedStore((s) => s.raceWinners);

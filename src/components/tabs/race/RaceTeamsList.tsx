@@ -6,6 +6,7 @@ import { useTableScreenshot } from "../../../hooks/useTableScreenshot";
 import { Button } from "../../ui/button";
 import { motion } from "motion/react";
 import { useDataStore } from "../../../lib/stores/useDataStore";
+import { useTheme } from "../../../lib/theme/ThemeContext";
 
 interface RaceTeamsListProps {
   rankedTeams: any[];
@@ -58,6 +59,7 @@ export const RaceTeamsList = ({
   minRacePartialWins,
   maxRacePartialWins,
 }: RaceTeamsListProps) => {
+  const { isDark } = useTheme();
   const tableRef = useRef<HTMLDivElement>(null);
   const { 
     isExpanded, 
@@ -69,7 +71,7 @@ export const RaceTeamsList = ({
     isTextCopying
   } = useTableScreenshot(tableRef);
 
-  const { files } = useDataStore();
+  const files = useDataStore((s) => s.files);
   const configuracionData = files.configuracion?.data || [];
   
   const getValue = (key: string, defaultValue: any) => {
@@ -267,21 +269,21 @@ export const RaceTeamsList = ({
                         className="px-3 py-1.5 text-center font-mono tabular-nums font-bold text-xs border-l border-neutral-100 relative z-10"
                         style={
                           (team as any).racePartialWins > 0
-                            ? {
-                                backgroundColor: `hsl(45, 100%, ${Math.max(
-                                  40,
-                                  95 -
-                                    (((team as any).racePartialWins -
-                                      minRacePartialWins) /
-                                      Math.max(
-                                        maxRacePartialWins - minRacePartialWins,
-                                        1
-                                      )) *
-                                      45
-                                )}%)`,
-                                color: "#78350f",
-                              }
-                            : { color: "#d4d4d8" }
+                            ? (() => {
+                                const ratio =
+                                  ((team as any).racePartialWins - minRacePartialWins) /
+                                  Math.max(maxRacePartialWins - minRacePartialWins, 1);
+                                return isDark
+                                  ? {
+                                      backgroundColor: `hsla(45, 92%, 50%, ${(0.18 + ratio * 0.28).toFixed(2)})`,
+                                      color: "#fde68a",
+                                    }
+                                  : {
+                                      backgroundColor: `hsl(45, 100%, ${Math.max(40, 95 - ratio * 45)}%)`,
+                                      color: "#78350f",
+                                    };
+                              })()
+                            : { color: isDark ? "#6b7280" : "#d4d4d8" }
                         }
                       >
                         {(team as any).racePartialWins > 0
@@ -295,17 +297,26 @@ export const RaceTeamsList = ({
                       </td>
                       <td
                         className="px-3 py-1.5 text-center font-mono tabular-nums font-bold text-black text-xs border-l border-neutral-100 relative z-10"
-                        style={{
-                          backgroundColor: `hsl(${Math.max(
-                            0,
-                            Math.min(
-                              1,
-                              (team.totalPoints - minRacePoints) /
-                                (maxRacePoints - minRacePoints || 1)
-                            )
-                          ) * 120}, 70%, 75%)`,
-                          color: "#000000",
-                        }}
+                        style={(() => {
+                          const hue =
+                            Math.max(
+                              0,
+                              Math.min(
+                                1,
+                                (team.totalPoints - minRacePoints) /
+                                  (maxRacePoints - minRacePoints || 1)
+                              )
+                            ) * 120;
+                          return isDark
+                            ? {
+                                backgroundColor: `hsla(${hue}, 76%, 44%, 0.28)`,
+                                color: `hsl(${hue}, 92%, 78%)`,
+                              }
+                            : {
+                                backgroundColor: `hsl(${hue}, 70%, 75%)`,
+                                color: "#000000",
+                              };
+                        })()}
                       >
                         <Counter value={team.totalPoints} animationsEnabled={animationsEnabled} />
                       </td>

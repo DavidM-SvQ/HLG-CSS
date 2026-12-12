@@ -5,6 +5,7 @@ import React from "react";
 import { useUrlState } from "../../hooks/useUrlState";
 import { useDataStore } from "../../lib/stores/useDataStore";
 import { useComputedStore } from "../../lib/stores/useComputedStore";
+import { useShallow } from "zustand/react/shallow";
 import { getRaceTheme } from "../../lib/utils/themeUtils";
 import { getVal, isSameRace } from "../../lib/data-processing";
 
@@ -16,7 +17,7 @@ import { ErrorBoundary } from "../ErrorBoundary";
 
 export const RaceView = (props: RaceViewProps) => {
   const { isAdminReport = false } = props;
-  const { files } = useDataStore();
+  const files = useDataStore((s) => s.files);
   const { 
     leaderboard, 
     raceWinners, 
@@ -24,7 +25,14 @@ export const RaceView = (props: RaceViewProps) => {
     cyclistMetadata,
     globalTeamPartialWinsCount,
     globalTeamWinsCount
-  } = useComputedStore();
+  } = useComputedStore(useShallow((s) => ({
+    leaderboard: s.leaderboard,
+    raceWinners: s.raceWinners,
+    uniqueRaces: s.uniqueRaces,
+    cyclistMetadata: s.cyclistMetadata,
+    globalTeamPartialWinsCount: s.globalTeamPartialWinsCount,
+    globalTeamWinsCount: s.globalTeamWinsCount,
+  })));
 
   const [selectedRace, setSelectedRace] = useUrlState<string>("race", "");
 

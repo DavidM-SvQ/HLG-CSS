@@ -13,6 +13,7 @@ import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { MultiSelectDropdown } from "../../ui/MultiSelectDropdown";
 import { EvolutionDateFilter } from "./EvolutionDateFilter";
+import { useTheme } from "../../../lib/theme/ThemeContext";
 
 export function WinsHistoryTable() {
   const context = useContext(SeasonViewContext)!;
@@ -36,6 +37,7 @@ export function WinsHistoryTable() {
   const responsiveWrapperRef = React.useRef<HTMLDivElement>(null);
   const expandedWrapperRef = React.useRef<HTMLDivElement>(null);
   
+  const { mobileTableView } = useTheme();
   const [isMobile, setIsMobile] = useState(false);
   
   useEffect(() => {
@@ -44,6 +46,8 @@ export function WinsHistoryTable() {
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
+
+  const isMobileCards = isMobile && mobileTableView === "cards";
 
   const { handleCopyImage: copyWinsImage, handleDownloadImage: downloadWinsImage } = useTableScreenshot(winsHistoryRef);
 
@@ -133,7 +137,7 @@ export function WinsHistoryTable() {
   const rowVirtualizer = useVirtualizer({
     count: filteredHistoryRaces.length,
     getScrollElement: () => responsiveWrapperRef.current,
-    estimateSize: () => isMobile ? 120 : 52,
+    estimateSize: () => isMobileCards ? 120 : 52,
     overscan: 10,
   });
 
@@ -146,9 +150,14 @@ export function WinsHistoryTable() {
   const rowExpandedVirtualizer = useVirtualizer({
     count: filteredHistoryRaces.length,
     getScrollElement: () => expandedWrapperRef.current,
-    estimateSize: () => isMobile ? 120 : 52,
+    estimateSize: () => isMobileCards ? 120 : 52,
     overscan: 10,
   });
+
+  useEffect(() => {
+    rowVirtualizer.measure();
+    rowExpandedVirtualizer.measure();
+  }, [isMobileCards, rowVirtualizer, rowExpandedVirtualizer]);
 
   const virtualExpandedItems = rowExpandedVirtualizer.getVirtualItems();
   const expandedPaddingTop = virtualExpandedItems.length > 0 ? virtualExpandedItems[0].start : 0;

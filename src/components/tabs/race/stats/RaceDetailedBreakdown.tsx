@@ -20,7 +20,7 @@ export const RaceDetailedBreakdown = ({
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
 
-  const { files } = useDataStore();
+  const files = useDataStore((s) => s.files);
   const configuracionData = files.configuracion?.data || [];
   const getValue = (key: string, defaultValue: any) => {
     const item = configuracionData.find((item: any) => item.key === key);

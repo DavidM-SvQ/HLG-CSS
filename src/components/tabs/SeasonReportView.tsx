@@ -40,6 +40,7 @@ import { UndebutedCyclistsReport } from "./season_report/UndebutedCyclistsReport
 import { Button } from "../ui/button";
 import { useDataStore } from "../../lib/stores/useDataStore";
 import { useComputedStore } from "../../lib/stores/useComputedStore";
+import { useShallow } from "zustand/react/shallow";
 
 
 
@@ -64,13 +65,18 @@ const formatNumberSpanish = (val: number | string) => {
 };
 
 export const SeasonReportView = () => {
-  const { files } = useDataStore();
+  const files = useDataStore((s) => s.files);
   const { 
     leaderboard,
     cyclistRoundMap,
     cyclistMetadata,
     playerOrderMap
-  } = useComputedStore();
+  } = useComputedStore(useShallow((s) => ({
+    leaderboard: s.leaderboard,
+    cyclistRoundMap: s.cyclistRoundMap,
+    cyclistMetadata: s.cyclistMetadata,
+    playerOrderMap: s.playerOrderMap,
+  })));
   
   const ref1 = React.useRef<HTMLDivElement>(null);
   const ref2 = React.useRef<HTMLDivElement>(null);

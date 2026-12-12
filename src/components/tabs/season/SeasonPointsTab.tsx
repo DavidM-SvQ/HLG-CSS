@@ -17,16 +17,16 @@ const HotStreakTeams = React.lazy(() =>
 export function SeasonPointsTab() {
   return (
     <div className="space-y-8">
-      <Suspense fallback={<div className="p-6 bg-white rounded-2xl shadow-sm border border-neutral-200"><TableSkeleton rows={4} /></div>}>
+      <Suspense fallback={<div className="p-6 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800"><TableSkeleton rows={4} /></div>}>
         <GeneralClassificationChart />
       </Suspense>
-      <Suspense fallback={<div className="p-6 bg-white rounded-2xl shadow-sm border border-neutral-200"><TableSkeleton rows={4} /></div>}>
+      <Suspense fallback={<div className="p-6 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800"><TableSkeleton rows={4} /></div>}>
         <MonthlyEvolutionChart />
       </Suspense>
-      <Suspense fallback={<div className="p-6 bg-white rounded-2xl shadow-sm border border-neutral-200"><TableSkeleton rows={6} /></div>}>
+      <Suspense fallback={<div className="p-6 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800"><TableSkeleton rows={6} /></div>}>
         <TopTeamsTable />
       </Suspense>
-      <Suspense fallback={<div className="p-6 bg-white rounded-2xl shadow-sm border border-neutral-200"><TableSkeleton rows={4} /></div>}>
+      <Suspense fallback={<div className="p-6 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800"><TableSkeleton rows={4} /></div>}>
         <HotStreakTeams />
       </Suspense>
     </div>

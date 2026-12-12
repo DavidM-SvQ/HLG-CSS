@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { VirtualizedTableBody } from "../../ui/VirtualizedTableBody";
+import { useTheme } from "../../../lib/theme/ThemeContext";
 
 export function UndebutedCyclistsTable({
   isUndebutedExpanded,
@@ -13,6 +14,7 @@ export function UndebutedCyclistsTable({
   filtered,
   isUndebutedCopying,
 }: any) {
+  const { mobileTableView } = useTheme();
   const [isMobile, setIsMobile] = useState(false);
   
   useEffect(() => {
@@ -21,6 +23,8 @@ export function UndebutedCyclistsTable({
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
+
+  const isMobileCards = isMobile && mobileTableView === "cards";
 
   const rowClassName = (idx: number, item: any) => "hover:bg-neutral-50 transition-colors text-[11px] divide-x divide-neutral-100 copy-row";
   
@@ -110,9 +114,10 @@ export function UndebutedCyclistsTable({
             </tbody>
           ) : (
             <VirtualizedTableBody
+              key={mobileTableView}
               items={filtered}
               scrollElementRef={undebutedRefContainer}
-              estimateSize={isMobile ? 100 : 33}
+              estimateSize={isMobileCards ? 100 : 34}
               renderRow={(c, idx) => {
                 let isHiddenVisual = false;
                 if (isUndebutedCopying) {

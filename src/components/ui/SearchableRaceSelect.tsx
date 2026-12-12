@@ -129,22 +129,22 @@ export function SearchableRaceSelect({
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         className={cn(
-          "w-full flex items-center justify-between gap-2 px-3.5 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all shadow-2xs cursor-pointer text-left select-none",
+          "w-full flex items-center justify-between gap-2 px-3.5 py-2.5 bg-white dark:bg-slate-900 border rounded-xl text-sm font-medium transition-all shadow-2xs cursor-pointer text-left select-none",
           isOpen
-            ? "border-blue-500 ring-2 ring-blue-500/20"
-            : "border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50/50"
+            ? "border-amber-500 dark:border-amber-400 ring-2 ring-amber-500/20"
+            : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50/50 dark:hover:bg-slate-800/60"
         )}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <Flag className="w-4 h-4 text-neutral-400 shrink-0" />
+          <Flag className="w-4 h-4 text-slate-400 shrink-0" />
           {selectedRace ? (
-            <span className="truncate text-neutral-900 font-semibold">
+            <span className="truncate text-slate-900 dark:text-slate-100 font-semibold">
               {selectedRace}
             </span>
           ) : (
-            <span className="text-neutral-400 truncate">{placeholder}</span>
+            <span className="text-slate-400 dark:text-slate-500 truncate">{placeholder}</span>
           )}
         </div>
 
@@ -152,7 +152,7 @@ export function SearchableRaceSelect({
           {showTagInTrigger && selectedTag && (
             <span
               className={cn(
-                "hidden sm:inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-semibold",
+                "hidden sm:inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md font-semibold",
                 selectedTag.badgeClasses
               )}
             >
@@ -162,8 +162,8 @@ export function SearchableRaceSelect({
           )}
           <ChevronDown
             className={cn(
-              "w-4 h-4 text-neutral-400 transition-transform duration-200",
-              isOpen && "rotate-180 text-blue-600"
+              "w-4 h-4 text-slate-400 transition-transform duration-200",
+              isOpen && "rotate-180 text-amber-600 dark:text-amber-400"
             )}
           />
         </div>
@@ -172,26 +172,26 @@ export function SearchableRaceSelect({
       {/* Dropdown Menu */}
       {isOpen && (
         <div
-          className="absolute left-0 top-full mt-1.5 w-full bg-white rounded-xl shadow-xl border border-neutral-200 z-50 overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150 flex flex-col"
+          className="absolute left-0 top-full mt-1.5 w-full bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 z-50 overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150 flex flex-col"
           style={{ maxHeight: "380px" }}
         >
           {/* Search Box Header */}
-          <div className="p-2.5 border-b border-neutral-100 bg-neutral-50/80 sticky top-0 z-10 flex flex-col gap-2">
+          <div className="p-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 sticky top-0 z-10 flex flex-col gap-2">
             <div className="relative flex items-center">
-              <Search className="w-4 h-4 absolute left-3 text-neutral-400 pointer-events-none" />
+              <Search className="w-4 h-4 absolute left-3 text-slate-400 pointer-events-none" />
               <input
                 ref={inputRef}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar carrera (ej: Tour, Flandes, Roubaix)..."
-                className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white border border-neutral-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder:text-neutral-400"
+                className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 placeholder:text-slate-400"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 text-neutral-400 hover:text-neutral-600 p-0.5 rounded-full hover:bg-neutral-100 cursor-pointer"
+                  className="absolute right-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                   title="Borrar búsqueda"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -199,7 +199,7 @@ export function SearchableRaceSelect({
               )}
             </div>
 
-            {/* Quick Filter Pills */}
+            {/* Quick Category Filter Buttons */}
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5 text-[11px]">
               <button
                 type="button"
@@ -207,8 +207,8 @@ export function SearchableRaceSelect({
                 className={cn(
                   "px-2 py-0.5 rounded-md font-medium transition-colors shrink-0 cursor-pointer",
                   selectedCategoryFilter === "all"
-                    ? "bg-neutral-800 text-white"
-                    : "bg-white text-neutral-600 hover:bg-neutral-200/70 border border-neutral-200"
+                    ? "bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950"
+                    : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
                 )}
               >
                 Todas ({raceItems.length})
@@ -219,8 +219,8 @@ export function SearchableRaceSelect({
                 className={cn(
                   "px-2 py-0.5 rounded-md font-medium transition-colors shrink-0 cursor-pointer",
                   selectedCategoryFilter === "gt"
-                    ? "bg-amber-600 text-white"
-                    : "bg-white text-neutral-600 hover:bg-neutral-200/70 border border-neutral-200"
+                    ? "bg-amber-500 text-slate-950 font-semibold"
+                    : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
                 )}
               >
                 Grandes Vueltas
@@ -232,7 +232,7 @@ export function SearchableRaceSelect({
                   "px-2 py-0.5 rounded-md font-medium transition-colors shrink-0 cursor-pointer",
                   selectedCategoryFilter === "monument"
                     ? "bg-slate-700 text-white"
-                    : "bg-white text-neutral-600 hover:bg-neutral-200/70 border border-neutral-200"
+                    : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
                 )}
               >
                 Monumentos
@@ -244,7 +244,7 @@ export function SearchableRaceSelect({
                   "px-2 py-0.5 rounded-md font-medium transition-colors shrink-0 cursor-pointer",
                   selectedCategoryFilter === "mundial"
                     ? "bg-sky-600 text-white"
-                    : "bg-white text-neutral-600 hover:bg-neutral-200/70 border border-neutral-200"
+                    : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
                 )}
               >
                 Mundial / JJOO
@@ -253,9 +253,9 @@ export function SearchableRaceSelect({
           </div>
 
           {/* Results List */}
-          <div className="overflow-y-auto flex-1 divide-y divide-neutral-100 p-1">
+          <div className="overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-slate-800 p-1">
             {filteredRaces.length === 0 ? (
-              <div className="py-8 text-center text-neutral-400 text-xs flex flex-col items-center gap-1.5">
+              <div className="py-8 text-center text-slate-400 text-xs flex flex-col items-center gap-1.5">
                 <Search className="w-5 h-5 opacity-40" />
                 <p>No se encontraron carreras que coincidan.</p>
                 {searchQuery && (
@@ -265,7 +265,7 @@ export function SearchableRaceSelect({
                       setSearchQuery("");
                       setSelectedCategoryFilter("all");
                     }}
-                    className="text-blue-600 hover:underline mt-1 cursor-pointer font-medium"
+                    className="text-sky-600 dark:text-amber-400 hover:underline mt-1 cursor-pointer font-medium"
                   >
                     Limpiar filtros
                   </button>
@@ -282,13 +282,13 @@ export function SearchableRaceSelect({
                     className={cn(
                       "w-full flex items-center justify-between gap-2 px-3 py-2 text-xs sm:text-sm text-left transition-colors rounded-lg cursor-pointer my-0.5",
                       isSelected
-                        ? "bg-blue-50 text-blue-900 font-semibold"
-                        : "text-neutral-700 hover:bg-neutral-100/80"
+                        ? "bg-amber-50 dark:bg-amber-400/15 text-slate-900 dark:text-amber-200 font-semibold"
+                        : "text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800"
                     )}
                   >
                     <div className="flex items-center gap-2 min-w-0 flex-1">
                       {isSelected ? (
-                        <Check className="w-4 h-4 text-blue-600 shrink-0" />
+                        <Check className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                       ) : (
                         <span className="w-4 h-4 shrink-0" />
                       )}
@@ -313,7 +313,7 @@ export function SearchableRaceSelect({
           </div>
 
           {/* Footer count */}
-          <div className="px-3 py-1.5 bg-neutral-50 border-t border-neutral-100 text-[11px] text-neutral-400 flex items-center justify-between">
+          <div className="px-3 py-1.5 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
             <span>
               {filteredRaces.length} de {races.length} carreras
             </span>
@@ -324,7 +324,7 @@ export function SearchableRaceSelect({
                   onSelectRace("");
                   setIsOpen(false);
                 }}
-                className="text-neutral-500 hover:text-red-600 cursor-pointer font-medium"
+                className="text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer font-medium"
               >
                 Deseleccionar
               </button>

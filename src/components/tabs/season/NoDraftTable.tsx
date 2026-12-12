@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { cn } from "../../../lib/utils";
 import { ChevronUp, ChevronDown } from "lucide-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { useTheme } from "../../../lib/theme/ThemeContext";
 
 interface NoDraftTableProps {
   tableRef: React.RefObject<HTMLDivElement | null>;
@@ -26,6 +27,7 @@ export function NoDraftTable({
   minPuntos,
   isCopying
 }: NoDraftTableProps) {
+  const { mobileTableView } = useTheme();
   const [isMobile, setIsMobile] = useState(false);
   
   useEffect(() => {
@@ -34,6 +36,8 @@ export function NoDraftTable({
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
+
+  const isMobileCards = isMobile && mobileTableView === "cards";
   
   const renderSortIcon = (column: string) => {
     if (sortColumn !== column) return null;
@@ -49,9 +53,13 @@ export function NoDraftTable({
   const rowVirtualizer = useVirtualizer({
     count: sortedStats.length,
     getScrollElement: () => responsiveWrapperRef.current,
-    estimateSize: () => isMobile ? 180 : 32,
+    estimateSize: () => isMobileCards ? 180 : 34,
     overscan: 10,
   });
+
+  useEffect(() => {
+    rowVirtualizer.measure();
+  }, [isMobileCards, rowVirtualizer]);
 
   const virtualItems = rowVirtualizer.getVirtualItems();
   const paddingTop = virtualItems.length > 0 ? virtualItems[0].start : 0;

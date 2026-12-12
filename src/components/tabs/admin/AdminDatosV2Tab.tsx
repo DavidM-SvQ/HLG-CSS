@@ -5,6 +5,7 @@ import { FILE_TYPES } from "../../../lib/config/fileTypes";
 import { FileSpreadsheet, RefreshCcw, Save, ExternalLink, Calculator, Trophy, ChevronDown, ChevronRight, Users, AlertTriangle, CheckCircle } from "lucide-react";
 import { useDataStore } from "../../../lib/stores/useDataStore";
 import { useComputedStore } from "../../../lib/stores/useComputedStore";
+import { useShallow } from "zustand/react/shallow";
 import { parse } from "papaparse";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "../../ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover";
@@ -158,8 +159,18 @@ const TeamRow = ({ team, idx, playerByCyclist, cyclistMetadata }: any) => {
 };
 
 export const AdminDatosV2Tab = () => {
-  const { files, updateFile } = useDataStore();
-  const { leaderboard, cyclistMetadata, unassignedPointsLog, assignedPointsLog, debugLastRows, playerByCyclist } = useComputedStore();
+  const { files, updateFile } = useDataStore(useShallow((s) => ({
+    files: s.files,
+    updateFile: s.updateFile,
+  })));
+  const { leaderboard, cyclistMetadata, unassignedPointsLog, assignedPointsLog, debugLastRows, playerByCyclist } = useComputedStore(useShallow((s) => ({
+    leaderboard: s.leaderboard,
+    cyclistMetadata: s.cyclistMetadata,
+    unassignedPointsLog: s.unassignedPointsLog,
+    assignedPointsLog: s.assignedPointsLog,
+    debugLastRows: s.debugLastRows,
+    playerByCyclist: s.playerByCyclist,
+  })));
   const [expandedTeams, setExpandedTeams] = useState<Record<string, boolean>>({});
   const [expandedIframes, setExpandedIframes] = useState<Record<string, boolean>>({});
   
@@ -305,8 +316,21 @@ export const AdminDatosV2Tab = () => {
     try {
       const csvUrl = extractCsvExportUrl(url);
       const proxyUrl = `/api/proxy-sheet?url=${encodeURIComponent(csvUrl)}`;
-      const res = await fetch(proxyUrl);
-      if (!res.ok) throw new Error("Fallo al descargar el archivo. ¿Está configurado como Público?");
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      const res = await fetch(proxyUrl, {
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+      });
+      if (!res.ok) {
+        let serverMsg = "";
+        try {
+          const errJson = await res.json();
+          serverMsg = errJson?.error || "";
+        } catch {
+          // ignore non-JSON error
+        }
+        throw new Error(serverMsg || "Fallo al descargar el archivo. ¿Está configurado como Público?");
+      }
       const text = await res.text();
       
       if (text.trim().toLowerCase().startsWith("<!doctype html>") || text.trim().toLowerCase().startsWith("<html")) {

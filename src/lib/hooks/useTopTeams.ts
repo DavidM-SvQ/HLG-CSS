@@ -2,6 +2,7 @@ import { TopTeamStat } from '../types';
 import { useMemo } from "react";
 import { useDataStore } from "../stores/useDataStore";
 import { useComputedStore } from "../stores/useComputedStore";
+import { useShallow } from "zustand/react/shallow";
 import { getVal, parseSafeDateStr } from "../data-processing";
 
 export function useTopTeams(
@@ -11,8 +12,14 @@ export function useTopTeams(
   topTeamsSortColumn: string,
   topTeamsSortDirection: string
 ) {
-  const { files } = useDataStore();
-  const { leaderboard, raceWinners, globalTeamPartialWinsCount, playerByCyclist, playerTeamMap } = useComputedStore();
+  const files = useDataStore((s) => s.files);
+  const { leaderboard, raceWinners, globalTeamPartialWinsCount, playerByCyclist, playerTeamMap } = useComputedStore(useShallow((s) => ({
+    leaderboard: s.leaderboard,
+    raceWinners: s.raceWinners,
+    globalTeamPartialWinsCount: s.globalTeamPartialWinsCount,
+    playerByCyclist: s.playerByCyclist,
+    playerTeamMap: s.playerTeamMap,
+  })));
 
   return useMemo(() => {
     if (!leaderboard || !files?.carreras?.data) {

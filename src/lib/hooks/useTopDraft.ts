@@ -2,6 +2,7 @@ import { TopDraftStat } from '../types';
 import { useMemo } from "react";
 import { useComputedStore } from "../stores/useComputedStore";
 import { useDataStore } from "../stores/useDataStore";
+import { useShallow } from "zustand/react/shallow";
 import { getVal, parseSafeDateStr } from "../data-processing";
 import { matchesDateFilter } from "../dateFilterUtils";
 
@@ -20,7 +21,7 @@ export function useTopDraft(
   cyclistsMinPpd?: string,
   cyclistsMinPuntos?: string
 ) {
-  const { files } = useDataStore();
+  const files = useDataStore((s) => s.files);
   const { 
     leaderboard, 
     playerByCyclist, 
@@ -28,7 +29,14 @@ export function useTopDraft(
     playerOrderMap, 
     cyclistRoundMap, 
     cyclistMetadata 
-  } = useComputedStore();
+  } = useComputedStore(useShallow((s) => ({
+    leaderboard: s.leaderboard,
+    playerByCyclist: s.playerByCyclist,
+    playerTeamMap: s.playerTeamMap,
+    playerOrderMap: s.playerOrderMap,
+    cyclistRoundMap: s.cyclistRoundMap,
+    cyclistMetadata: s.cyclistMetadata,
+  })));
 
   return useMemo(() => {
     if (!files?.carreras?.data || !leaderboard) {

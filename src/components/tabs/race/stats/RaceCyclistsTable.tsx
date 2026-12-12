@@ -21,8 +21,8 @@ export const RaceCyclistsTable = ({
   onDownloadImage,
   tableRef,
 }: any) => {
-  const { files } = useDataStore();
-  const { cyclistMetadata } = useComputedStore();
+  const files = useDataStore((s) => s.files);
+  const cyclistMetadata = useComputedStore((s) => s.cyclistMetadata);
   const configuracionData = files.configuracion?.data || [];
   
   const getValue = (key: string, defaultValue: any) => {

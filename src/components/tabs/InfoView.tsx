@@ -20,8 +20,8 @@ import { useDataStore } from "../../lib/stores/useDataStore";
 import { useComputedStore } from "../../lib/stores/useComputedStore";
 
 export const InfoView = () => {
-  const { files } = useDataStore();
-  const { raceWinners } = useComputedStore();
+  const files = useDataStore((s) => s.files);
+  const raceWinners = useComputedStore((s) => s.raceWinners);
 
   const [infoSubTab, setInfoSubTab] = useUrlState<"menu" | "puntuaciones" | "carreras">("infoSubTab", "menu");
 

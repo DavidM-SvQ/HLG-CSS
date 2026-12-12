@@ -4,13 +4,17 @@ import { AdminDatosFileList } from "./admin_datos/AdminDatosFileList";
 import { AdminDatosLeaderboardChart } from "./admin_datos/AdminDatosLeaderboardChart";
 import { useDataStore } from "../../../lib/stores/useDataStore";
 import { useComputedStore } from "../../../lib/stores/useComputedStore";
+import { useShallow } from "zustand/react/shallow";
 import { useAuth } from "../../../lib/auth/AuthContext";
 import { useFileUpload } from "../../../lib/hooks/useFileUpload";
 import { FILE_TYPES } from "../../../lib/config/fileTypes";
 
 export const AdminDatosTab = () => {
-  const { files } = useDataStore();
-  const { leaderboard, isComputing } = useComputedStore();
+  const files = useDataStore((s) => s.files);
+  const { leaderboard, isComputing } = useComputedStore(useShallow((s) => ({
+    leaderboard: s.leaderboard,
+    isComputing: s.isComputing,
+  })));
   const { user, isSupabaseConfigured } = useAuth();
   const { handleFileUpload } = useFileUpload(isSupabaseConfigured);
 

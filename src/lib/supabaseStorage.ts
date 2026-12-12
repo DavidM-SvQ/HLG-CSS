@@ -1,17 +1,38 @@
-import { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const CHUNK_SIZE = 10000;
+
+interface GlobalFileRow {
+  id: string;
+  data: unknown;
+  updated_at?: string;
+}
+
+interface ChunkManifest {
+  __isChunked: true;
+  chunkCount: number;
+  totalRows: number;
+}
+
+function isChunkManifest(value: unknown): value is ChunkManifest {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "__isChunked" in value &&
+    (value as { __isChunked?: unknown }).__isChunked === true
+  );
+}
 
 /**
  * Helper to perform upsert with automatic retries and exponential backoff
  * to shield against transient network or lock hiccups.
  */
 async function upsertWithRetry(
-  supabase: SupabaseClient | any,
-  row: { id: string; data: any; updated_at: string },
+  supabase: SupabaseClient,
+  row: { id: string; data: unknown; updated_at: string },
   maxRetries = 3
-): Promise<{ error: any }> {
-  let lastError: any = null;
+): Promise<{ error: { message?: string } | null }> {
+  let lastError: { message?: string } | null = null;
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       const res = await supabase.from("global_files").upsert(row);
@@ -19,8 +40,8 @@ async function upsertWithRetry(
         return { error: null };
       }
       lastError = res.error;
-    } catch (err: any) {
-      lastError = err;
+    } catch (err: unknown) {
+      lastError = err instanceof Error ? { message: err.message } : { message: String(err) };
     }
 
     if (attempt < maxRetries) {
@@ -38,9 +59,9 @@ async function upsertWithRetry(
  * PostgreSQL statement timeouts on large datasets (e.g. 70k+ rows).
  */
 export async function saveGlobalFile(
-  supabase: SupabaseClient | any,
+  supabase: SupabaseClient,
   id: string,
-  data: any,
+  data: unknown,
   isoDate: string = new Date().toISOString()
 ): Promise<void> {
   if (Array.isArray(data) && data.length > CHUNK_SIZE) {
@@ -63,13 +84,16 @@ export async function saveGlobalFile(
     }
 
     // 2. Save manifest
+    const manifest: ChunkManifest = { __isChunked: true, chunkCount, totalRows: data.length };
     const { error: manifestError } = await upsertWithRetry(supabase, {
       id,
-      data: { __isChunked: true, chunkCount, totalRows: data.length },
+      data: manifest,
       updated_at: isoDate,
     });
     if (manifestError) {
-      throw new Error(`Error guardando índice principal de ${id}: ${manifestError.message || JSON.stringify(manifestError)}`);
+      throw new Error(
+        `Error guardando índice principal de ${id}: ${manifestError.message || JSON.stringify(manifestError)}`
+      );
     }
 
     // 3. Clean up any obsolete extra chunks if chunkCount decreased
@@ -82,9 +106,9 @@ export async function saveGlobalFile(
       const activeChunkIds = new Set(
         Array.from({ length: chunkCount }, (_, i) => `${id}__chunk_${i}`)
       );
-      const obsoleteIds = (existingChunks || [])
-        .map((c: any) => c.id)
-        .filter((chunkId: string) => !activeChunkIds.has(chunkId));
+      const obsoleteIds = ((existingChunks || []) as Array<{ id: string }>)
+        .map((c) => c.id)
+        .filter((chunkId) => !activeChunkIds.has(chunkId));
 
       if (obsoleteIds.length > 0) {
         await supabase.from("global_files").delete().in("id", obsoleteIds);
@@ -113,7 +137,7 @@ export async function saveGlobalFile(
         await supabase
           .from("global_files")
           .delete()
-          .in("id", existingChunks.map((c: any) => c.id));
+          .in("id", (existingChunks as Array<{ id: string }>).map((c) => c.id));
       }
     } catch {
       // Non-fatal
@@ -127,12 +151,12 @@ export async function saveGlobalFile(
  * orders them, and combines them back into the complete original array.
  */
 export async function loadGlobalFileData(
-  supabase: SupabaseClient | any,
-  record: { id: string; data: any; updated_at?: string } | null
-): Promise<{ data: any; updated_at?: string } | null> {
+  supabase: SupabaseClient,
+  record: GlobalFileRow | null
+): Promise<{ data: unknown; updated_at?: string } | null> {
   if (!record) return null;
 
-  if (record.data && typeof record.data === "object" && record.data.__isChunked) {
+  if (isChunkManifest(record.data)) {
     const chunkCount = record.data.chunkCount || 0;
     if (chunkCount === 0) {
       return { data: [], updated_at: record.updated_at };
@@ -148,13 +172,13 @@ export async function loadGlobalFileData(
       throw new Error(`Error al recuperar bloques de ${record.id}: ${error.message}`);
     }
 
-    const sortedChunks = (chunkRecords || []).sort((a: any, b: any) => {
+    const sortedChunks = ((chunkRecords || []) as GlobalFileRow[]).sort((a, b) => {
       const idxA = parseInt(a.id.split("__chunk_").pop() || "0", 10);
       const idxB = parseInt(b.id.split("__chunk_").pop() || "0", 10);
       return idxA - idxB;
     });
 
-    const fullArray = sortedChunks.flatMap((c: any) => (Array.isArray(c.data) ? c.data : []));
+    const fullArray = sortedChunks.flatMap((c) => (Array.isArray(c.data) ? c.data : []));
     return {
       data: fullArray,
       updated_at: record.updated_at,

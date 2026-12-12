@@ -7,6 +7,19 @@
     <meta name="description" content="Calculadora de puntos para juego de draft de ciclismo basado en resultados y reglas personalizadas." />
     <meta property="og:title" content="Fantasy Ciclismo HLG" />
     <meta property="og:description" content="Calculadora de puntos para juego de draft de ciclismo basado en resultados y reglas personalizadas." />
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem("fantasy_hlg_theme") === "dark") {
+            document.documentElement.classList.add("dark");
+          }
+          var mobileView = localStorage.getItem("fantasy_hlg_mobile_table_view");
+          document.documentElement.dataset.mobileTableView = mobileView === "cards" ? "cards" : "list";
+        } catch (e) {
+          document.documentElement.dataset.mobileTableView = "list";
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

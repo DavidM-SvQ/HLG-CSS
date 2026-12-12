@@ -1,4 +1,5 @@
 import { useDataStore } from "../stores/useDataStore";
+import { useShallow } from "zustand/react/shallow";
 import { AppState } from "../types";
 import { useAuth } from "../auth/AuthContext";
 import Papa from "papaparse";
@@ -8,7 +9,11 @@ import { saveGlobalFile } from "../supabaseStorage";
 import { FILE_TYPES } from "../config/fileTypes";
 
 export function useFileUpload(isSupabaseConfigured: boolean) {
-  const { setFiles, selectedSeason, activeSeason } = useDataStore();
+  const { setFiles, selectedSeason, activeSeason } = useDataStore(useShallow((s) => ({
+    setFiles: s.setFiles,
+    selectedSeason: s.selectedSeason,
+    activeSeason: s.activeSeason,
+  })));
   const { user } = useAuth();
 
   const handleFileUpload = (id: keyof AppState, file: File) => {

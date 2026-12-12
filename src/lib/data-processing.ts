@@ -1,4 +1,16 @@
 import React from 'react';
+export {
+  normalizeRaceName,
+  isSameRace,
+  getGrandTourInfo,
+  getGrandTourKey,
+  isGrandTour,
+  getMonumentInfo,
+  getMonumentKey,
+  isMonument,
+  isRetiredPosition,
+  RETIRED_POSITIONS,
+} from './cyclingDomain';
 
 export const normalizedKeyCache: Record<string, string> = {};
 const rowLayoutCache: Record<string, Record<string, string>> = {};
@@ -75,6 +87,20 @@ export const getVal = (row: any, key: string) => {
 export const getCategoryColorStyle = (cat: string): React.CSSProperties => {
   if (!cat) return { backgroundColor: "transparent" };
   const c = cat.toUpperCase();
+  const isDark = typeof document !== "undefined" && document.documentElement.classList.contains("dark");
+  if (isDark) {
+    if (c.includes('WT.A')) return { backgroundColor: "rgba(239, 68, 68, 0.10)" };
+    if (c.includes('WT.B') || c.includes('WT.C')) return { backgroundColor: "rgba(249, 115, 22, 0.10)" };
+    if (c.includes('UWT') || c.includes('WT')) return { backgroundColor: "rgba(239, 68, 68, 0.10)" };
+    if (c.includes('PRO.A') || c.includes('PR.A')) return { backgroundColor: "rgba(59, 130, 246, 0.11)" };
+    if (c.includes('PRO')) return { backgroundColor: "rgba(6, 182, 212, 0.10)" };
+    if (c.includes('1.1') || c.includes('2.1')) return { backgroundColor: "rgba(16, 185, 129, 0.10)" };
+    if (c.includes('1.2') || c.includes('2.2')) return { backgroundColor: "rgba(34, 197, 94, 0.10)" };
+    if (c.includes('1.') || c.includes('2.')) return { backgroundColor: "rgba(16, 185, 129, 0.10)" };
+    if (c.includes('CC') || c.includes('NC') || c.includes('CN') || c.includes('NAT')) return { backgroundColor: "rgba(168, 85, 247, 0.11)" };
+    if (c.includes('JO') || c.includes('CM') || c.includes('OLY') || c.includes('WC')) return { backgroundColor: "rgba(236, 72, 153, 0.11)" };
+    return { backgroundColor: "rgba(148, 163, 184, 0.05)" };
+  }
   // Tonos pasteles con mucha transparencia (0.4)
   if (c.includes('WT.A')) return { backgroundColor: "rgba(254, 226, 226, 0.4)" }; // red
   if (c.includes('WT.B') || c.includes('WT.C')) return { backgroundColor: "rgba(255, 237, 213, 0.4)" }; // orange
@@ -185,140 +211,7 @@ export const parseDate = (d: string) => {
   return new Date(parseInt(p[2]), parseInt(p[1]) - 1, parseInt(p[0])).getTime();
 };
 
-const raceNameNormCache: Record<string, string> = {};
-
-export const normalizeRaceName = (race: string): string => {
-  if (!race) return "";
-  if (raceNameNormCache[race] !== undefined) return raceNameNormCache[race];
-
-  let clean = race
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]/g, "")
-    .trim();
-
-  // Strip leading articles
-  if (clean.startsWith("la")) clean = clean.substring(2);
-  else if (clean.startsWith("el")) clean = clean.substring(2);
-  else if (clean.startsWith("le")) clean = clean.substring(2);
-  else if (clean.startsWith("il")) clean = clean.substring(2);
-  else if (clean.startsWith("the")) clean = clean.substring(3);
-
-  let result = clean;
-
-  // Canonical Grand Tours
-  if (
-    clean.includes("vueltaespana") ||
-    clean.includes("vueltacliclistaaespana") ||
-    clean.includes("vueltaciclistaaespana") ||
-    clean.includes("vueltaspain") ||
-    clean.includes("vueltaaespana") ||
-    (clean.includes("vuelta") && (clean.includes("espana") || clean.includes("spain"))) ||
-    clean === "vuelta"
-  ) {
-    result = "vuelta a espana";
-  } else if (
-    clean.includes("tourdefrance") ||
-    clean.includes("tourdefrancia") ||
-    clean.includes("letourdefrance") ||
-    clean === "tour" ||
-    clean === "letour" ||
-    clean.includes("tourfrance")
-  ) {
-    result = "tour de france";
-  } else if (
-    clean.includes("giroditalia") ||
-    clean.includes("girodeitalia") ||
-    clean.includes("girodiitalia") ||
-    clean === "giro" ||
-    clean === "ilgiro" ||
-    clean.includes("giroitalia")
-  ) {
-    result = "giro d italia";
-  } else if (clean.includes("parisnice") || clean.includes("parisniza")) {
-    result = "paris niza";
-  } else if (clean.includes("tirrenoadriatico")) {
-    result = "tirreno adriatico";
-  } else if (clean.includes("itzulia") || clean.includes("paisvasco")) {
-    result = "itzulia";
-  } else if (clean.includes("catalunya") || clean.includes("cataluna")) {
-    result = "volta a catalunya";
-  } else if (clean.includes("romandie") || clean.includes("romandia")) {
-    result = "tour de romandie";
-  } else if (clean.includes("dauphine") || clean.includes("delfinado")) {
-    result = "criterium du dauphine";
-  } else if (clean.includes("suisse") || clean.includes("suiza")) {
-    result = "tour de suisse";
-  } else if (clean.includes("pologne") || clean.includes("polonia")) {
-    result = "tour de pologne";
-  } else if (clean.includes("milanosanremo") || clean.includes("milansanremo")) {
-    result = "milano sanremo";
-  } else if (clean.includes("flandes") || clean.includes("flandres") || clean.includes("vlaanderen")) {
-    result = "tour de flandes";
-  } else if (clean.includes("roubaix")) {
-    result = "paris roubaix";
-  } else if (clean.includes("lieja") || clean.includes("liege")) {
-    result = "lieja bastona lieja";
-  } else if (clean.includes("lombardia")) {
-    result = "il lombardia";
-  } else if (clean.includes("amstel")) {
-    result = "amstel gold race";
-  } else if (clean.includes("flechavalona") || clean.includes("flechewallonne")) {
-    result = "flecha valona";
-  } else if (clean.includes("sansebastian") || clean.includes("klasikoa")) {
-    result = "clasica san sebastian";
-  }
-
-  raceNameNormCache[race] = result;
-  return result;
-};
-
-const sameRaceCache: Record<string, boolean> = {};
-
-export const isSameRace = (raceA: string, raceB: string): boolean => {
-  if (!raceA || !raceB) return false;
-  if (raceA === raceB) return true;
-
-  const key1 = `${raceA}###${raceB}`;
-  if (sameRaceCache[key1] !== undefined) return sameRaceCache[key1];
-
-  if (raceA.trim().toLowerCase() === raceB.trim().toLowerCase()) {
-    sameRaceCache[key1] = true;
-    return true;
-  }
-  
-  const normA = normalizeRaceName(raceA);
-  const normB = normalizeRaceName(raceB);
-  if (normA === normB) {
-    sameRaceCache[key1] = true;
-    return true;
-  }
-
-  const rawA = normalizeStr(raceA);
-  const rawB = normalizeStr(raceB);
-  if (rawA === rawB) {
-    sameRaceCache[key1] = true;
-    return true;
-  }
-
-  // Substring fallback if both long enough
-  if (rawA.length > 5 && rawB.length > 5) {
-    if (rawA.includes(rawB) || rawB.includes(rawA)) {
-      sameRaceCache[key1] = true;
-      return true;
-    }
-    if (normA.length > 5 && normB.length > 5) {
-      if (normA.includes(normB) || normB.includes(normA)) {
-        sameRaceCache[key1] = true;
-        return true;
-      }
-    }
-  }
-
-  sameRaceCache[key1] = false;
-  return false;
-};
+// normalizeRaceName and isSameRace are re-exported from ./cyclingDomain above.
 
 export const getCategoryAliases = (cat: string): string[] => {
   if (!cat) return [""];

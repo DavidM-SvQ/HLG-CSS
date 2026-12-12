@@ -1,6 +1,7 @@
 import React, { useState, useEffect, Suspense } from "react";
 import { Toaster } from "sonner";
 import { useDataStore } from "./lib/stores/useDataStore";
+import { useShallow } from "zustand/react/shallow";
 import { useAppComputations } from "./lib/hooks/useAppComputations";
 import { AlertCircle } from "lucide-react";
 import { AppHeader } from "./components/AppHeader";
@@ -18,6 +19,7 @@ import { Button } from "./components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "./components/ui/dialog";
 
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { useTheme } from "./lib/theme/ThemeContext";
 
 const PublicLayout = React.lazy(() => import("./components/layouts/PublicLayout").then(m => ({ default: m.PublicLayout })));
 const AdminLayout = React.lazy(() => import("./components/layouts/AdminLayout").then(m => ({ default: m.AdminLayout })));
@@ -82,7 +84,11 @@ export default function App() {
 
   // Info tab states
   
-  const { files, fetchGlobalFile, initializeGlobalFiles } = useDataStore();
+  const { files, fetchGlobalFile, initializeGlobalFiles } = useDataStore(useShallow((s) => ({
+    files: s.files,
+    fetchGlobalFile: s.fetchGlobalFile,
+    initializeGlobalFiles: s.initializeGlobalFiles,
+  })));
 
   useAppComputations();
   const currentTabName = location.pathname.split("/")[1] || "season";
@@ -215,38 +221,40 @@ export default function App() {
   
 
 
+  const { theme } = useTheme();
+
   return (
     <ErrorBoundary>
-    <div className="min-h-screen bg-neutral-50 text-neutral-900 font-sans selection:bg-blue-200 relative flex flex-col">
-      <div className="fixed inset-0 z-0 pointer-events-none opacity-[0.3]" style={{ backgroundImage: "radial-gradient(#94a3b8 1px, transparent 1px)", backgroundSize: "24px 24px" }} />
+    <div className="min-h-screen bg-[#f5f6f8] dark:bg-[#121418] text-slate-900 dark:text-slate-100 font-sans selection:bg-amber-200 dark:selection:bg-amber-500/30 relative flex flex-col transition-colors duration-200">
+      <div className="fixed inset-0 z-0 pointer-events-none opacity-[0.28] dark:opacity-[0.08]" style={{ backgroundImage: "radial-gradient(#94a3b8 1px, transparent 1px)", backgroundSize: "24px 24px" }} />
       
       <div className="relative z-10 flex-1 flex flex-col">
-        <Toaster position="top-center" richColors />
+        <Toaster position="top-center" richColors theme={theme} />
         <Suspense fallback={null}>
           <MilestoneNotifier />
         </Suspense>
         <OfflineIndicator />
           
           <Dialog open={showFrameWarning} onOpenChange={setShowFrameWarning}>
-          <DialogContent className="sm:max-w-md border-none shadow-xl rounded-2xl">
+          <DialogContent className="sm:max-w-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl rounded-2xl">
             <DialogTitle className="sr-only">Autenticación pausada</DialogTitle>
             <div className="flex flex-col">
               <div className="flex items-start justify-between mb-4">
-                <div className="bg-amber-100 p-2.5 rounded-full">
-                  <AlertCircle className="w-6 h-6 text-amber-600" />
+                <div className="bg-amber-100 dark:bg-amber-500/15 p-2.5 rounded-full">
+                  <AlertCircle className="w-6 h-6 text-amber-600 dark:text-amber-400" />
                 </div>
               </div>
               
-              <h3 className="text-xl font-semibold text-neutral-900 mb-2">
+              <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-2">
                 Autenticación pausada
               </h3>
-              <p className="text-neutral-600 text-sm mb-6 leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-300 text-sm mb-6 leading-relaxed">
                 El navegador está bloqueando la ventana emergente (pop-up) de inicio de sesión de Google.
               </p>
               
-              <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 mb-6">
-                <p className="text-sm font-medium text-blue-900 mb-2">Pasos para iniciar sesión:</p>
-                <ol className="text-sm text-blue-800 list-decimal pl-4 space-y-1">
+              <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-4 mb-6">
+                <p className="text-sm font-medium text-slate-900 dark:text-slate-100 mb-2">Pasos para iniciar sesión:</p>
+                <ol className="text-sm text-slate-700 dark:text-slate-300 list-decimal pl-4 space-y-1">
                   <li>Permite las ventanas emergentes para este sitio en la configuración de la barra de direcciones de tu navegador (arriba a la derecha).</li>
                   <li>Vuelve a hacer click en "Iniciar sesión".</li>
                 </ol>
@@ -255,7 +263,7 @@ export default function App() {
               <div className="flex justify-end">
                 <Button variant="default" 
                   onClick={() => setShowFrameWarning(false)}
-                  className="px-4 py-2 bg-neutral-900 text-white font-medium rounded-xl hover:bg-neutral-800 transition-colors"
+                  className="px-4 py-2 bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 font-medium rounded-xl hover:bg-slate-800 dark:hover:bg-amber-300 transition-colors"
                 >
                   Entendido
                 </Button>
@@ -270,16 +278,15 @@ export default function App() {
           lastUpdated={lastUpdated}
         />
 
-        <main className="max-w-7xl mx-auto w-full px-4 md:px-6 py-4 md:py-8 flex-1">
+        <main className="max-w-7xl mx-auto w-full px-4 md:px-6 py-4 md:py-7 flex-1">
           {!isSupabaseConfigured && (
-            <div className="mb-8 bg-amber-50 border border-amber-200 rounded-2xl p-6 flex items-start gap-4 shadow-sm">
-              {/* Kept out for brevity, or we can leave it in App */}
-              <AlertCircle className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
+            <div className="mb-8 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-2xl p-6 flex items-start gap-4 shadow-sm">
+              <AlertCircle className="w-6 h-6 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <div>
-                <h3 className="text-amber-900 font-bold">
+                <h3 className="text-amber-900 dark:text-amber-200 font-bold">
                   Configuración de Supabase pendiente
                 </h3>
-                <p className="text-amber-700 text-sm mt-1">
+                <p className="text-amber-700 dark:text-amber-300/90 text-sm mt-1">
                   Para que la sincronización de datos funcione, debes configurar
                   las variables de entorno
                 </p>
@@ -287,7 +294,7 @@ export default function App() {
             </div>
           )}
 
-          <Suspense fallback={<div className="p-8 bg-white rounded-2xl shadow-sm border border-neutral-200"><TableSkeleton rows={8} /></div>}>
+          <Suspense fallback={<div className="p-8 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800"><TableSkeleton rows={8} /></div>}>
             {view === "admin" ? (
               <AdminLayout />
             ) : (

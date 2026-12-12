@@ -3,6 +3,7 @@ import { Medal, Star } from "lucide-react";
 import { ReportCard } from "../../ui/ReportCard";
 import { cn } from "../../../lib/utils";
 import { Tooltip, TooltipTrigger, TooltipContent } from "../../ui/tooltip";
+import { useTheme } from "../../../lib/theme/ThemeContext";
 
 interface MinMaxReportProps {
   monthReportData: any;
@@ -13,10 +14,16 @@ export const MinMaxReport: React.FC<MinMaxReportProps> = ({
   monthReportData,
   monthsText,
 }) => {
+  const { isDark } = useTheme();
   const ref6 = useRef<HTMLDivElement>(null);
   const ref7 = useRef<HTMLDivElement>(null);
   const [isTeamExpanded, setIsTeamExpanded] = useState(false);
   const [isRoundExpanded, setIsRoundExpanded] = useState(false);
+
+  const getZeroBadgeStyle = (hue: number) =>
+    isDark
+      ? { backgroundColor: `hsla(${hue}, 80%, 45%, 0.22)`, color: `hsl(${hue}, 90%, 75%)` }
+      : { backgroundColor: `hsl(${hue}, 85%, 90%)`, color: `hsl(${hue}, 85%, 25%)` };
 
   if (!monthReportData) return null;
 
@@ -94,7 +101,7 @@ export const MinMaxReport: React.FC<MinMaxReportProps> = ({
                       <Tooltip>
                         <TooltipTrigger
                           className="px-3 py-1.5 rounded-md text-xs font-bold cursor-help inline-flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
-                          style={{ backgroundColor: `hsl(${hue}, 85%, 90%)`, color: `hsl(${hue}, 85%, 25%)` }}
+                          style={getZeroBadgeStyle(hue)}
                         >
                           {t.zeroPoints}
                         </TooltipTrigger>
@@ -119,7 +126,7 @@ export const MinMaxReport: React.FC<MinMaxReportProps> = ({
                     ) : (
                       <span 
                         className="px-3 py-1.5 rounded-md text-xs font-bold inline-block"
-                        style={{ backgroundColor: `hsl(${hue}, 85%, 90%)`, color: `hsl(${hue}, 85%, 25%)` }}
+                        style={getZeroBadgeStyle(hue)}
                       >
                         0
                       </span>
@@ -204,7 +211,7 @@ export const MinMaxReport: React.FC<MinMaxReportProps> = ({
                       <Tooltip>
                         <TooltipTrigger
                           className="px-3 py-1.5 rounded-md text-xs font-bold cursor-help inline-flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
-                          style={{ backgroundColor: `hsl(${hue}, 85%, 90%)`, color: `hsl(${hue}, 85%, 25%)` }}
+                          style={getZeroBadgeStyle(hue)}
                         >
                           {r.zeroPoints}
                         </TooltipTrigger>
@@ -229,7 +236,7 @@ export const MinMaxReport: React.FC<MinMaxReportProps> = ({
                     ) : (
                       <span 
                         className="px-3 py-1.5 rounded-md text-xs font-bold inline-block"
-                        style={{ backgroundColor: `hsl(${hue}, 85%, 90%)`, color: `hsl(${hue}, 85%, 25%)` }}
+                        style={getZeroBadgeStyle(hue)}
                       >
                         0
                       </span>

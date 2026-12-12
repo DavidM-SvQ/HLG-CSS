@@ -2,7 +2,7 @@ import React from 'react';
 import { useUrlState } from '../../../hooks/useUrlState';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/button';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { GhostDraftView } from '../tests/GhostDraftView';
 
 export const DraftFantasmaView = ({ files, cyclistMetadata, playerTeamMap, playerOrderMap }: any) => {
@@ -35,42 +35,38 @@ export const DraftFantasmaView = ({ files, cyclistMetadata, playerTeamMap, playe
         </Button>
       </div>
 
-      <AnimatePresence mode="wait">
-        {subTab === 'puntos' && (
-          <motion.div
-            key="puntos"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
-          >
-            <GhostDraftView 
-              files={files} 
-              cyclistMetadata={cyclistMetadata} 
-              playerTeamMap={playerTeamMap} 
-              playerOrderMap={playerOrderMap} 
-              mode="puntos"
-            />
-          </motion.div>
-        )}
-        {subTab === 'rondas' && (
-            <motion.div
-            key="rondas"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
-          >
-            <GhostDraftView 
-              files={files} 
-              cyclistMetadata={cyclistMetadata} 
-              playerTeamMap={playerTeamMap} 
-              playerOrderMap={playerOrderMap} 
-              mode="rondas"
-            />
-            </motion.div>
-        )}
-      </AnimatePresence>
+      {subTab === 'puntos' && (
+        <motion.div
+          key="puntos"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.16, ease: "easeOut" }}
+        >
+          <GhostDraftView 
+            files={files} 
+            cyclistMetadata={cyclistMetadata} 
+            playerTeamMap={playerTeamMap} 
+            playerOrderMap={playerOrderMap} 
+            mode="puntos"
+          />
+        </motion.div>
+      )}
+      {subTab === 'rondas' && (
+        <motion.div
+          key="rondas"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.16, ease: "easeOut" }}
+        >
+          <GhostDraftView 
+            files={files} 
+            cyclistMetadata={cyclistMetadata} 
+            playerTeamMap={playerTeamMap} 
+            playerOrderMap={playerOrderMap} 
+            mode="rondas"
+          />
+        </motion.div>
+      )}
     </div>
   );
 };

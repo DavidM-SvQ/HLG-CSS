@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { supabase } from "../../supabase";
 import localforage from "localforage";
 import { AppState } from "../types";
 import { useDataStore } from "../stores/useDataStore";
+import { useShallow } from "zustand/react/shallow";
 
 export function useGestionStartlists(
   files: AppState, 
@@ -12,7 +14,10 @@ export function useGestionStartlists(
   isSupabaseConfigured: boolean,
   fetchGlobalFile: (id: any, force?: boolean, isSupabaseConfigured?: boolean, seasonOverride?: string) => Promise<void>
 ) {
-  const { selectedSeason, activeSeason } = useDataStore();
+  const { selectedSeason, activeSeason } = useDataStore(useShallow((s) => ({
+    selectedSeason: s.selectedSeason,
+    activeSeason: s.activeSeason,
+  })));
   const [startlistText, setStartlistText] = useState("");
   const [startlistRace, setStartlistRace] = useState("");
   const [parsedStartlist, setParsedStartlist] = useState<{
@@ -161,10 +166,10 @@ export function useGestionStartlists(
       setStartlistText("");
       setStartlistRace("");
       setParsedStartlist(null);
-      alert("Startlist guardada correctamente.");
+      toast.success("Startlist guardada correctamente.");
     } catch (err: any) {
       console.error("Error saving startlist:", err);
-      alert(`Error al guardar: ${err.message}`);
+      toast.error(`Error al guardar: ${err.message}`);
     } finally {
       setIsSavingStartlist(false);
     }

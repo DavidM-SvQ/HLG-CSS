@@ -62,8 +62,8 @@ const monthNames = [
 
 
 export const MonthlyReportView = () => {
-  const { files } = useDataStore();
-  const { leaderboard } = useComputedStore();
+  const files = useDataStore((s) => s.files);
+  const leaderboard = useComputedStore((s) => s.leaderboard);
   
   const [selectedMonths, setSelectedMonths] = useUrlState<number[]>("monthly_v_months", []);
   const [cyclistsSortColumn, setCyclistsSortColumn] = useUrlState<string>("monthly_v_sortCol", "pos");

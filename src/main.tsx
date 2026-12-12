@@ -6,6 +6,7 @@ import App from './App.tsx';
 import './index.css';
 import { AuthProvider } from './lib/auth/AuthContext';
 import { TooltipProvider } from './components/ui/tooltip';
+import { ThemeProvider } from './lib/theme/ThemeContext';
 
 if (typeof window.ResizeObserver !== "undefined") {
   const _ResizeObserver = window.ResizeObserver;
@@ -67,12 +68,14 @@ document.title = "Fantasy Ciclismo HLG";
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AuthProvider>
-      <BrowserRouter>
-        <TooltipProvider>
-          <ErrorBoundary><App /></ErrorBoundary>
-        </TooltipProvider>
-      </BrowserRouter>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <TooltipProvider>
+            <ErrorBoundary><App /></ErrorBoundary>
+          </TooltipProvider>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   </StrictMode>,
 );

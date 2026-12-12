@@ -3,9 +3,16 @@ import { Globe, Clock, CheckCircle2, AlertCircle, Calendar } from "lucide-react"
 import { cn } from "../../../../lib/utils";
 import { AppState } from "../../../../lib/types";
 import { useDataStore } from "../../../../lib/stores/useDataStore";
+import { useShallow } from "zustand/react/shallow";
 
 export const AdminDatosFileList = ({ files, FILE_TYPES, handleFileUpload, user, isComputing }: any) => {
-  const { selectedSeason, setSelectedSeason, availableSeasons, activeSeason, seasonOptions } = useDataStore();
+  const { selectedSeason, setSelectedSeason, availableSeasons, activeSeason, seasonOptions } = useDataStore(useShallow((s) => ({
+    selectedSeason: s.selectedSeason,
+    setSelectedSeason: s.setSelectedSeason,
+    availableSeasons: s.availableSeasons,
+    activeSeason: s.activeSeason,
+    seasonOptions: s.seasonOptions,
+  })));
 
   const options = seasonOptions && seasonOptions.length > 0
     ? seasonOptions

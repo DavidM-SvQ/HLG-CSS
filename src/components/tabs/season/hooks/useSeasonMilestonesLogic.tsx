@@ -1,6 +1,14 @@
 import { AppState, PlayerScore, CyclistMetadata } from '../../../../lib/types';
 import React, { useMemo } from "react";
 import { formatNumberSpanish, getVal } from "../../../../lib/data-processing";
+import {
+  getGrandTourInfo as getGtInfo,
+  getGrandTourKey as getGtKey,
+  isGrandTour as isGt,
+  getMonumentInfo,
+  getMonumentKey,
+  isMonument,
+} from "../../../../lib/cyclingDomain";
 import { Award, Trophy, Crown, Globe, Users, Medal } from "lucide-react";
 import { MILESTONE_DEFINITIONS } from '../../admin/milestonesConfigData';
 
@@ -19,9 +27,37 @@ export interface MilestoneItem {
   title: string;
 }
 
+interface SharedMilestonesCache {
+  resultadosData: unknown;
+  carrerasData: unknown;
+  configData: unknown;
+  leaderboard: PlayerScore[];
+  cyclistMetadata: Record<string, CyclistMetadata>;
+  raceWinners?: Record<string, string>;
+  result: { teamMilestones: MilestoneItem[]; cyclistMilestones: MilestoneItem[] };
+}
+
+let sharedMilestonesCache: SharedMilestonesCache | null = null;
+
 export const useSeasonMilestonesLogic = ({ leaderboard, files, cyclistMetadata, raceWinners }: { leaderboard: PlayerScore[]; files: AppState; cyclistMetadata: Record<string, CyclistMetadata>; raceWinners?: Record<string, string> }) => {
+  const resultadosData = files.resultados?.data;
+  const carrerasData = files.carreras?.data;
+  const configData = files.configuracion?.data;
+
   const { teamMilestones, cyclistMilestones } = useMemo(() => {
-    if (!files.resultados?.data || !files.carreras?.data || !leaderboard) return { teamMilestones: [], cyclistMilestones: [] };
+    if (!resultadosData || !carrerasData || !leaderboard) return { teamMilestones: [], cyclistMilestones: [] };
+
+    if (
+      sharedMilestonesCache &&
+      sharedMilestonesCache.resultadosData === resultadosData &&
+      sharedMilestonesCache.carrerasData === carrerasData &&
+      sharedMilestonesCache.configData === configData &&
+      sharedMilestonesCache.leaderboard === leaderboard &&
+      sharedMilestonesCache.cyclistMetadata === cyclistMetadata &&
+      sharedMilestonesCache.raceWinners === raceWinners
+    ) {
+      return sharedMilestonesCache.result;
+    }
 
     const tMilestones: MilestoneItem[] = [];
     const cMilestones: MilestoneItem[] = [];
@@ -85,85 +121,7 @@ export const useSeasonMilestonesLogic = ({ leaderboard, files, cyclistMetadata, 
       }
     });
 
-    const getGtInfo = (lower: string): { key: "giro" | "tour" | "vuelta"; canonicalName: string } | null => {
-      const clean = (lower || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .trim();
-
-      // Giro d'Italia strictly (exclude any other Italian tours like Giro di Sardegna, Trentino, Sicilia, etc.)
-      const isGiro = (
-        clean.includes("giro d'italia") ||
-        clean.includes("giro de italia") ||
-        clean.includes("giro d italia") ||
-        clean.includes("giro ditalia") ||
-        clean === "giro"
-      ) && !clean.includes("sardegna") && !clean.includes("emilia") && !clean.includes("trentino") && !clean.includes("sicilia") && !clean.includes("toscana") && !clean.includes("appennino") && !clean.includes("veneto") && !clean.includes("friuli") && !clean.includes("valle") && !clean.includes("baby") && !clean.includes("next gen");
-
-      if (isGiro) {
-        return { key: "giro", canonicalName: "Giro d'Italia" };
-      }
-
-      // Tour de France strictly (exclude Tour de Suisse, Romandie, Pologne, etc.)
-      const isTour = (
-        clean.includes("tour de france") ||
-        clean.includes("tour de francia") ||
-        clean === "tour"
-      ) && !clean.includes("suisse") && !clean.includes("suiza") && !clean.includes("romandie") && !clean.includes("romandia") && !clean.includes("pologne") && !clean.includes("polonia") && !clean.includes("down under") && !clean.includes("benelux") && !clean.includes("alps") && !clean.includes("alpes") && !clean.includes("britain") && !clean.includes("oman") && !clean.includes("flanders") && !clean.includes("flandes") && !clean.includes("l'avenir") && !clean.includes("avenir") && !clean.includes("vallee");
-
-      if (isTour) {
-        return { key: "tour", canonicalName: "Tour de France" };
-      }
-
-      // Vuelta a España strictly (exclude Vuelta a Murcia, Burgos, Andalucia, Pais Vasco, etc.)
-      const isVuelta = (
-        clean.includes("vuelta a espana") ||
-        clean.includes("vuelta ciclista a espana") ||
-        clean.includes("la vuelta a espana") ||
-        clean === "la vuelta" ||
-        clean === "vuelta" ||
-        clean === "vuelta espana"
-      ) && !clean.includes("murcia") && !clean.includes("burgos") && !clean.includes("andaluc") && !clean.includes("pais vasco") && !clean.includes("valenciana") && !clean.includes("asturias") && !clean.includes("leon") && !clean.includes("castilla") && !clean.includes("rioja") && !clean.includes("madrid") && !clean.includes("mallorca") && !clean.includes("aragon") && !clean.includes("catalun") && !clean.includes("san juan") && !clean.includes("algarve") && !clean.includes("portugal") && !clean.includes("colombia") && !clean.includes("tachira") && !clean.includes("venezuela") && !clean.includes("femenina") && !clean.includes("espana f") && !clean.includes("comunidad");
-
-      if (isVuelta) {
-        return { key: "vuelta", canonicalName: "Vuelta a España" };
-      }
-
-      return null;
-    };
-
-    const getGtKey = (lower: string): string | null => getGtInfo(lower)?.key || null;
-    const isGt = (lower: string) => getGtInfo(lower) !== null;
-
-    const getMonumentInfo = (lowerName: string, lowerCat: string = ""): { key: string; canonicalName: string } | null => {
-      const clean = (lowerName || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .trim();
-
-      if (clean.includes("a traves") || clean.includes("dwars")) return null;
-      if (clean.includes("milano-sanremo") || clean.includes("milano - sanremo") || clean.includes("san remo") || clean.includes("sanremo")) {
-        return { key: "sanremo", canonicalName: "Milano-Sanremo" };
-      }
-      if (clean.includes("ronde van vlaanderen") || clean.includes("flandes") || clean.includes("vlaanderen") || clean.includes("flanders")) {
-        return { key: "flandes", canonicalName: "Tour de Flandes" };
-      }
-      if (clean.includes("paris-roubaix") || clean.includes("paris - roubaix") || clean.includes("roubaix")) {
-        return { key: "roubaix", canonicalName: "Paris-Roubaix" };
-      }
-      if (clean.includes("liege-bastogne-liege") || clean.includes("lieja-bastona-lieja") || clean.includes("lieja") || clean.includes("liege")) {
-        return { key: "lieja", canonicalName: "Liège-Bastogne-Liège" };
-      }
-      if (clean.includes("lombardia") || clean.includes("lombard")) {
-        return { key: "lombardia", canonicalName: "Il Lombardia" };
-      }
-      return null;
-    };
-
-    const getMonumentKey = (lowerName: string, lowerCat: string = ""): string | null => getMonumentInfo(lowerName, lowerCat)?.key || null;
-    const isMonument = (lowerName: string, lowerCat: string = "") => getMonumentInfo(lowerName, lowerCat) !== null;
+    // Grand Tour and Monument detection imported from cyclingDomain.ts
 
     const teamPointsOverTime: Record<string, { date: Date; pts: number }[]> = {};
     const teams = new Set<string>();
@@ -954,8 +912,18 @@ export const useSeasonMilestonesLogic = ({ leaderboard, files, cyclistMetadata, 
 
     tMilestones.sort((a, b) => a.order - b.order);
     cMilestones.sort((a, b) => a.order - b.order);
-    return { teamMilestones: tMilestones, cyclistMilestones: cMilestones };
-  }, [files.resultados?.data, files.carreras?.data, leaderboard, cyclistMetadata, raceWinners]);
+    const result = { teamMilestones: tMilestones, cyclistMilestones: cMilestones };
+    sharedMilestonesCache = {
+      resultadosData,
+      carrerasData,
+      configData,
+      leaderboard,
+      cyclistMetadata,
+      raceWinners,
+      result,
+    };
+    return result;
+  }, [resultadosData, carrerasData, configData, leaderboard, cyclistMetadata, raceWinners]);
 
   return { teamMilestones, cyclistMilestones };
 };

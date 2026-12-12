@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { User } from "@supabase/supabase-js";
+import { toast } from "sonner";
 import { supabase } from "../../supabase";
 
 interface AuthContextType {
@@ -146,7 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     } catch (error) {
       console.error("Login failed", error);
-      alert(
+      toast.error(
         "Error al iniciar sesión. Revisa la consola (F12) para ver el error técnico.",
       );
       setIsLoggingIn(false);

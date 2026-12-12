@@ -136,7 +136,7 @@ export function TopTeamsTableContent({
   isExpanded = false
 }: any) {
   const [isMobile, setIsMobile] = useState(false);
-  const { files } = useDataStore();
+  const files = useDataStore((s) => s.files);
   const configuracionData = files.configuracion?.data || [];
 
   const getValue = (key: string, defaultValue: any) => {

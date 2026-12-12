@@ -34,6 +34,7 @@ import { Button } from "../ui/button";
 import { ReportCard } from "../ui/ReportCard";
 import { useDataStore } from "../../lib/stores/useDataStore";
 import { useComputedStore } from "../../lib/stores/useComputedStore";
+import { useShallow } from "zustand/react/shallow";
 import { getRaceTheme, getRaceTag } from "../../lib/utils/themeUtils";
 import { SearchableRaceSelect } from "../ui/SearchableRaceSelect";
 
@@ -44,13 +45,18 @@ const colorScale = (val: number, max: number, inverted?: boolean) => {
 };
 
 export const StartlistView = () => {
-  const { files } = useDataStore();
+  const files = useDataStore((s) => s.files);
   const { 
     cyclistMetadata,
     cyclistRoundMap,
     playerTeamMap,
     playerOrderMap
-  } = useComputedStore();
+  } = useComputedStore(useShallow((s) => ({
+    cyclistMetadata: s.cyclistMetadata,
+    cyclistRoundMap: s.cyclistRoundMap,
+    playerTeamMap: s.playerTeamMap,
+    playerOrderMap: s.playerOrderMap,
+  })));
 
   const {
     publicStartlistRace, setPublicStartlistRace,
@@ -135,10 +141,10 @@ export const StartlistView = () => {
     <div className={`border rounded-2xl shadow-sm p-6 min-h-[600px] relative transition-colors duration-500 ${containerClasses}`}>
       {themeBadge}
       <div className="relative z-10">
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 border-b pb-4 gap-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 border-b border-slate-200/80 dark:border-slate-800 pb-4 gap-4">
           <div>
             <div className="flex items-center gap-2.5">
-              <h2 className="text-xl font-bold text-neutral-900">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
                 Startlists por Carrera
               </h2>
               {tagInfo && (
@@ -148,12 +154,12 @@ export const StartlistView = () => {
                 </span>
               )}
             </div>
-            <p className="text-sm text-neutral-500 mt-1">
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
               Consulta los ciclistas de la liga participantes en cada carrera.
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <List className="w-5 h-5 text-blue-600 hidden md:block shrink-0" />
+            <List className="w-5 h-5 text-amber-600 dark:text-amber-400 hidden md:block shrink-0" />
             {startlistArray.length > 0 && (
               <SearchableRaceSelect
                 races={startlistArray
@@ -171,12 +177,12 @@ export const StartlistView = () => {
         </div>
 
         {startlistArray.length === 0 ? (
-          <div className="text-center py-20 text-neutral-500 italic">
+          <div className="text-center py-20 text-slate-500 dark:text-slate-400 italic">
             No hay startlists cargadas actualmente.
           </div>
         ) : !publicStartlistRace ? (
-          <div className="text-center py-20 text-neutral-500 flex flex-col items-center gap-4">
-            <List className="w-12 h-12 text-blue-200" />
+          <div className="text-center py-20 text-slate-500 dark:text-slate-400 flex flex-col items-center gap-4">
+            <List className="w-12 h-12 text-slate-300 dark:text-slate-700" />
             <p>
               Selecciona una carrera en el menú superior para ver los
               participantes.

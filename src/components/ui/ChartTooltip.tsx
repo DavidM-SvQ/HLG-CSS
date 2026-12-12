@@ -23,14 +23,14 @@ export function ChartTooltip({
     const isLarge = payload.length > 15;
     
     return (
-      <div className="bg-white/95 backdrop-blur-md p-4 border border-neutral-200 rounded-xl shadow-lg z-[100] min-w-[220px] transition-all duration-200 pointer-events-auto">
-        <div className="mb-3 border-b border-neutral-100 pb-2">
+      <div className="bg-white/95 dark:bg-[#1e222b]/95 backdrop-blur-md p-4 border border-neutral-200 dark:border-[#343b4a] rounded-xl shadow-lg z-[100] min-w-[220px] transition-all duration-200 pointer-events-auto">
+        <div className="mb-3 border-b border-neutral-100 dark:border-[#2e3442] pb-2">
           {title ? (
-            <p className="font-bold text-neutral-800 text-sm">{title}</p>
+            <p className="font-bold text-neutral-800 dark:text-slate-100 text-sm">{title}</p>
           ) : labelFormatter ? (
-            <div className="font-bold text-neutral-800 text-sm">{labelFormatter(label, payload)}</div>
+            <div className="font-bold text-neutral-800 dark:text-slate-100 text-sm">{labelFormatter(label, payload)}</div>
           ) : (
-            <p className="font-bold text-neutral-800 text-sm">{label}</p>
+            <p className="font-bold text-neutral-800 dark:text-slate-100 text-sm">{label}</p>
           )}
         </div>
         <div className={cn(
@@ -49,12 +49,12 @@ export function ChartTooltip({
               <div key={`tooltip-item-${index}`} className="flex items-center justify-between gap-6 text-[11px] transition-opacity hover:opacity-80">
                 <div className="flex items-center gap-2">
                   <div 
-                    className="w-2 h-2 rounded-full ring-2 ring-white shadow-sm flex-shrink-0"
+                    className="w-2 h-2 rounded-full ring-2 ring-white dark:ring-slate-800 shadow-sm flex-shrink-0"
                     style={{ backgroundColor: color }}
                   />
-                  <span className="text-neutral-500 font-medium truncate max-w-[130px]" title={name}>{name}:</span>
+                  <span className="text-neutral-500 dark:text-slate-400 font-medium truncate max-w-[130px]" title={name}>{name}:</span>
                 </div>
-                <span className="font-bold text-neutral-900 tabular-nums">
+                <span className="font-bold text-neutral-900 dark:text-slate-100 tabular-nums">
                   {value}
                 </span>
               </div>

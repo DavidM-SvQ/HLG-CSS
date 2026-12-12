@@ -6,9 +6,10 @@ import { Button } from "../../ui/button";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useDataStore } from "../../../lib/stores/useDataStore";
 import { getCyclistAvatar } from "../../../lib/utils/teamColors";
+import { useTheme } from "../../../lib/theme/ThemeContext";
 
 export function StartlistTable(props: any) {
-  const { files } = useDataStore();
+  const files = useDataStore((s) => s.files);
   const configuracionData = files.configuracion?.data || [];
   const getValue = (key: string, defaultValue: any) => {
     const item = configuracionData.find((item: any) => item.key === key);
@@ -27,6 +28,7 @@ export function StartlistTable(props: any) {
     isExpanded
   } = props;
   
+  const { mobileTableView } = useTheme();
   const [isMobile, setIsMobile] = useState(false);
   
   useEffect(() => {
@@ -36,12 +38,18 @@ export function StartlistTable(props: any) {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
+  const isMobileCards = isMobile && mobileTableView === "cards";
+
   const rowVirtualizer = useVirtualizer({
     count: filteredRows.length,
     getScrollElement: () => startlistScrollRef.current,
-    estimateSize: () => isMobile ? 180 : 40,
+    estimateSize: () => isMobileCards ? 180 : 42,
     overscan: 10,
   });
+
+  useEffect(() => {
+    rowVirtualizer.measure();
+  }, [isMobileCards, rowVirtualizer]);
 
   const virtualItems = rowVirtualizer.getVirtualItems();
   const paddingTop = virtualItems.length > 0 ? virtualItems[0].start : 0;

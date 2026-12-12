@@ -10,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip";
 import { useDataStore } from "../../../lib/stores/useDataStore";
 
 import { getCyclistAvatar } from "../../../lib/utils/teamColors";
+import { useTheme } from "../../../lib/theme/ThemeContext";
 
 export function TopDraftCyclistsTable(props: any) {
   const {
@@ -20,8 +21,9 @@ export function TopDraftCyclistsTable(props: any) {
     isTopCyclistsDraftCopying, tableDensity = "compact"
   } = props;
 
+  const { mobileTableView } = useTheme();
   const [isMobile, setIsMobile] = useState(false);
-  const { files } = useDataStore();
+  const files = useDataStore((s) => s.files);
   const configuracionData = files.configuracion?.data || [];
   
   const getValue = (key: string, defaultValue: any) => {
@@ -41,6 +43,7 @@ export function TopDraftCyclistsTable(props: any) {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
+  const isMobileCards = isMobile && mobileTableView === "cards";
   const isCompact = tableDensity === "compact" || !!isTopCyclistsDraftCopying;
 
   return (
@@ -286,10 +289,11 @@ export function TopDraftCyclistsTable(props: any) {
               </tbody>
             ) : (
               <VirtualizedTableBody
+                key={mobileTableView}
                 items={sortedStats}
                 scrollElementRef={topCyclistsDraftRefContainer}
                 colSpan={12}
-                estimateSize={isMobile ? 54 : (isCompact ? 36 : 46)}
+                estimateSize={isMobileCards ? 54 : (isCompact ? 36 : 46)}
                 className="divide-y md:divide-y md:divide-neutral-100 hover:[&>tr]:bg-neutral-50/50 block md:table-row-group pt-1 md:pt-0 pb-4 bg-white"
                 renderRow={(s, idx) => {
                   return (
@@ -326,12 +330,14 @@ export function TopDraftCyclistsTable(props: any) {
 }
 
 function TopCyclistRow({ s, isHiddenVisual, maxVictorias, maxCarreras, minCarreras, maxDias, minDias, maxPpc, minPpc, maxPpd, minPpd, getFlagEmoji, getColorClass, getPuntosColor, formatNumberSpanish, isCopying, tableDensity, animationsEnabled, fantasyCardsEnabled }: any) {
+  const { mobileTableView } = useTheme();
   const [expanded, setExpanded] = React.useState(false);
   const { ciclista, nombreEquipo, ronda, posRonda, orden, pais, victorias, dias, puntos, numCarreras, ppc, ppd, originalIndex } = s;
 
   if (isHiddenVisual) return null;
 
   const isCompact = tableDensity === "compact" || isCopying;
+  const allowMobileExpand = mobileTableView === "cards";
 
   const RowComponent = animationsEnabled && !isCopying ? motion.tr : "tr";
   const rowProps = (animationsEnabled && !isCopying) ? {
@@ -347,11 +353,12 @@ function TopCyclistRow({ s, isHiddenVisual, maxVictorias, maxCarreras, minCarrer
       <RowComponent
         {...rowProps as any}
         className={cn(
-          "hover:bg-neutral-50/80 transition-colors top-cyclists-row md:divide-x divide-neutral-100 flex flex-col md:table-row cursor-pointer md:cursor-auto bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-2 md:mb-0 shadow-xs md:shadow-none",
+          "hover:bg-neutral-50/80 transition-colors top-cyclists-row md:divide-x divide-neutral-100 flex flex-col md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-2 md:mb-0 shadow-xs md:shadow-none",
+          allowMobileExpand ? "cursor-pointer md:cursor-auto" : "cursor-auto",
           isCompact ? "text-[11px]" : "text-xs",
-          expanded ? "bg-neutral-50" : ""
+          allowMobileExpand && expanded ? "bg-neutral-50" : ""
         )}
-        onClick={() => window.innerWidth < 768 && setExpanded(!expanded)}
+        onClick={() => allowMobileExpand && window.innerWidth < 768 && setExpanded(!expanded)}
       >
         {/* Posición General */}
         <td className={cn(
@@ -592,7 +599,7 @@ function TopCyclistRow({ s, isHiddenVisual, maxVictorias, maxCarreras, minCarrer
         </td>
 
         {/* Fila extra para móviles cuando se expande */}
-        {expanded && (
+        {allowMobileExpand && expanded && (
           <div className="md:hidden p-3 bg-neutral-50/80 border-t border-neutral-100 flex flex-col gap-2 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-neutral-500 font-medium">Ronda / Posición en Ronda:</span>

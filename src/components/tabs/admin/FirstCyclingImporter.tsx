@@ -7,6 +7,7 @@ import { Checkbox } from "../../ui/checkbox";
 import { Download, ClipboardCopy, CheckCircle2, AlertTriangle, XCircle, Info, ShieldCheck, Check, Search } from "lucide-react";
 import { useDataStore } from "../../../lib/stores/useDataStore";
 import { getVal, isSameRace, normalizeRaceName, getCategoryAliases } from "../../../lib/data-processing";
+import { supabase } from "../../../supabase";
 
 const TIPOS_RESULTADO = [
   "Clasificación final",
@@ -33,7 +34,7 @@ export const FirstCyclingImporter = () => {
   const [loadingUrl, setLoadingUrl] = useState(false);
   const [urlError, setUrlError] = useState("");
 
-  const { files } = useDataStore();
+  const files = useDataStore((s) => s.files);
   const [availableRaces, setAvailableRaces] = useState<string[]>([]);
 
   // Robust validation engine to check with "Carreras HLG 2026", "Puntos HLG 2026", "Ciclistas 2026" & "Elecciones 2026"
@@ -216,10 +217,13 @@ export const FirstCyclingImporter = () => {
     setUrlError("");
 
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
       const response = await fetch("/api/fetch-first-cycling", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         },
         body: JSON.stringify({ url }),
       });

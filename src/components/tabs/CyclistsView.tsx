@@ -4,10 +4,11 @@ import { SeasonViewProvider } from "./season/SeasonViewProvider";
 import { SeasonCyclistsTab } from "./season/SeasonCyclistsTab";
 import { useDataStore } from "../../lib/stores/useDataStore";
 import { useComputedStore } from "../../lib/stores/useComputedStore";
+import { useShallow } from "zustand/react/shallow";
 import { TableSkeleton } from "../ui/Skeleton";
 
 export const CyclistsView: React.FC = () => {
-  const { files } = useDataStore();
+  const files = useDataStore((s) => s.files);
   const {
     leaderboard,
     raceWinners,
@@ -19,7 +20,18 @@ export const CyclistsView: React.FC = () => {
     globalTeamWinsCount,
     cyclistRoundMap,
     playerOrderMap,
-  } = useComputedStore();
+  } = useComputedStore(useShallow((s) => ({
+    leaderboard: s.leaderboard,
+    raceWinners: s.raceWinners,
+    uniqueRaces: s.uniqueRaces,
+    cyclistMetadata: s.cyclistMetadata,
+    playerTeamMap: s.playerTeamMap,
+    playerByCyclist: s.playerByCyclist,
+    globalTeamPartialWinsCount: s.globalTeamPartialWinsCount,
+    globalTeamWinsCount: s.globalTeamWinsCount,
+    cyclistRoundMap: s.cyclistRoundMap,
+    playerOrderMap: s.playerOrderMap,
+  })));
 
   return (
     <SeasonViewProvider

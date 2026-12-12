@@ -21,7 +21,7 @@ export function StartlistTeamsTable(props: any) {
     teamRows, getTeamPointsColorStyle, getTeamPointsMediosColorStyle, maxCiclistas, minCiclistas, formatNumberSpanish
   } = props;
 
-  const { files } = useDataStore();
+  const files = useDataStore((s) => s.files);
   const configuracionData = files.configuracion?.data || [];
   
   const getValue = (key: string, defaultValue: any) => {

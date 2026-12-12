@@ -19,29 +19,17 @@ export interface MetricKpiTrend {
 }
 
 export interface MetricKpiCardProps {
-  /** The small uppercase category or metric title */
   title: string | React.ReactNode;
-  /** Primary numeric or highlighted value */
   value: string | number | React.ReactNode;
-  /** Suffix next to the value (e.g. "pts", "vic", "%") */
   unit?: string;
-  /** Explanatory subtitle, comparison or secondary info */
   subtitle?: string | React.ReactNode;
-  /** Optional icon shown in standard rounded box */
   icon?: LucideIcon | React.ReactNode;
-  /** Color theme for icon box, subtle border, and highlights */
   variant?: MetricKpiVariant;
-  /** Optional badge text or custom element top-right */
   badge?: string | React.ReactNode;
-  /** Trend indicator (+5, -2, etc.) */
   trend?: MetricKpiTrend;
-  /** Layout orientation: 'col' (stacked) or 'row' (icon on the left) */
   layout?: "col" | "row";
-  /** Optional click handler */
   onClick?: () => void;
-  /** Additional custom class names */
   className?: string;
-  /** Micro progress bar percentage (0-100) */
   progress?: number;
 }
 
@@ -59,74 +47,74 @@ const variantStyles: Record<
   }
 > = {
   default: {
-    card: "bg-white border-neutral-200/90 hover:border-neutral-300",
-    iconBg: "bg-blue-50 text-blue-600",
-    iconText: "text-blue-600",
-    iconBorder: "border-blue-100",
-    badgeBg: "bg-blue-50",
-    badgeText: "text-blue-700",
-    badgeBorder: "border-blue-200/60",
-    progressBar: "bg-blue-600",
+    card: "bg-white dark:bg-[#1a1d24] border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700",
+    iconBg: "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-amber-400",
+    iconText: "text-slate-700 dark:text-amber-400",
+    iconBorder: "border-slate-200 dark:border-slate-700",
+    badgeBg: "bg-slate-100 dark:bg-slate-800",
+    badgeText: "text-slate-700 dark:text-slate-200",
+    badgeBorder: "border-slate-200 dark:border-slate-700",
+    progressBar: "bg-slate-800 dark:bg-amber-400",
   },
   blue: {
-    card: "bg-blue-50/30 border-blue-150 hover:border-blue-300",
-    iconBg: "bg-blue-50 text-blue-600",
-    iconText: "text-blue-600",
-    iconBorder: "border-blue-200/60",
-    badgeBg: "bg-blue-100/70",
-    badgeText: "text-blue-800",
-    badgeBorder: "border-blue-200",
-    progressBar: "bg-blue-600",
+    card: "bg-white dark:bg-[#1a1d24] border-sky-200/80 dark:border-sky-500/25 hover:border-sky-300 dark:hover:border-sky-500/45",
+    iconBg: "bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400",
+    iconText: "text-sky-700 dark:text-sky-400",
+    iconBorder: "border-sky-200/70 dark:border-sky-500/30",
+    badgeBg: "bg-sky-50 dark:bg-sky-500/15",
+    badgeText: "text-sky-800 dark:text-sky-300",
+    badgeBorder: "border-sky-200 dark:border-sky-500/30",
+    progressBar: "bg-sky-600 dark:bg-sky-400",
   },
   emerald: {
-    card: "bg-emerald-50/30 border-emerald-150 hover:border-emerald-300",
-    iconBg: "bg-emerald-50 text-emerald-600",
-    iconText: "text-emerald-600",
-    iconBorder: "border-emerald-200/60",
-    badgeBg: "bg-emerald-100/70",
-    badgeText: "text-emerald-800",
-    badgeBorder: "border-emerald-200",
-    progressBar: "bg-emerald-600",
+    card: "bg-white dark:bg-[#1a1d24] border-emerald-200/80 dark:border-emerald-500/25 hover:border-emerald-300 dark:hover:border-emerald-500/45",
+    iconBg: "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+    iconText: "text-emerald-700 dark:text-emerald-400",
+    iconBorder: "border-emerald-200/70 dark:border-emerald-500/30",
+    badgeBg: "bg-emerald-50 dark:bg-emerald-500/15",
+    badgeText: "text-emerald-800 dark:text-emerald-300",
+    badgeBorder: "border-emerald-200 dark:border-emerald-500/30",
+    progressBar: "bg-emerald-600 dark:bg-emerald-400",
   },
   amber: {
-    card: "bg-amber-50/30 border-amber-150 hover:border-amber-300",
-    iconBg: "bg-amber-50 text-amber-600",
-    iconText: "text-amber-600",
-    iconBorder: "border-amber-200/60",
-    badgeBg: "bg-amber-100/70",
-    badgeText: "text-amber-800",
-    badgeBorder: "border-amber-200",
-    progressBar: "bg-amber-500",
+    card: "bg-white dark:bg-[#1a1d24] border-amber-200/90 dark:border-amber-400/30 hover:border-amber-300 dark:hover:border-amber-400/50",
+    iconBg: "bg-amber-50 dark:bg-amber-400/15 text-amber-700 dark:text-amber-300",
+    iconText: "text-amber-700 dark:text-amber-300",
+    iconBorder: "border-amber-200/80 dark:border-amber-400/30",
+    badgeBg: "bg-amber-50 dark:bg-amber-400/15",
+    badgeText: "text-amber-800 dark:text-amber-300",
+    badgeBorder: "border-amber-200 dark:border-amber-400/30",
+    progressBar: "bg-amber-500 dark:bg-amber-400",
   },
   rose: {
-    card: "bg-rose-50/30 border-rose-150 hover:border-rose-300",
-    iconBg: "bg-rose-50 text-rose-600",
-    iconText: "text-rose-600",
-    iconBorder: "border-rose-200/60",
-    badgeBg: "bg-rose-100/70",
-    badgeText: "text-rose-800",
-    badgeBorder: "border-rose-200",
-    progressBar: "bg-rose-500",
+    card: "bg-white dark:bg-[#1a1d24] border-rose-200/80 dark:border-rose-500/25 hover:border-rose-300 dark:hover:border-rose-500/45",
+    iconBg: "bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400",
+    iconText: "text-rose-700 dark:text-rose-400",
+    iconBorder: "border-rose-200/70 dark:border-rose-500/30",
+    badgeBg: "bg-rose-50 dark:bg-rose-500/15",
+    badgeText: "text-rose-800 dark:text-rose-300",
+    badgeBorder: "border-rose-200 dark:border-rose-500/30",
+    progressBar: "bg-rose-600 dark:bg-rose-400",
   },
   purple: {
-    card: "bg-purple-50/30 border-purple-150 hover:border-purple-300",
-    iconBg: "bg-purple-50 text-purple-600",
-    iconText: "text-purple-600",
-    iconBorder: "border-purple-200/60",
-    badgeBg: "bg-purple-100/70",
-    badgeText: "text-purple-800",
-    badgeBorder: "border-purple-200",
-    progressBar: "bg-purple-600",
+    card: "bg-white dark:bg-[#1a1d24] border-fuchsia-200/80 dark:border-fuchsia-500/25 hover:border-fuchsia-300 dark:hover:border-fuchsia-500/45",
+    iconBg: "bg-fuchsia-50 dark:bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300",
+    iconText: "text-fuchsia-700 dark:text-fuchsia-300",
+    iconBorder: "border-fuchsia-200/70 dark:border-fuchsia-500/30",
+    badgeBg: "bg-fuchsia-50 dark:bg-fuchsia-500/15",
+    badgeText: "text-fuchsia-800 dark:text-fuchsia-300",
+    badgeBorder: "border-fuchsia-200 dark:border-fuchsia-500/30",
+    progressBar: "bg-fuchsia-600 dark:bg-fuchsia-400",
   },
   neutral: {
-    card: "bg-neutral-50/70 border-neutral-200 hover:border-neutral-300",
-    iconBg: "bg-neutral-100 text-neutral-600",
-    iconText: "text-neutral-600",
-    iconBorder: "border-neutral-200/80",
-    badgeBg: "bg-neutral-100",
-    badgeText: "text-neutral-700",
-    badgeBorder: "border-neutral-200",
-    progressBar: "bg-neutral-700",
+    card: "bg-slate-50/70 dark:bg-[#1a1d24] border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700",
+    iconBg: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300",
+    iconText: "text-slate-600 dark:text-slate-300",
+    iconBorder: "border-slate-200/80 dark:border-slate-700",
+    badgeBg: "bg-slate-100 dark:bg-slate-800",
+    badgeText: "text-slate-700 dark:text-slate-300",
+    badgeBorder: "border-slate-200 dark:border-slate-700",
+    progressBar: "bg-slate-700 dark:bg-slate-400",
   },
 };
 
@@ -175,7 +163,7 @@ export const MetricKpiCard: React.FC<MetricKpiCardProps> = ({
     return typeof badge === "string" ? (
       <span
         className={cn(
-          "text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border shrink-0",
+          "text-[11px] font-semibold font-mono tabular-nums px-2 py-0.5 rounded-md border shrink-0",
           styles.badgeBg,
           styles.badgeText,
           styles.badgeBorder
@@ -198,18 +186,18 @@ export const MetricKpiCard: React.FC<MetricKpiCardProps> = ({
         className={cn(
           "inline-flex items-center gap-1 font-mono text-xs font-bold px-1.5 py-0.5 rounded-md border",
           isNeut
-            ? "bg-neutral-100 text-neutral-600 border-neutral-200"
+            ? "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
             : isPos
-            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-            : "bg-rose-50 text-rose-700 border-rose-200"
+            ? "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30"
+            : "bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30"
         )}
       >
         {isNeut ? (
-          <Minus className="w-3 h-3 text-neutral-400" />
+          <Minus className="w-3 h-3 text-slate-400" />
         ) : isPos ? (
-          <TrendingUp className="w-3 h-3 text-emerald-600" />
+          <TrendingUp className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
         ) : (
-          <TrendingDown className="w-3 h-3 text-rose-600" />
+          <TrendingDown className="w-3 h-3 text-rose-600 dark:text-rose-400" />
         )}
         <span>{trend.value}</span>
         {trend.label && <span className="font-sans font-normal text-[10px]">{trend.label}</span>}
@@ -222,7 +210,7 @@ export const MetricKpiCard: React.FC<MetricKpiCardProps> = ({
       <div
         onClick={onClick}
         className={cn(
-          "rounded-2xl border p-4 shadow-2xs transition-all duration-200 flex items-center gap-3.5",
+          "rounded-2xl border p-4 shadow-2xs transition-colors duration-200 flex items-center gap-3.5",
           styles.card,
           onClick && "cursor-pointer hover:shadow-sm active:scale-[0.99]",
           className
@@ -231,19 +219,19 @@ export const MetricKpiCard: React.FC<MetricKpiCardProps> = ({
         {renderIconBox()}
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider block truncate">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block truncate">
               {title}
             </span>
             {renderBadge()}
           </div>
           <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-base sm:text-lg font-black text-neutral-900 tracking-tight tabular-nums truncate block">
+            <span className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight tabular-nums truncate block">
               {value}
             </span>
-            {unit && <span className="text-xs font-semibold text-neutral-500">{unit}</span>}
+            {unit && <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{unit}</span>}
           </div>
           {subtitle && (
-            <div className="text-xs font-medium text-neutral-600 mt-0.5 truncate">{subtitle}</div>
+            <div className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-0.5 truncate">{subtitle}</div>
           )}
           {trend && <div className="mt-1">{renderTrend()}</div>}
         </div>
@@ -255,18 +243,17 @@ export const MetricKpiCard: React.FC<MetricKpiCardProps> = ({
     <div
       onClick={onClick}
       className={cn(
-        "rounded-2xl border p-4 sm:p-5 shadow-2xs transition-all duration-200 flex flex-col justify-between overflow-hidden relative group",
+        "rounded-2xl border p-4 sm:p-5 shadow-2xs transition-colors duration-200 flex flex-col justify-between overflow-hidden relative group",
         styles.card,
         onClick && "cursor-pointer hover:shadow-sm active:scale-[0.99]",
         className
       )}
     >
       <div>
-        {/* Top Header */}
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2 min-w-0">
             {Icon && renderIconBox()}
-            <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider truncate">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
               {title}
             </span>
           </div>
@@ -276,26 +263,23 @@ export const MetricKpiCard: React.FC<MetricKpiCardProps> = ({
           </div>
         </div>
 
-        {/* Value */}
         <div className="flex items-baseline gap-1.5 mt-2">
-          <span className="text-2xl sm:text-3xl font-black text-neutral-900 tracking-tight tabular-nums block truncate">
+          <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight tabular-nums block truncate">
             {value}
           </span>
-          {unit && <span className="text-xs font-bold text-neutral-500">{unit}</span>}
+          {unit && <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{unit}</span>}
         </div>
 
-        {/* Subtitle */}
         {subtitle && (
-          <div className="text-xs text-neutral-600 font-medium mt-1 leading-snug line-clamp-2">
+          <div className="text-xs text-slate-600 dark:text-slate-400 font-medium mt-1 leading-snug line-clamp-2">
             {subtitle}
           </div>
         )}
       </div>
 
-      {/* Progress Bar (Optional) */}
       {typeof progress === "number" && (
-        <div className="mt-3 pt-2 border-t border-neutral-100">
-          <div className="w-full bg-neutral-100 rounded-full h-1.5 overflow-hidden">
+        <div className="mt-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
             <div
               className={cn("h-full rounded-full transition-all duration-300", styles.progressBar)}
               style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}

@@ -5,6 +5,7 @@ import { cn } from "../../../../lib/utils";
 import { useTableScreenshot } from "../../../../hooks/useTableScreenshot";
 import { ReportCard } from "../../../ui/ReportCard";
 import { copyTextToClipboard } from "../../../../lib/clipboard";
+import { useTheme } from "../../../../lib/theme/ThemeContext";
 
 interface RacePointsPerRoundProps {
   raceTeams: any[];
@@ -25,6 +26,7 @@ export const RacePointsPerRound: React.FC<RacePointsPerRoundProps> = ({
   onDownloadImage,
   tableRef: parentTableRef,
 }) => {
+  const { isDark } = useTheme();
   const localTableRef = useRef<HTMLDivElement>(null);
   const cardRef = parentTableRef || localTableRef;
   const [isCopying, setIsCopying] = useState<string | boolean>(false);
@@ -281,7 +283,17 @@ export const RacePointsPerRound: React.FC<RacePointsPerRoundProps> = ({
   const getHeatMapStyle = (pts: number, maxPts: number): React.CSSProperties => {
     if (pts <= 0 || maxPts <= 0) return {};
     const ratio = Math.min(1, Math.max(0.04, pts / maxPts));
-    
+    const fontWeight = ratio > 0.35 ? (ratio > 0.75 ? "700" : "600") : "500";
+
+    if (isDark) {
+      const alpha = (0.14 + ratio * 0.44).toFixed(2);
+      return {
+        backgroundColor: `hsla(142, 72%, 42%, ${alpha})`,
+        color: ratio > 0.5 ? "#ecfdf5" : "#86efac",
+        fontWeight,
+      };
+    }
+
     // Green heat map scale from pale green tint (94% lightness) down to rich emerald (44% lightness)
     const lightness = 94 - ratio * 50;
     const saturation = 55 + ratio * 20;
@@ -289,12 +301,11 @@ export const RacePointsPerRound: React.FC<RacePointsPerRoundProps> = ({
     
     const isDarkBg = lightness < 64;
     const textColor = isDarkBg ? "#ffffff" : "#064e3b";
-    const fontWeight = ratio > 0.35 ? (ratio > 0.75 ? "700" : "600") : "500";
     
     return {
       backgroundColor: bg,
       color: textColor,
-      fontWeight: fontWeight
+      fontWeight,
     };
   };
 

@@ -3,7 +3,7 @@ import { Users, AlertCircle, ArrowLeftRight } from "lucide-react";
 import { SeasonViewContext } from "./SeasonViewContext";
 import { TableSkeleton } from "../../ui/Skeleton";
 import { Button } from "../../ui/button";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 
 const TopDraftCyclists = React.lazy(() => import("./TopDraftCyclists").then(m => ({ default: m.TopDraftCyclists })));
 const UnscoredCyclists = React.lazy(() => import("./UnscoredCyclists").then(m => ({ default: m.UnscoredCyclists })));
@@ -51,44 +51,41 @@ export function SeasonCyclistsTab() {
         </div>
       </div>
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={cyclistsSubTab}
-          initial={{ opacity: 0, scale: 0.98, filter: "blur(4px)", y: 10 }}
-          animate={{ opacity: 1, scale: 1, filter: "blur(0px)", y: 0 }}
-          exit={{ opacity: 0, scale: 0.98, filter: "blur(4px)", y: -10 }}
-          transition={{ type: "spring", stiffness: 300, damping: 25 }}
-          className="w-full space-y-8 relative z-[100]"
-        >
-          {cyclistsSubTab === "draft" ? (
-            <Suspense fallback={<div className="p-6 bg-white rounded-2xl shadow-sm border border-neutral-200"><TableSkeleton rows={8} /></div>}>
-              <TopDraftCyclists />
-              <UnscoredCyclists />
-              <UndebutedCyclists />
-              <HotStreakCyclists />
-            </Suspense>
-          ) : cyclistsSubTab === "no-draft" ? (
-            <Suspense fallback={<div className="p-6 bg-white rounded-2xl shadow-sm border border-neutral-200"><TableSkeleton rows={8} /></div>}>
-              <NoDraftCyclists />
-            </Suspense>
-          ) : cyclistsSubTab === "detalle" ? (
-            <Suspense fallback={<div className="p-6 bg-white rounded-2xl shadow-sm border border-neutral-200"><TableSkeleton rows={6} /></div>}>
-              <CyclistDetailView files={files} selectedCyclistDetail={selectedCyclistDetail} setSelectedCyclistDetail={setSelectedCyclistDetail} cyclistMetadata={cyclistMetadata} cyclistRoundMap={cyclistRoundMap} playerByCyclist={playerByCyclist} playerOrderMap={playerOrderMap} playerTeamMap={playerTeamMap} />
-            </Suspense>
-          ) : cyclistsSubTab === "comparaciones" ? (
-            <Suspense fallback={<div className="p-6 bg-white rounded-2xl shadow-sm border border-neutral-200"><TableSkeleton rows={6} /></div>}>
-              <CyclistComparaciones
-                files={files}
-                cyclistMetadata={cyclistMetadata}
-                playerByCyclist={playerByCyclist}
-                playerTeamMap={playerTeamMap}
-                cyclistRoundMap={cyclistRoundMap}
-                leaderboard={context.leaderboard}
-              />
-            </Suspense>
-          ) : null}
-        </motion.div>
-      </AnimatePresence>
+      <motion.div
+        key={cyclistsSubTab}
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.16, ease: "easeOut" }}
+        className="w-full space-y-8 relative z-[100]"
+      >
+        {cyclistsSubTab === "draft" ? (
+          <Suspense fallback={<div className="p-6 bg-white rounded-2xl shadow-sm border border-neutral-200"><TableSkeleton rows={8} /></div>}>
+            <TopDraftCyclists />
+            <UnscoredCyclists />
+            <UndebutedCyclists />
+            <HotStreakCyclists />
+          </Suspense>
+        ) : cyclistsSubTab === "no-draft" ? (
+          <Suspense fallback={<div className="p-6 bg-white rounded-2xl shadow-sm border border-neutral-200"><TableSkeleton rows={8} /></div>}>
+            <NoDraftCyclists />
+          </Suspense>
+        ) : cyclistsSubTab === "detalle" ? (
+          <Suspense fallback={<div className="p-6 bg-white rounded-2xl shadow-sm border border-neutral-200"><TableSkeleton rows={6} /></div>}>
+            <CyclistDetailView files={files} selectedCyclistDetail={selectedCyclistDetail} setSelectedCyclistDetail={setSelectedCyclistDetail} cyclistMetadata={cyclistMetadata} cyclistRoundMap={cyclistRoundMap} playerByCyclist={playerByCyclist} playerOrderMap={playerOrderMap} playerTeamMap={playerTeamMap} />
+          </Suspense>
+        ) : cyclistsSubTab === "comparaciones" ? (
+          <Suspense fallback={<div className="p-6 bg-white rounded-2xl shadow-sm border border-neutral-200"><TableSkeleton rows={6} /></div>}>
+            <CyclistComparaciones
+              files={files}
+              cyclistMetadata={cyclistMetadata}
+              playerByCyclist={playerByCyclist}
+              playerTeamMap={playerTeamMap}
+              cyclistRoundMap={cyclistRoundMap}
+              leaderboard={context.leaderboard}
+            />
+          </Suspense>
+        ) : null}
+      </motion.div>
     </div>
   );
 }

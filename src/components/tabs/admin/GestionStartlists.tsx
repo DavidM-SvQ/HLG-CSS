@@ -13,11 +13,18 @@ import {
 import { useGestionStartlists } from "../../../lib/hooks/useGestionStartlists";
 import { useDataStore } from "../../../lib/stores/useDataStore";
 import { useComputedStore } from "../../../lib/stores/useComputedStore";
+import { useShallow } from "zustand/react/shallow";
 import { useAuth } from "../../../lib/auth/AuthContext";
 
 export const GestionStartlists = () => {
-  const { files, fetchGlobalFile } = useDataStore();
-  const { playerByCyclist, playerTeamMap } = useComputedStore();
+  const { files, fetchGlobalFile } = useDataStore(useShallow((s) => ({
+    files: s.files,
+    fetchGlobalFile: s.fetchGlobalFile,
+  })));
+  const { playerByCyclist, playerTeamMap } = useComputedStore(useShallow((s) => ({
+    playerByCyclist: s.playerByCyclist,
+    playerTeamMap: s.playerTeamMap,
+  })));
   const { user, isSupabaseConfigured } = useAuth();
   
   const { 

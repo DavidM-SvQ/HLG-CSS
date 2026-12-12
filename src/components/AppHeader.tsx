@@ -1,9 +1,11 @@
 import React, { useMemo } from 'react';
-import { Trophy, Clock, LogOut, LogIn, Calendar } from 'lucide-react';
+import { Trophy, Clock, LogOut, LogIn, Calendar, Sun, Moon, RefreshCw, WifiOff } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useAuth } from '../lib/auth/AuthContext';
 import { useDataStore } from '../lib/stores/useDataStore';
+import { useTheme } from '../lib/theme/ThemeContext';
 import { Button } from "./ui/button";
+import { useShallow } from "zustand/react/shallow";
 
 interface AppHeaderProps {
   view: "public" | "admin";
@@ -14,8 +16,23 @@ interface AppHeaderProps {
 export function AppHeader({
   view, setView, lastUpdated
 }: AppHeaderProps) {
-  const { user, isAdmin, handleLogin, handleLogout, isLoggingIn } = useAuth();
-  const { selectedSeason, setSelectedSeason, availableSeasons, activeSeason, seasonOptions } = useDataStore();
+  const { user, isAdmin, isSupabaseConfigured, handleLogin, handleLogout, isLoggingIn } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
+  const {
+    selectedSeason,
+    setSelectedSeason,
+    availableSeasons,
+    activeSeason,
+    seasonOptions,
+    syncStatus,
+  } = useDataStore(useShallow((s) => ({
+    selectedSeason: s.selectedSeason,
+    setSelectedSeason: s.setSelectedSeason,
+    availableSeasons: s.availableSeasons,
+    activeSeason: s.activeSeason,
+    seasonOptions: s.seasonOptions,
+    syncStatus: s.syncStatus,
+  })));
 
   const visibleOptions = useMemo(() => {
     const visible = seasonOptions?.filter(o => o.visible);
@@ -35,41 +52,46 @@ export function AppHeader({
       visible: true
     }));
   }, [seasonOptions, availableSeasons, activeSeason, selectedSeason]);
+
+  const isSyncing = syncStatus === "checking" || syncStatus === "syncing";
+  const isOffline = syncStatus === "offline";
   
   return (
-    <header className="bg-white/80 backdrop-blur-md border-b border-neutral-200/60 px-4 md:px-6 py-3 md:py-4 sticky top-0 z-40 transition-colors shadow-sm">
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4 md:gap-0">
+    <header className="bg-white/90 dark:bg-[#171a21]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-[#2a2f3b] sticky top-0 z-40 transition-colors shadow-2xs">
+      {/* Subtle 3px Grand Tour cycling jersey accent bar */}
+      <div className="cycling-jersey-stripe h-[3px] w-full" aria-hidden="true" />
+      <div className="max-w-7xl mx-auto px-4 md:px-6 py-3 md:py-3.5 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 md:gap-0">
         <div className="flex items-center justify-between w-full md:w-auto">
-          <div className="flex items-center gap-2 md:gap-3">
-            <div className="bg-blue-600 p-2 md:p-2 rounded-lg shrink-0">
-              <Trophy className="w-5 h-5 md:w-6 md:h-6 text-white" />
+          <div className="flex items-center gap-2.5 md:gap-3 min-w-0">
+            <div className="bg-slate-900 dark:bg-amber-400 p-2 rounded-lg shrink-0 shadow-2xs">
+              <Trophy className="w-5 h-5 md:w-5 md:h-5 text-amber-400 dark:text-slate-950" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-base md:text-xl font-semibold tracking-tight text-neutral-900 truncate">
+                <h1 className="text-base md:text-lg font-extrabold tracking-tight text-slate-900 dark:text-slate-50 truncate">
                   Fantasy Ciclismo HLG
                 </h1>
                 {selectedSeason !== activeSeason && (
-                  <span className="hidden sm:inline-flex items-center text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-800 border border-amber-200">
+                  <span className="hidden sm:inline-flex items-center text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-sm bg-amber-100 dark:bg-amber-400/20 text-amber-900 dark:text-amber-300 border border-amber-300/70 dark:border-amber-400/30">
                     Histórico {selectedSeason}
                   </span>
                 )}
               </div>
-              <div className="flex items-center flex-wrap gap-1.5 md:gap-3 mt-0.5">
+              <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 mt-0.5">
                 <span
                   className={cn(
                     "text-[9px] md:text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded shrink-0",
                     view === "admin"
-                      ? "bg-purple-100 text-purple-700"
-                      : "bg-blue-100 text-blue-700",
+                      ? "bg-purple-100 dark:bg-purple-500/20 text-purple-800 dark:text-purple-300"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300",
                   )}
                 >
                   {view === "admin"
                     ? "Panel de Control"
-                    : "Resultados Públicos"}
+                    : "Cuaderno de Ruta"}
                 </span>
                 {lastUpdated && (
-                  <span className="text-[10px] md:text-xs text-neutral-500 flex items-center gap-1 min-w-0">
+                  <span className="text-[10px] md:text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 min-w-0 tabular-nums">
                     <Clock className="w-2.5 h-2.5 md:w-3 md:h-3 shrink-0" />
                     <span className="truncate">Act: {lastUpdated.toLocaleDateString()}{" "}
                     {lastUpdated.toLocaleTimeString([], {
@@ -78,21 +100,52 @@ export function AppHeader({
                     })}</span>
                   </span>
                 )}
+                {isSyncing && (
+                  <span
+                    className="inline-flex items-center gap-1 text-[10px] md:text-xs font-medium text-amber-700 dark:text-amber-400"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <RefreshCw className="w-3 h-3 animate-spin shrink-0" />
+                    <span className="hidden sm:inline">Sincronizando...</span>
+                  </span>
+                )}
+                {!isSyncing && isOffline && (
+                  <span
+                    className="inline-flex items-center gap-1 text-[10px] md:text-xs font-medium text-slate-500 dark:text-slate-400"
+                    title="Mostrando datos guardados en caché local"
+                  >
+                    <WifiOff className="w-3 h-3 shrink-0" />
+                    <span className="hidden sm:inline">Caché local</span>
+                  </span>
+                )}
               </div>
             </div>
           </div>
           
-          <div className="flex md:hidden items-center shrink-0 ml-2 gap-2">
+          <div className="flex md:hidden items-center shrink-0 ml-2 gap-1.5">
+            {/* Mobile Theme Toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+              title={isDark ? "Modo claro" : "Modo oscuro"}
+              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800 text-slate-700 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
             {/* Mobile Season Selector */}
-            <div className="flex items-center gap-1 bg-neutral-100 border border-neutral-200 rounded-lg px-2 py-1">
-              <Calendar className="w-3 h-3 text-neutral-500 shrink-0" />
+            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1">
+              <Calendar className="w-3 h-3 text-slate-500 dark:text-slate-400 shrink-0" />
               <select
                 value={selectedSeason}
-                onChange={(e) => setSelectedSeason(e.target.value)}
-                className="bg-transparent text-xs font-bold text-neutral-800 focus:outline-none cursor-pointer max-w-[130px] truncate"
+                onChange={(e) => setSelectedSeason(e.target.value, isSupabaseConfigured)}
+                aria-label="Seleccionar temporada"
+                className="bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer max-w-[115px] truncate"
               >
                 {visibleOptions.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
+                  <option key={opt.id} value={opt.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
                     {opt.label}
                   </option>
                 ))}
@@ -102,84 +155,102 @@ export function AppHeader({
             {user ? (
               <Button variant="ghost" size="icon"
                 onClick={handleLogout}
-                className="p-1.5 hover:bg-neutral-100 rounded-lg text-neutral-500 transition-colors"
+                className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-500 dark:text-slate-400 transition-colors"
                 title="Cerrar Sesión"
               >
-                <LogOut className="w-5 h-5" />
+                <LogOut className="w-4 h-4" />
               </Button>
             ) : (
               <Button variant="default" size="sm"
                 onClick={handleLogin}
                 disabled={isLoggingIn}
                 className={cn(
-                  "flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-sm",
+                  "flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-slate-950 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-2xs",
                   isLoggingIn ? "opacity-50 cursor-not-allowed" : ""
                 )}
               >
                 {isLoggingIn ? (
-                  <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <div className="w-3 h-3 border-2 border-current/30 border-t-current rounded-full animate-spin" />
                 ) : (
-                  <LogIn className="w-3.5 h-3.5 text-white" />
+                  <LogIn className="w-3.5 h-3.5" />
                 )}
-                <span className="leading-none mt-[1px]">Entrar</span>
+                <span className="leading-none">Entrar</span>
               </Button>
             )}
           </div>
         </div>
 
-        <div className="flex items-center w-full md:w-auto justify-between md:justify-end gap-3 overflow-x-auto pb-1 md:pb-0">
+        <div className="flex items-center w-full md:w-auto justify-between md:justify-end gap-2.5 overflow-x-auto pb-0.5 md:pb-0">
           {/* Desktop Season Selector */}
-          <div className="hidden md:flex items-center gap-1.5 bg-neutral-100 border border-neutral-200/80 rounded-lg px-2.5 py-1 shrink-0 shadow-2xs">
-            <Calendar className="w-3.5 h-3.5 text-neutral-500" />
-            <span className="text-[11px] font-semibold text-neutral-500">Temp:</span>
+          <div className="hidden md:flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/90 border border-slate-200/90 dark:border-slate-700/80 rounded-lg px-2.5 py-1.5 shrink-0">
+            <Calendar className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Temp:</span>
             <select
               value={selectedSeason}
-              onChange={(e) => setSelectedSeason(e.target.value)}
-              className="bg-transparent text-xs font-bold text-neutral-900 focus:outline-none cursor-pointer pr-1 max-w-[200px]"
+              onChange={(e) => setSelectedSeason(e.target.value, isSupabaseConfigured)}
+              aria-label="Seleccionar temporada"
+              className="bg-transparent text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-none cursor-pointer pr-1 max-w-[200px]"
             >
               {visibleOptions.map((opt) => (
-                <option key={opt.id} value={opt.id}>
+                <option key={opt.id} value={opt.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
                   {opt.label}
                 </option>
               ))}
             </select>
           </div>
 
+          {/* Desktop Theme Toggle Switch */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-slate-100/90 dark:bg-slate-800/90 text-slate-700 dark:text-amber-300 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+          >
+            {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            <span>{isDark ? "Claro" : "Oscuro"}</span>
+          </button>
+
           {isAdmin && (
-            <nav className="flex items-center bg-neutral-100 p-1 rounded-lg w-full md:w-auto shrink-0">
-              <Button variant="outline"
+            <nav
+              aria-label="Cambiar vista"
+              className="flex items-center bg-slate-100 dark:bg-slate-800/90 border border-slate-200/70 dark:border-slate-700/70 p-1 rounded-lg w-full md:w-auto shrink-0 gap-0.5"
+            >
+              <button
+                type="button"
                 onClick={() => setView("public")}
                 className={cn(
-                  "px-3 py-1.5 text-xs font-medium rounded-md transition-all flex-1 md:flex-none text-center",
+                  "px-3 py-1 text-xs font-semibold rounded-md transition-all flex-1 md:flex-none text-center cursor-pointer",
                   view === "public"
-                    ? "bg-white shadow-sm text-blue-600"
-                    : "text-neutral-500 hover:text-neutral-700",
+                    ? "bg-white dark:bg-slate-900 shadow-xs text-slate-900 dark:text-amber-300"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200",
                 )}
               >
                 Público
-              </Button>
-              <Button variant="outline"
+              </button>
+              <button
+                type="button"
                 onClick={() => setView("admin")}
                 className={cn(
-                  "px-3 py-1.5 text-xs font-medium rounded-md transition-all flex-1 md:flex-none text-center",
+                  "px-3 py-1 text-xs font-semibold rounded-md transition-all flex-1 md:flex-none text-center cursor-pointer",
                   view === "admin"
-                    ? "bg-white shadow-sm text-purple-600"
-                    : "text-neutral-500 hover:text-neutral-700",
+                    ? "bg-white dark:bg-slate-900 shadow-xs text-purple-700 dark:text-purple-300"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200",
                 )}
               >
                 Admin
-              </Button>
+              </button>
             </nav>
           )}
 
           <div className="hidden md:flex items-center gap-3 shrink-0">
             {user ? (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <div className="text-right hidden sm:block">
-                  <p className="text-xs font-semibold text-neutral-900 leading-none">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 leading-none">
                     {user.user_metadata?.full_name || user.email}
                   </p>
-                  <p className="text-[10px] text-neutral-500 mt-0.5">
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
                     {isAdmin ? "Administrador" : "Jugador"}
                   </p>
                 </div>
@@ -187,16 +258,16 @@ export function AppHeader({
                   <img
                     src={user.user_metadata.avatar_url}
                     alt=""
-                    className="w-8 h-8 rounded-full border border-neutral-200"
+                    className="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700"
                     referrerPolicy="no-referrer"
                   />
                 )}
                 <Button variant="ghost" size="sm"
                   onClick={handleLogout}
-                  className="p-2 hover:bg-neutral-100 rounded-lg text-neutral-500 transition-colors"
+                  className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-500 dark:text-slate-400 transition-colors"
                   title="Cerrar Sesión"
                 >
-                  <LogOut className="w-5 h-5" />
+                  <LogOut className="w-4 h-4" />
                 </Button>
               </div>
             ) : (
@@ -204,18 +275,18 @@ export function AppHeader({
               onClick={handleLogin}
               disabled={isLoggingIn}
               className={cn(
-                "flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white border-transparent px-4 py-2 rounded-lg text-sm font-semibold transition-all shadow-sm",
+                "flex items-center gap-2 bg-slate-900 hover:bg-slate-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-slate-950 border-transparent px-3.5 py-2 rounded-lg text-xs font-bold transition-all shadow-2xs",
                 isLoggingIn ? "opacity-50 cursor-not-allowed" : "",
               )}
             >
               {isLoggingIn ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <div className="w-3.5 h-3.5 border-2 border-current/30 border-t-current rounded-full animate-spin" />
                   <span>Conectando...</span>
                 </>
               ) : (
                 <>
-                  <LogIn className="w-4 h-4 text-white" />
+                  <LogIn className="w-3.5 h-3.5" />
                   <span>Iniciar Sesión</span>
                 </>
               )}

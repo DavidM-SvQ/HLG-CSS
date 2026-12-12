@@ -3,6 +3,7 @@ import { Users, X } from "lucide-react";
 import { ReportCard } from "../../../ui/ReportCard";
 import { Button } from "../../../ui/button";
 import { cn } from "../../../../lib/utils";
+import { useTheme } from "../../../../lib/theme/ThemeContext";
 
 export const RaceRetiredCyclists = ({
   retiredCyclists,
@@ -13,6 +14,7 @@ export const RaceRetiredCyclists = ({
   onDownloadImage,
   tableRef,
 }: any) => {
+  const { isDark } = useTheme();
   const [sortConfig, setSortConfig] = React.useState<{ key: string; direction: "asc" | "desc" } | null>(null);
 
   const requestSort = (key: string) => {
@@ -73,11 +75,21 @@ export const RaceRetiredCyclists = ({
 
   const maxRetiredPoints = retiredCyclists && retiredCyclists.length > 0 ? Math.max(...retiredCyclists.map((c: any) => c.racePoints), 1) : 1;
   const getRetiredPointsColor = (points: number) => {
-    if (points === 0) return { bg: '#fee2e2', text: '#991b1b' };
-    if (maxRetiredPoints <= 1) return { bg: `hsl(30, 80%, 75%)`, text: "#000000" };
+    if (points === 0) {
+      return isDark
+        ? { bg: "rgba(248, 113, 113, 0.16)", text: "#fca5a5" }
+        : { bg: "#fee2e2", text: "#991b1b" };
+    }
+    if (maxRetiredPoints <= 1) {
+      return isDark
+        ? { bg: "hsla(30, 80%, 48%, 0.22)", text: "#fdba74" }
+        : { bg: `hsl(30, 80%, 75%)`, text: "#000000" };
+    }
     const ratio = (points - 1) / (maxRetiredPoints - 1);
     const hue = 30 + ratio * 90;
-    return { bg: `hsl(${hue}, 80%, 75%)`, text: "#000000" };
+    return isDark
+      ? { bg: `hsla(${hue}, 80%, 48%, 0.22)`, text: `hsl(${hue}, 92%, 75%)` }
+      : { bg: `hsl(${hue}, 80%, 75%)`, text: "#000000" };
   };
 
   return (

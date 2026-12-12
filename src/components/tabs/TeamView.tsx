@@ -13,15 +13,21 @@ import { Button } from "../ui/button";
 import { useUrlState } from "../../hooks/useUrlState";
 import { useDataStore } from "../../lib/stores/useDataStore";
 import { useComputedStore } from "../../lib/stores/useComputedStore";
+import { useShallow } from "zustand/react/shallow";
 
 export const TeamView = () => {
-  const { files } = useDataStore();
+  const files = useDataStore((s) => s.files);
   const { 
     leaderboard, 
     raceWinners, 
     globalTeamPartialWinsCount, 
     cyclistMetadata 
-  } = useComputedStore();
+  } = useComputedStore(useShallow((s) => ({
+    leaderboard: s.leaderboard,
+    raceWinners: s.raceWinners,
+    globalTeamPartialWinsCount: s.globalTeamPartialWinsCount,
+    cyclistMetadata: s.cyclistMetadata,
+  })));
 
   const [selectedTeam, setSelectedTeam] = useUrlState<string>("selected_team", "");
 

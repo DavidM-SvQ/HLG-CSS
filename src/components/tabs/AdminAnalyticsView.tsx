@@ -9,7 +9,7 @@ import { useAdminAnalytics } from "./admin/hooks/useAdminAnalytics";
 
 export const AdminAnalyticsView = () => {
   const {
-    events,
+    summary,
     isLoading,
     error,
     excludeMyVisits,
@@ -48,25 +48,40 @@ export const AdminAnalyticsView = () => {
         </p>
         <div className="bg-white border text-left border-red-200 rounded-lg p-4 overflow-x-auto shadow-inner relative">
           <pre className="text-sm text-neutral-800 font-mono tabular-nums whitespace-pre-wrap">
-{`-- Ejecuta esto en el SQL Editor de Supabase:
+{`-- Ejecuta esto en el SQL Editor de Supabase (idempotente):
 
--- 1. ANALYTICS EVENTS TABLE
+-- 1. ADMINISTRADORES Y FUNCIÓN DE VERIFICACIÓN
+CREATE TABLE IF NOT EXISTS public.admins (
+  email text PRIMARY KEY,
+  created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+ALTER TABLE public.admins ENABLE ROW LEVEL SECURITY;
+INSERT INTO public.admins (email) VALUES ('davidmv1985@gmail.com') ON CONFLICT (email) DO NOTHING;
+
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT auth.role() = 'authenticated'
+    AND EXISTS (SELECT 1 FROM public.admins a WHERE lower(a.email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+$$;
+
+-- 2. ANALYTICS EVENTS TABLE
 CREATE TABLE IF NOT EXISTS public.analytics_events (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
   event_name text NOT NULL,
-  event_data jsonb,
+  event_data jsonb DEFAULT '{}'::jsonb,
   session_id text,
   created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_analytics_events_created_at ON public.analytics_events (created_at DESC);
 
 ALTER TABLE public.analytics_events ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Public insert access" ON public.analytics_events;
-CREATE POLICY "Public insert access" ON public.analytics_events FOR INSERT WITH CHECK (true);
+CREATE POLICY "Public insert access" ON public.analytics_events FOR INSERT
+  WITH CHECK (event_name IS NOT NULL AND char_length(event_name) BETWEEN 1 AND 100 AND (session_id IS NULL OR char_length(session_id) <= 128));
 DROP POLICY IF EXISTS "Admin read access" ON public.analytics_events;
-CREATE POLICY "Admin read access" ON public.analytics_events FOR SELECT USING (true);
+CREATE POLICY "Admin read access" ON public.analytics_events FOR SELECT USING (public.is_admin());
 
-
--- 2. GLOBAL FILES TABLE (Necesario para guardar el estado de las publicaciones)
+-- 3. GLOBAL FILES TABLE (Lectura pública de datos deportivos, escritura solo Admin)
 CREATE TABLE IF NOT EXISTS public.global_files (
   id text PRIMARY KEY,
   data jsonb,
@@ -75,9 +90,16 @@ CREATE TABLE IF NOT EXISTS public.global_files (
 
 ALTER TABLE public.global_files ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Public access to global files" ON public.global_files;
-CREATE POLICY "Public access to global files" ON public.global_files FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public read non-admin global files" ON public.global_files;
+CREATE POLICY "Public read non-admin global files" ON public.global_files FOR SELECT
+  USING (id NOT IN ('google_sheets_urls', 'ideas_tracker_rich', 'published_races') OR public.is_admin());
+DROP POLICY IF EXISTS "Admin insert global files" ON public.global_files;
+CREATE POLICY "Admin insert global files" ON public.global_files FOR INSERT WITH CHECK (public.is_admin());
+DROP POLICY IF EXISTS "Admin update global files" ON public.global_files;
+CREATE POLICY "Admin update global files" ON public.global_files FOR UPDATE USING (public.is_admin()) WITH CHECK (public.is_admin());
+DROP POLICY IF EXISTS "Admin delete global files" ON public.global_files;
+CREATE POLICY "Admin delete global files" ON public.global_files FOR DELETE USING (public.is_admin());
 
--- Recarga la caché de Supabase PostgREST para evitar el error 'Could not find the table'
 NOTIFY pgrst, reload_schema;`}
           </pre>
         </div>
@@ -90,131 +112,15 @@ NOTIFY pgrst, reload_schema;`}
     return <div className="text-red-500 font-bold p-8 text-center">{error}</div>;
   }
 
-  const now = new Date();
-  
-  let filteredEvents = events;
-  
-  // Date filtering
-  if (filterMode === "quick" && dateRange !== "all") {
-    filteredEvents = filteredEvents.filter(e => {
-      const eventDate = new Date(e.created_at);
-      const diffMs = now.getTime() - eventDate.getTime();
-      const diffDays = diffMs / (1000 * 60 * 60 * 24);
-      
-      switch (dateRange) {
-        case "24h": return diffDays <= 1;
-        case "7d": return diffDays <= 7;
-        case "30d": return diffDays <= 30;
-        case "year": return eventDate.getFullYear() === now.getFullYear();
-        default: return true;
-      }
-    });
-  } else if (filterMode === "daily") {
-    filteredEvents = filteredEvents.filter(e => {
-      const eventDate = new Date(e.created_at);
-      if (startDate) {
-        const start = new Date(startDate);
-        start.setHours(0, 0, 0, 0);
-        if (eventDate < start) return false;
-      }
-      if (endDate) {
-        const end = new Date(endDate);
-        end.setHours(23, 59, 59, 999);
-        if (eventDate > end) return false;
-      }
-      return true;
-    });
-  } else if (filterMode === "monthly" && selectedMonth) {
-    const [year, month] = selectedMonth.split('-');
-    filteredEvents = filteredEvents.filter(e => {
-      const eventDate = new Date(e.created_at);
-      return eventDate.getFullYear() === parseInt(year) && (eventDate.getMonth() + 1) === parseInt(month);
-    });
-  } else if (filterMode === "yearly" && selectedYear) {
-    filteredEvents = filteredEvents.filter(e => {
-      return new Date(e.created_at).getFullYear() === parseInt(selectedYear);
-    });
-  }
-
-  // Admin filter
-  if (excludeMyVisits) {
-    filteredEvents = filteredEvents.filter(e => e.event_data?.is_admin !== true);
-  }
-
-  // 1. Calculate active sessions
-  const uniqueSessions = new Set(filteredEvents.map(e => e.session_id)).size;
-  
-  // 2. Compute tab visits
-  const tabVisits: Record<string, number> = {};
-  filteredEvents.forEach(e => {
-    if (e.event_name === "page_view" && e.event_data?.page === "app_navigation" && e.event_data?.publicTab) {
-      const tab = e.event_data.publicTab;
-      tabVisits[tab] = (tabVisits[tab] || 0) + 1;
-    }
-  });
-  
-  const tabData = Object.keys(tabVisits).map(tab => {
-    let displayName = tab;
-    if (tab === "season") displayName = "Temporada";
-    if (tab === "season-puntos") displayName = "Temporada (Puntos)";
-    if (tab === "season-victorias") displayName = "Temporada (Victorias)";
-    if (tab === "season-ciclistas") displayName = "Temporada (Ciclistas)";
-    if (tab === "team") displayName = "Equipos";
-    if (tab === "race") displayName = "Ranking";
-    if (tab === "draft") displayName = "Draft";
-    if (tab === "startlist") displayName = "Startlist";
-    if (tab === "resultados") displayName = "Resultados";
-    
-    return {
-      name: displayName,
-      vistas: tabVisits[tab]
-    };
-  }).sort((a, b) => b.vistas - a.vistas);
-
-  // 3. Most viewed races & teams
-  const teamVisits: Record<string, number> = {};
-  const raceClasificacionVisits: Record<string, number> = {};
-  const raceStartlistVisits: Record<string, number> = {};
-  
-  // 4. Exports and interactions
-  const exportsByChart: Record<string, { image_copy: number, text_copy: number, image_download: number, total: number }> = {};
-  
-  filteredEvents.forEach(e => {
-    if (e.event_name === "page_view" && e.event_data?.page === "app_navigation") {
-      if (e.event_data?.selectedTeam) {
-        teamVisits[e.event_data.selectedTeam] = (teamVisits[e.event_data.selectedTeam] || 0) + 1;
-      }
-      if (e.event_data?.selectedRace) {
-        if (e.event_data.publicTab === "resultados") {
-          raceClasificacionVisits[e.event_data.selectedRace] = (raceClasificacionVisits[e.event_data.selectedRace] || 0) + 1;
-        } else if (e.event_data.publicTab === "startlist") {
-          raceStartlistVisits[e.event_data.selectedRace] = (raceStartlistVisits[e.event_data.selectedRace] || 0) + 1;
-        }
-      }
-    } else if (e.event_name === "export" && e.event_data?.item) {
-      const item = e.event_data.item;
-      const type = e.event_data.type;
-      
-      if (!exportsByChart[item]) {
-        exportsByChart[item] = { image_copy: 0, text_copy: 0, image_download: 0, total: 0 };
-      }
-      
-      if (type === "image_copy") exportsByChart[item].image_copy += 1;
-      else if (type === "text_copy") exportsByChart[item].text_copy += 1;
-      else if (type === "image_download") exportsByChart[item].image_download += 1;
-      
-      exportsByChart[item].total += 1;
-    }
-  });
-
-  const teamData = Object.keys(teamVisits).map(team => ({ name: team, vistas: teamVisits[team] })).sort((a, b) => b.vistas - a.vistas).slice(0, 10);
-  const raceClasificacionData = Object.keys(raceClasificacionVisits).map(race => ({ name: race, vistas: raceClasificacionVisits[race] })).sort((a, b) => b.vistas - a.vistas).slice(0, 10);
-  const raceStartlistData = Object.keys(raceStartlistVisits).map(race => ({ name: race, vistas: raceStartlistVisits[race] })).sort((a, b) => b.vistas - a.vistas).slice(0, 10);
-  
-  const exportsData = Object.keys(exportsByChart).map(item => ({
-    name: item,
-    ...exportsByChart[item]
-  })).sort((a, b) => b.total - a.total);
+  const {
+    uniqueSessions,
+    totalEvents,
+    tabData,
+    teamData,
+    raceClasificacionData,
+    raceStartlistData,
+    exportsData,
+  } = summary;
 
   return (
     <div className="space-y-8 animate-in fade-in zoom-in-95 duration-500">
@@ -305,7 +211,7 @@ NOTIFY pgrst, reload_schema;`}
         </div>
         <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-sm text-center">
           <p className="text-sm text-neutral-500 font-medium mb-1">Eventos Analizados</p>
-          <p className="text-4xl font-black text-blue-700">{filteredEvents.length}</p>
+          <p className="text-4xl font-black text-blue-700">{totalEvents}</p>
         </div>
         <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-sm text-center">
           <p className="text-sm text-neutral-500 font-medium mb-1">Página Más Visitada</p>

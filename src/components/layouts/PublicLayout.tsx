@@ -1,10 +1,15 @@
 import React, { Suspense, useState, useEffect } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import { cn } from "../../lib/utils";
 import { Trophy, Flag, List, Users, LayoutGrid, Info, Bike } from "lucide-react";
 import { TableSkeleton } from "../ui/Skeleton";
 import { useDataStore } from "../../lib/stores/useDataStore";
+import type { ConfigItemRow } from "../../lib/types";
+import { HeroContextBanner } from "./HeroContextBanner";
+import { useTheme } from "../../lib/theme/ThemeContext";
+
+const EMPTY_CONFIG: ConfigItemRow[] = [];
 
 const StartlistView = React.lazy(() => import("../tabs/StartlistView").then(m => ({ default: m.StartlistView })));
 const RaceView = React.lazy(() => import("../tabs/RaceView").then(m => ({ default: m.RaceView })));
@@ -16,8 +21,8 @@ const DraftView = React.lazy(() => import("../tabs/DraftView").then(m => ({ defa
 
 export function PublicLayout() {
   const location = useLocation();
-  const { files } = useDataStore();
-  const configuracionData = files.configuracion?.data || [];
+  const { mobileTableView, setMobileTableView } = useTheme();
+  const configuracionData = useDataStore((s) => s.files.configuracion?.data || EMPTY_CONFIG);
 
   const getValue = (key: string, defaultValue: any) => {
     const item = configuracionData.find((item: any) => item.key === key);
@@ -103,92 +108,113 @@ export function PublicLayout() {
     { id: "info", icon: Info, label: "Información", path: "/info" },
   ];
 
+  const isHome = location.pathname === "/" || location.pathname === "/season";
+  const activeTab =
+    tabs.find((t) => location.pathname.startsWith(t.path)) || tabs[0];
+
   return (
-    <div className="space-y-4 md:space-y-8">
-      {/* Epic Hero Banner */}
-      {heroBannerEnabled && (
-        <div className="relative w-full h-[140px] md:h-[180px] rounded-2xl md:rounded-3xl overflow-hidden shadow-lg mb-8 bg-slate-900 border border-slate-800">
-          <div 
-            className="absolute inset-0 bg-cover bg-center grayscale opacity-60 transition-all duration-1000"
-            style={{ backgroundImage: `url('${displayBanner}')` }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent mix-blend-multiply" />
-          <div className="absolute inset-0 bg-blue-900/20 mix-blend-overlay" />
-          <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-8 z-10">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease: "easeOut" }}
-            >
-              <h2 className="text-2xl md:text-4xl font-black text-white tracking-tight drop-shadow-md">
-                Fantasy <span className="text-blue-400">Ciclismo</span> HLG
-              </h2>
-              <p className="text-slate-300 mt-1.5 text-sm md:text-base font-medium max-w-xl opacity-90 drop-shadow-sm">
-                La temporada en juego. Sigue la evolución de los equipos y clasificaciones.
-              </p>
-            </motion.div>
-          </div>
-        </div>
-      )}
+    <div className="space-y-4 md:space-y-6">
+      {/* Contextual Hero Banner (full roadbook hero on /season, compact live race bar on other tabs) */}
+      <HeroContextBanner
+        isHome={isHome}
+        heroBannerEnabled={heroBannerEnabled}
+        displayBanner={displayBanner}
+        currentTabLabel={activeTab.label}
+        currentTabPath={activeTab.path}
+      />
 
       {/* Public Tabs Navigation */}
-      <div className="flex items-center justify-start sm:justify-center lg:justify-start gap-2 border-b border-neutral-200 pb-4 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] relative">
-        <AnimatePresence>
-          {tabs.map((tab) => {
-            const isActive = location.pathname.startsWith(tab.path) || (tab.path === "/season" && location.pathname === "/");
-            return (
-              <Link
-                key={tab.id}
-                to={tab.path}
-                className={cn(
-                  "relative flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm whitespace-nowrap transition-all duration-300 outline-none",
-                  isActive
-                    ? "text-blue-700 hover:text-blue-800"
-                    : "text-neutral-500 hover:text-neutral-800 hover:bg-neutral-100/50",
-                )}
-              >
-                {isActive && (
-                  <motion.div
-                    layoutId="active-tab-bg"
-                    className="absolute inset-0 bg-blue-50 border border-blue-100/50 rounded-xl"
-                    initial={false}
-                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-2">
-                  <tab.icon className={cn("w-4 h-4 transition-transform duration-300", isActive && "scale-110")} />
-                  {tab.label}
-                </span>
-              </Link>
-            )
-          })}
-        </AnimatePresence>
+      <div className="flex items-center justify-start sm:justify-center lg:justify-start gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-3.5 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] relative">
+        {tabs.map((tab) => {
+          const isActive = location.pathname.startsWith(tab.path) || (tab.path === "/season" && location.pathname === "/");
+          return (
+            <Link
+              key={tab.id}
+              to={tab.path}
+              className={cn(
+                "relative flex items-center gap-2 px-3.5 py-2 rounded-xl font-bold text-sm whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40",
+                isActive
+                  ? "text-slate-950 dark:text-amber-300"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-slate-800/70",
+              )}
+            >
+              {isActive && (
+                <motion.div
+                  layoutId="active-tab-bg"
+                  className="absolute inset-0 bg-amber-100/90 dark:bg-amber-400/15 border border-amber-300/80 dark:border-amber-400/35 rounded-xl"
+                  initial={false}
+                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                />
+              )}
+              <span className="relative z-10 flex items-center gap-2">
+                <tab.icon className={cn("w-4 h-4 shrink-0", isActive ? "text-amber-700 dark:text-amber-400" : "opacity-80")} />
+                {tab.label}
+              </span>
+            </Link>
+          )
+        })}
+      </div>
+
+      {/* Mobile-only Table Display Mode Switcher (Lista por defecto vs Tarjetas) */}
+      <div className="flex md:hidden items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#1a1d24] border border-slate-200/80 dark:border-[#2f3644] shadow-2xs">
+        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+          Vista de tablas
+        </span>
+        <div
+          role="group"
+          aria-label="Modo de visualización de tablas en móvil"
+          className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#242934] border border-slate-200/70 dark:border-[#343b4a]"
+        >
+          <button
+            type="button"
+            onClick={() => setMobileTableView("list")}
+            className={cn(
+              "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer",
+              mobileTableView === "list"
+                ? "bg-white dark:bg-[#1a1d24] text-slate-900 dark:text-amber-300 shadow-2xs"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+            )}
+          >
+            <List className="w-3.5 h-3.5" />
+            <span>Lista</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTableView("cards")}
+            className={cn(
+              "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer",
+              mobileTableView === "cards"
+                ? "bg-white dark:bg-[#1a1d24] text-slate-900 dark:text-amber-300 shadow-2xs"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+            )}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span>Tarjetas</span>
+          </button>
+        </div>
       </div>
 
       {/* Tab Content */}
       <Suspense fallback={<div className="p-8"><TableSkeleton rows={8} /></div>}>
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={location.pathname.split("/")[1] || "season"}
-            initial={{ opacity: 0, scale: 0.98, filter: "blur(4px)", y: 10 }}
-            animate={{ opacity: 1, scale: 1, filter: "blur(0px)", y: 0 }}
-            exit={{ opacity: 0, scale: 0.98, filter: "blur(4px)", y: -10 }}
-            transition={{ type: "spring", stiffness: 300, damping: 25 }}
-            className="w-full"
-          >
-            <Routes location={location}>
-              <Route path="/" element={<Navigate to={{ pathname: "/season", search: location.search, hash: location.hash }} replace />} />
-              <Route path="/season" element={<SeasonView />} />
-              <Route path="/race" element={<RaceView />} />
-              <Route path="/team" element={<TeamView />} />
-              <Route path="/cyclists" element={<CyclistsView />} />
-              <Route path="/ciclistas" element={<Navigate to={{ pathname: "/cyclists", search: location.search, hash: location.hash }} replace />} />
-              <Route path="/startlist" element={<StartlistView />} />
-              <Route path="/draft" element={<DraftView />} />
-              <Route path="/info" element={<InfoView />} />
-            </Routes>
-          </motion.div>
-        </AnimatePresence>
+        <motion.div
+          key={location.pathname.split("/")[1] || "season"}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.16, ease: "easeOut" }}
+          className="w-full"
+        >
+          <Routes location={location}>
+            <Route path="/" element={<Navigate to={{ pathname: "/season", search: location.search, hash: location.hash }} replace />} />
+            <Route path="/season" element={<SeasonView />} />
+            <Route path="/race" element={<RaceView />} />
+            <Route path="/team" element={<TeamView />} />
+            <Route path="/cyclists" element={<CyclistsView />} />
+            <Route path="/ciclistas" element={<Navigate to={{ pathname: "/cyclists", search: location.search, hash: location.hash }} replace />} />
+            <Route path="/startlist" element={<StartlistView />} />
+            <Route path="/draft" element={<DraftView />} />
+            <Route path="/info" element={<InfoView />} />
+          </Routes>
+        </motion.div>
       </Suspense>
     </div>
   );

@@ -1,10 +1,24 @@
 import { useCallback, useState, useRef, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 
-let pendingParams: URLSearchParams | null = null;
-let flushTimeout: ReturnType<typeof setTimeout> | null = null;
+interface UrlBatchState {
+  pathname: string;
+  updates: Map<string, string | null>;
+  onFlushed: Set<() => void>;
+  scheduled: boolean;
+}
 
-export function useUrlState<T>(key: string, initialValue: T): [T, (val: T | ((prev: T) => T)) => void] {
+const batchState: UrlBatchState = {
+  pathname: "",
+  updates: new Map(),
+  onFlushed: new Set(),
+  scheduled: false,
+};
+
+export function useUrlState<T>(
+  key: string,
+  initialValue: T
+): [T, (val: T | ((prev: T) => T)) => void] {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -12,12 +26,14 @@ export function useUrlState<T>(key: string, initialValue: T): [T, (val: T | ((pr
   const initialValueRef = useRef(initialValue);
   const stateRef = useRef<T | undefined>(undefined);
 
-  // Synchronously update initialValueRef ONLY when stringifiedInitialValue actually changes (prevents render loops when passing inline objects/arrays)
+  // Synchronously update initialValueRef ONLY when stringifiedInitialValue actually changes
   const prevStringifiedInitialRef = useRef(stringifiedInitialValue);
   if (prevStringifiedInitialRef.current !== stringifiedInitialValue) {
     prevStringifiedInitialRef.current = stringifiedInitialValue;
     try {
-      initialValueRef.current = stringifiedInitialValue ? JSON.parse(stringifiedInitialValue) : initialValue;
+      initialValueRef.current = stringifiedInitialValue
+        ? JSON.parse(stringifiedInitialValue)
+        : initialValue;
     } catch {
       initialValueRef.current = initialValue;
     }
@@ -29,10 +45,12 @@ export function useUrlState<T>(key: string, initialValue: T): [T, (val: T | ((pr
     if (val !== null) {
       if (Array.isArray(initialValueRef.current)) {
         if (val.trim() === "") {
-          if (Array.isArray(stateRef.current) && stateRef.current.length === 0) return stateRef.current;
+          if (Array.isArray(stateRef.current) && stateRef.current.length === 0) {
+            return stateRef.current;
+          }
           return initialValueRef.current;
         }
-        const arr = val.split(",").filter(v => v.trim() !== "") as unknown as T;
+        const arr = val.split(",").filter((v) => v.trim() !== "") as unknown as T;
         if (JSON.stringify(arr) === JSON.stringify(stateRef.current)) {
           return stateRef.current as T;
         }
@@ -41,7 +59,7 @@ export function useUrlState<T>(key: string, initialValue: T): [T, (val: T | ((pr
       if (typeof initialValueRef.current === "number") {
         if (val.trim() === "") return initialValueRef.current;
         const num = Number(val);
-        if (isNaN(num)) return initialValueRef.current;
+        if (Number.isNaN(num)) return initialValueRef.current;
         return num as unknown as T;
       }
       if (typeof initialValueRef.current === "boolean") {
@@ -63,7 +81,6 @@ export function useUrlState<T>(key: string, initialValue: T): [T, (val: T | ((pr
     return initialValueRef.current;
   }, [key, searchParams]);
 
-  // Use state to prevent unnecessary re-renders when url changes but value is same
   const [state, setState] = useState<T>(() => getUrlValue());
 
   if (state !== undefined) {
@@ -71,7 +88,7 @@ export function useUrlState<T>(key: string, initialValue: T): [T, (val: T | ((pr
   }
   const skipSyncRef = useRef(false);
 
-  // Sync from URL to state if URL changes externally (e.g. back button)
+  // Sync from URL to state when URL changes externally (e.g., Back/Forward navigation)
   useEffect(() => {
     if (!skipSyncRef.current) {
       const nextVal = getUrlValue();
@@ -84,11 +101,10 @@ export function useUrlState<T>(key: string, initialValue: T): [T, (val: T | ((pr
   const setUrlState = useCallback(
     (newVal: T | ((prev: T) => T)) => {
       const prev = stateRef.current as T;
-      const computedVal = typeof newVal === "function" ? (newVal as Function)(prev) : newVal;
+      const computedVal = typeof newVal === "function" ? (newVal as (p: T) => T)(prev) : newVal;
 
       skipSyncRef.current = true;
       setState(computedVal);
-      // Immediately update ref so consecutive synchronous calls see the newest state
       stateRef.current = computedVal;
 
       let stringVal = "";
@@ -101,35 +117,67 @@ export function useUrlState<T>(key: string, initialValue: T): [T, (val: T | ((pr
         stringVal = String(computedVal);
       }
 
-      if (!pendingParams) {
-        pendingParams = new URLSearchParams(window.location.search);
+      const currentPathname = window.location.pathname;
+      if (batchState.pathname !== currentPathname) {
+        batchState.updates.clear();
+        batchState.onFlushed.forEach((cb) => cb());
+        batchState.onFlushed.clear();
+        batchState.pathname = currentPathname;
       }
 
-      if (
+      const shouldDelete =
         stringVal === "" ||
         stringVal === "[]" ||
         computedVal === null ||
         computedVal === undefined ||
-        (typeof computedVal !== 'object' && computedVal === initialValueRef.current) ||
+        (typeof computedVal !== "object" && computedVal === initialValueRef.current) ||
         (Array.isArray(computedVal) && computedVal.length === 0) ||
-        (typeof computedVal === 'object' && JSON.stringify(computedVal) === JSON.stringify(initialValueRef.current))
-      ) {
-        pendingParams.delete(key);
-      } else {
-        pendingParams.set(key, stringVal);
-      }
+        (typeof computedVal === "object" &&
+          JSON.stringify(computedVal) === JSON.stringify(initialValueRef.current));
 
-      if (flushTimeout) {
-        clearTimeout(flushTimeout);
-      }
-
-      flushTimeout = setTimeout(() => {
+      batchState.updates.set(key, shouldDelete ? null : stringVal);
+      batchState.onFlushed.add(() => {
         skipSyncRef.current = false;
-        if (pendingParams) {
-          navigate(`${window.location.pathname}?${pendingParams.toString()}${window.location.hash}`, { replace: true });
-          pendingParams = null;
-        }
-      }, 0);
+      });
+
+      if (!batchState.scheduled) {
+        batchState.scheduled = true;
+        queueMicrotask(() => {
+          const targetPathname = batchState.pathname;
+          const updatesSnapshot = new Map(batchState.updates);
+          const callbacks = Array.from(batchState.onFlushed);
+
+          batchState.updates.clear();
+          batchState.onFlushed.clear();
+          batchState.scheduled = false;
+
+          try {
+            // Abort flush if route changed before microtask ran
+            if (window.location.pathname !== targetPathname) {
+              return;
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            updatesSnapshot.forEach((val, paramKey) => {
+              if (val === null) {
+                params.delete(paramKey);
+              } else {
+                params.set(paramKey, val);
+              }
+            });
+
+            const nextQuery = params.toString();
+            const nextSearch = nextQuery ? `?${nextQuery}` : "";
+            if (nextSearch !== window.location.search) {
+              navigate(`${targetPathname}${nextSearch}${window.location.hash}`, {
+                replace: true,
+              });
+            }
+          } finally {
+            callbacks.forEach((cb) => cb());
+          }
+        });
+      }
     },
     [key, navigate]
   );

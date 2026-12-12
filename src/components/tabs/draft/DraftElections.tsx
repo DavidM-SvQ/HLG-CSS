@@ -14,6 +14,7 @@ import { useDraftElectionsLogic } from './hooks/useDraftElectionsLogic';
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover";
 import { Button } from "../../ui/button";
 import { MultiSelectDropdown } from "../../ui/MultiSelectDropdown";
+import { useTheme } from "../../../lib/theme/ThemeContext";
 
 export interface DraftElectionsProps {
   files: AppState;
@@ -40,7 +41,20 @@ export const DraftElections: React.FC<DraftElectionsProps> = ({
   draftCyclistStats,
   draftComputedData,
 }) => {
-  
+  const { isDark } = useTheme();
+  const getDraftPointsStyle = (puntos: number): React.CSSProperties => {
+    if (puntos === 0) {
+      return isDark
+        ? { backgroundColor: "rgba(239, 68, 68, 0.18)", color: "#fca5a5" }
+        : { backgroundColor: "#fee2e2", color: "#b91c1c" };
+    }
+    const maxPts = draftComputedData.maxPuntos || 0;
+    const ratio = maxPts > 0 ? puntos / maxPts : 0;
+    const hue = 45 + ratio * (142 - 45);
+    return isDark
+      ? { backgroundColor: `hsla(${hue}, 80%, 46%, 0.24)`, color: `hsl(${hue}, 92%, 76%)` }
+      : { backgroundColor: `hsl(${hue}, 80%, 85%)`, color: `hsl(${hue}, 90%, 25%)` };
+  };
   const {
     draftSearchTerm, setDraftSearchTerm,
     localSearch, setLocalSearch,
@@ -397,8 +411,7 @@ export const DraftElections: React.FC<DraftElectionsProps> = ({
                     return itemsToRender.map((row, idx) => {
                       const ciclista = getVal(row, "Ciclista") || "";
                       const stats = draftCyclistStats[ciclista] || { puntos: 0, victorias: 0 };
-                      let pointsStyle = {};
-                      if (stats.puntos === 0) { pointsStyle = { backgroundColor: "#fee2e2", color: "#b91c1c" }; } else { const ratio = stats.puntos / maxPuntos; const hue = 45 + ratio * (142 - 45); pointsStyle = { backgroundColor: `hsl(${hue}, 80%, 85%)`, color: `hsl(${hue}, 90%, 25%)` }; }
+                      const pointsStyle = getDraftPointsStyle(stats.puntos);
 
                       return (
                         <tr key={idx} className="draft-row bg-white h-6">
@@ -430,8 +443,7 @@ export const DraftElections: React.FC<DraftElectionsProps> = ({
                       const row = draftSortedData[virtualRow.index]; const idx = virtualRow.index;
                       const ciclista = getVal(row, "Ciclista") || "";
                       const stats = draftCyclistStats[ciclista] || { puntos: 0, victorias: 0 };
-                      let pointsStyle = {};
-                      if (stats.puntos === 0) { pointsStyle = { backgroundColor: "#fee2e2", color: "#b91c1c" }; } else { const ratio = stats.puntos / maxPuntos; const hue = 45 + ratio * (142 - 45); pointsStyle = { backgroundColor: `hsl(${hue}, 80%, 85%)`, color: `hsl(${hue}, 90%, 25%)` }; }
+                      const pointsStyle = getDraftPointsStyle(stats.puntos);
 
                       return (
                         <tr key={idx} className="draft-row hover:bg-neutral-50 transition-colors h-6">
