@@ -72,13 +72,15 @@ export function UnscoredCyclists() {
 
   // Data Processing
   const processedData = useMemo(() => {
+    const eleccionesData = Array.isArray(files?.elecciones?.data) ? files.elecciones.data : [];
+
     // Get all cyclists from elecciones
-    const unscored = files?.elecciones?.data?.map((row: any) => {
+    const unscored = eleccionesData.map((row: any) => {
       const ciclista = getVal(row, "Ciclista")?.trim();
       const jugador = getVal(row, "Nombre_TG")?.trim();
       const nombreEquipo = getVal(row, "Nombre_Equipo")?.trim();
-      const orden = playerOrderMap[jugador] || "";
-      const ronda = cyclistRoundMap[ciclista] || "";
+      const orden = playerOrderMap?.[jugador] || "";
+      const ronda = cyclistRoundMap?.[ciclista] || "";
 
       // Calculate points
       let points = 0;
@@ -95,7 +97,7 @@ export function UnscoredCyclists() {
       if (points > 0) return null;
 
       // Get metadata
-      const meta = cyclistMetadata[ciclista] || {
+      const meta = cyclistMetadata?.[ciclista] || {
         carrerasDisputadas: 0,
         diasCompeticion: 0,
       };
@@ -111,10 +113,12 @@ export function UnscoredCyclists() {
       };
     }).filter(Boolean) as any[];
 
+    const activeRounds = Array.isArray(roundFilter) ? roundFilter : [];
+
     // Filter by team and round
     const filtered = unscored.filter((c) => {
       const teamMatch = teamFilter === "all" || c.nombreEquipo === teamFilter;
-      const roundMatch = roundFilter.length === 0 || roundFilter.includes(c.ronda);
+      const roundMatch = activeRounds.length === 0 || activeRounds.includes(c.ronda);
       return teamMatch && roundMatch;
     });
 

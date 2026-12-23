@@ -524,8 +524,13 @@ export function suggestPresetAwardWinner(
 
     // 2. Fallback: sum points from U25 drafted cyclists per team
     const seasonYear = parseInt(String(season).replace(/[^0-9]/g, ""), 10) || new Date().getFullYear();
+    const normMeta: Record<string, CyclistMetadata> = {};
+    Object.entries(cyclistMetadata || {}).forEach(([k, v]) => {
+      normMeta[normalizeStr(k)] = v;
+    });
+
     const isYoungCyclist = (cyclistName: string): boolean => {
-      const meta = cyclistMetadata?.[cyclistName];
+      const meta = cyclistMetadata?.[cyclistName] || normMeta[normalizeStr(cyclistName)];
       if (!meta) return false;
       const age = parseInt(String(meta.edad || "").replace(/[^0-9]/g, ""), 10);
       if (Number.isFinite(age) && age > 0 && age <= 25) return true;

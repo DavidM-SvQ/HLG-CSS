@@ -100,26 +100,31 @@ Trabajaremos **fase por fase** y en **lotes pequeños** (1 a 3 tareas relacionad
   - Filtros colapsables en móvil con contador de filtros activos y botón rápido de limpieza; menú desplegable único **"Exportar"** en móvil para copiar imagen/texto, descargar PNG y exportar por partes.
 - [x] **Indicador de sincronización en segundo plano (`useDataStore.ts` + `AppHeader.tsx`)**:
   - Estado real de sincronización (`checking` / `syncing` / `synced` / `offline`) mostrado de forma discreta en la cabecera cuando se refrescan datos en segundo plano desde Supabase o se opera con caché local.
+- [x] **Selector Lista / Tarjetas en móvil y contraste Claro/Oscuro pulido**:
+  - Modo claro por defecto, contraste corregido en tarjetas/gráficas de ambos temas y selector global `Lista` (por defecto) / `Tarjetas` para tablas en móvil.
+- [x] **Iconografía Pixel Art ciclista y Salón de la Fama (`PixelArtIcons.tsx`, `HallOfFameView.tsx`, `AdminHallOfFameView.tsx`)**:
+  - Emblemas, trofeos, medallas y maillots en pixel art integrados en cabecera, portadas, clasificaciones y Salón de la Fama.
+  - Histórico completo por temporadas con aislamiento de datos para futuras temporadas (2027+), captura de podio y premios en un clic (excluyendo `No draft`), sugerencias automáticas desde el Excel, tooltips explicativos y botones de compartir (texto/PNG).
 
 ---
 
 ## Fase 5 — Nuevas Métricas y Analítica Avanzada (Con los datos actuales)
 
-### 5.1 Estrategia de Mánagers y Draft
-- [ ] **VOR / Eficiencia de Draft por Ronda (`Puntos − Mediana de su Ronda`)**:
-  - Ranking objetivo de *Robos del Draft* y *Bluffs del Draft* normalizado por ronda de elección.
-- [ ] **Índice de Dependencia / Concentración**:
-  - `% de puntos del Top-1 y Top-3` de cada equipo + índice Herfindahl para medir si un equipo es un bloque sólido o depende de un único líder.
-- [ ] **ADN del Equipo (Radar Chart por especialidad)**:
-  - Desglose porcentual por tipo de carrera (**Grandes Vueltas, Monumentos, Clásicas 1.x, Vueltas de 1 semana**) y por tipo de puntuación (**Etapas, Generales CG, Maillots secundarios**).
-- [ ] **Regularidad vs. Explosividad**:
-  - Desviación estándar y coeficiente de variación por carrera para distinguir equipos "diésel" de equipos "francotirador".
-- [ ] **Tasa de Conversión de Startlist**:
-  - Cruce entre `startlist` y `resultados`: `% de corredores alineados que puntúan` y `puntos medios por corredor convocado`.
-- [ ] **Índice de Mala Suerte (Impacto de Abandonos)**:
-  - Tasa de `DNF/DNS/OTL/DSQ` por equipo y estimación de días de competición perdidos por retiradas tempranas.
-- [ ] **Clasificación Generacional ("Maillot Blanco de Mánagers")**:
-  - Puntos aportados por tramo de edad (`Sub-23`, `24–29`, `30+`) usando `Edad`/`Nacido`.
+### 5.1 Estrategia de Mánagers y Draft (`Draft → Estrategia`)
+- [x] **VOR / Eficiencia de Draft por Ronda (`Puntos − Mediana de su Ronda`)**:
+  - Ranking objetivo de *Robos del Draft* y *Bluffs del Draft* con filtros por ronda y equipo, más clasificación de VOR acumulado por mánager (`StrategyVorSection.tsx`).
+- [x] **Índice de Dependencia / Concentración**:
+  - `% de puntos del Top-1 y Top-3`, índice Herfindahl (`HHI`), número efectivo de líderes y perfil (`Bloque Sólido` / `Equilibrado` / `Dependiente de Líder`).
+- [x] **ADN del Equipo (Radar Chart por especialidad)**:
+  - Radar interactivo comparando cualquier equipo contra la **Media de la Liga** u otro rival por tipo de carrera (**Grandes Vueltas, Monumentos, Clásicas 1.x, Vueltas 1 Sem.**) y por tipo de puntuación (**Etapas, Generales CG, Clásicas 1 Día, Maillots**).
+- [x] **Regularidad vs. Explosividad**:
+  - Desviación estándar, coeficiente de variación (`CV %`), carreras puntuando y peso de la mejor carrera para clasificar equipos `Diésel` vs. `Francotirador`.
+- [x] **Tasa de Conversión de Startlist**:
+  - Cruce entre `startlist` y carreras con resultados reales: `% de corredores alineados que puntúan` y `puntos medios por corredor convocado`.
+- [x] **Índice de Mala Suerte (Impacto de Abandonos)**:
+  - Conteo deduplicado de `DNF/DNS/OTL/DSQ/OOT` por equipo, bajas tempranas, estimación de días de competición perdidos y desglose desplegable por ciclista/carrera.
+- [x] **Clasificación Generacional ("Maillot Blanco de Mánagers")**:
+  - Gráfica apilada (`%` o `pts`) y ranking por tramos de edad (`Sub-25`, `26–29`, `30+`), edad media ponderada y mejor corredor Sub-25 por equipo (alineado con el criterio oficial del Salón de la Fama).
 
 ### 5.2 Rendimiento de Ciclistas y Carreras
 - [ ] **Factor "Clutch" en Grandes Vueltas**:

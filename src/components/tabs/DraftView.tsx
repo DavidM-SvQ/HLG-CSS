@@ -16,6 +16,7 @@ const DraftElections = React.lazy(() => import('./draft/DraftElections').then(m 
 const DraftDatos = React.lazy(() => import('./draft/DraftDatos').then(m => ({ default: m.DraftDatos })));
 const DraftComparaciones = React.lazy(() => import('./draft/DraftComparaciones').then(m => ({ default: m.DraftComparaciones })));
 const DraftFantasmaView = React.lazy(() => import('./draft/DraftFantasmaView').then(m => ({ default: m.DraftFantasmaView })));
+const DraftStrategyTab = React.lazy(() => import('./draft/strategy/DraftStrategyTab').then(m => ({ default: m.DraftStrategyTab })));
 
 export const DraftView = () => {
   const files = useDataStore((s) => s.files);
@@ -25,16 +26,22 @@ export const DraftView = () => {
     leaderboard,
     teamToPlayerMap,
     playerTeamMap,
-    playerOrderMap
+    playerOrderMap,
+    cyclistRoundMap,
+    raceCategoryByName,
+    playerByCyclist,
   } = useComputedStore(useShallow((s) => ({
     cyclistMetadata: s.cyclistMetadata,
     leaderboard: s.leaderboard,
     teamToPlayerMap: s.teamToPlayerMap,
     playerTeamMap: s.playerTeamMap,
     playerOrderMap: s.playerOrderMap,
+    cyclistRoundMap: s.cyclistRoundMap,
+    raceCategoryByName: s.raceCategoryByName,
+    playerByCyclist: s.playerByCyclist,
   })));
 
-  const [draftSubTab, setDraftSubTab] = useUrlState<"elecciones" | "datos" | "comparaciones" | "fantasma">("draftSubTab", "elecciones");
+  const [draftSubTab, setDraftSubTab] = useUrlState<"elecciones" | "datos" | "comparaciones" | "estrategia" | "fantasma">("draftSubTab", "elecciones");
 
   const { teamTotalPoints, draftCyclistStats, draftComputedData } = useDraftViewData(files, leaderboard, cyclistMetadata);
 
@@ -88,12 +95,13 @@ export const DraftView = () => {
             { id: "elecciones", label: "Elecciones" },
             { id: "datos", label: "Datos" },
             { id: "comparaciones", label: "Comparaciones" },
+            { id: "estrategia", label: "Estrategia" },
             { id: "fantasma", label: "Draft fantasma" },
           ].map((tab) => (
             <button
               key={tab.id}
               type="button"
-              onClick={() => setDraftSubTab(tab.id as "elecciones" | "datos" | "comparaciones" | "fantasma")}
+              onClick={() => setDraftSubTab(tab.id as "elecciones" | "datos" | "comparaciones" | "estrategia" | "fantasma")}
               className={cn(
                 "px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all whitespace-nowrap cursor-pointer",
                 draftSubTab === tab.id
@@ -201,6 +209,28 @@ export const DraftView = () => {
               cyclistMetadata={cyclistMetadata}
               playerTeamMap={playerTeamMap}
               playerOrderMap={playerOrderMap}
+            />
+          </Suspense>
+        </motion.div>
+      )}
+
+      {draftSubTab === "estrategia" && (
+        <motion.div
+          key="estrategia"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.16, ease: "easeOut" }}
+        >
+          <Suspense fallback={<TableSkeleton rows={8} />}>
+            <DraftStrategyTab
+              files={files}
+              leaderboard={leaderboard}
+              cyclistMetadata={cyclistMetadata}
+              cyclistRoundMap={cyclistRoundMap}
+              raceCategoryByName={raceCategoryByName}
+              playerByCyclist={playerByCyclist}
+              playerTeamMap={playerTeamMap}
+              selectedSeason={selectedSeason}
             />
           </Suspense>
         </motion.div>
