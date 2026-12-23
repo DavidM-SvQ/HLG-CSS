@@ -659,10 +659,24 @@ export function computeSeasonData(input: ComputeSeasonInput): ComputedSeasonPayl
       }
     });
 
+    const isNonDraftPlayer = (player: PlayerScore) => {
+      const j = String(player.jugador || "").trim().toLowerCase();
+      const t = String(player.nombreEquipo || "").trim().toLowerCase();
+      return (
+        !t ||
+        j === "no draft" ||
+        j.startsWith("no draft") ||
+        t === "no draft" ||
+        t.startsWith("no draft") ||
+        t === "libre" ||
+        t === "sin equipo"
+      );
+    };
+
     const raceTeamPoints: Record<string, Record<string, number>> = {};
     sortedLeaderboard.forEach((player) => {
+      if (isNonDraftPlayer(player)) return;
       const teamName = player.nombreEquipo;
-      if (!teamName || teamName === "No draft" || teamName === "No draft [99]") return;
       player.detalles.forEach((d) => {
         if (!d.puntosObtenidos || !d.carrera) return;
         const canRace = normalizeRaceName(d.carrera) || fastNorm(d.carrera);
@@ -702,9 +716,23 @@ export function computeSeasonData(input: ComputeSeasonInput): ComputedSeasonPayl
   // -----------------------------------------------------------------
   // 12. Compute globalTeamWinsCount
   // -----------------------------------------------------------------
+  const isNonDraftEntry = (p: PlayerScore) => {
+    const j = String(p.jugador || "").trim().toLowerCase();
+    const t = String(p.nombreEquipo || "").trim().toLowerCase();
+    return (
+      !t ||
+      j === "no draft" ||
+      j.startsWith("no draft") ||
+      t === "no draft" ||
+      t.startsWith("no draft") ||
+      t === "libre" ||
+      t === "sin equipo"
+    );
+  };
+
   const globalTeamWinsCount: Record<string, number> = {};
   sortedLeaderboard.forEach((p) => {
-    if (p.nombreEquipo !== "No draft" && p.nombreEquipo !== "No draft [99]") {
+    if (!isNonDraftEntry(p)) {
       globalTeamWinsCount[p.nombreEquipo] = 0;
     }
   });
@@ -729,7 +757,7 @@ export function computeSeasonData(input: ComputeSeasonInput): ComputedSeasonPayl
     const eventPoints: Record<string, Record<string, Record<string, number>>> = {};
 
     sortedLeaderboard.forEach((player) => {
-      if (player.nombreEquipo === "No draft" || player.nombreEquipo === "No draft [99]") return;
+      if (isNonDraftEntry(player)) return;
       partialWins[player.nombreEquipo] = 0;
       player.detalles.forEach((d) => {
         const tipoNorm = fastNorm(d.tipoResultado || "");

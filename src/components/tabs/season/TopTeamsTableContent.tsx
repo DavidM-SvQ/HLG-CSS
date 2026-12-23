@@ -3,6 +3,7 @@ import { cn } from "../../../lib/utils";
 import { motion, AnimatePresence } from "motion/react";
 import { ChevronUp, ChevronDown } from "lucide-react";
 import { VirtualizedTableBody } from "../../ui/VirtualizedTableBody";
+import { PixelMedal } from "../../ui/PixelArtIcons";
 
 export function TopTeamRow({ 
   team, idx, getPuntosColor, formatNumberSpanish, sortedTeams,
@@ -34,15 +35,17 @@ export function TopTeamRow({
     <>
       <td className="px-4 py-3 text-center whitespace-nowrap bg-neutral-50/50">
         <div className="flex items-center justify-center">
-          <span className={cn(
-            "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shadow-sm border border-neutral-100",
-            idx === 0 ? "bg-yellow-400 text-white border-yellow-500" : 
-            idx === 1 ? "bg-neutral-300 text-neutral-700" : 
-            idx === 2 ? "bg-orange-300 text-white border-orange-400" : 
-            "bg-white text-neutral-500"
-          )}>
-            {idx + 1}
-          </span>
+          {idx === 0 || idx === 1 || idx === 2 ? (
+            <PixelMedal
+              place={(idx + 1) as 1 | 2 | 3}
+              className="w-6 h-6"
+              title={`${idx + 1}º clasificado`}
+            />
+          ) : (
+            <span className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shadow-2xs border border-neutral-200 dark:border-[#343b4a] bg-white dark:bg-[#242934] text-neutral-500 dark:text-slate-300 tabular-nums">
+              {idx + 1}
+            </span>
+          )}
         </div>
       </td>
       <td className="px-4 py-2 font-bold text-neutral-900 group-hover/row:text-blue-700 transition-colors text-sm">

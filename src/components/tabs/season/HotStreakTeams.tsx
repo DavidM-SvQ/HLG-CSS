@@ -151,7 +151,7 @@ export function HotStreakTeams() {
                   <div className="flex flex-col flex-grow min-w-0">
                      <div className="flex justify-between items-start">
                        <span className="font-bold text-neutral-900 text-sm line-clamp-1 h-[20px] mt-1" title={t.name}>{t.name}</span>
-                       <span className="font-black bg-neutral-900 text-white px-2 py-1 rounded-lg text-xs whitespace-nowrap ml-2 shadow-sm">{Math.round(t.pointsInPeriod)} pts</span>
+                       <span className="font-black bg-indigo-100 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-400/30 px-2 py-1 rounded-lg text-xs whitespace-nowrap ml-2 tabular-nums">{Math.round(t.pointsInPeriod)} pts</span>
                      </div>
                   </div>
                 </div>

@@ -1,9 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -315,75 +315,171 @@ html.dark :is(
   [class~="bg-white/75"],
   [class~="bg-white/70"],
   [class~="bg-white/60"],
-  [class~="bg-white/50"]
+  [class~="bg-white/50"],
+  [class~="bg-white/40"]
 ):not([class*="dark:bg-"]) {
   background-color: rgba(26, 29, 36, 0.94);
 }
 
-/* 2. Neutral / Slate / Gray / Zinc subtle backgrounds (all opacity variants) */
+/* 2. Neutral / Slate / Gray / Zinc / Stone subtle backgrounds (exact tokens + opacity variants; never blocked by hover:bg-*) */
 html.dark :is(
-  [class*="bg-neutral-50"],
-  [class*="bg-slate-50"],
-  [class*="bg-gray-50"],
-  [class*="bg-zinc-50"]
-):not([class*="dark:bg-"]):not([class*="hover:bg-"]):not([class*="bg-neutral-500"]):not([class*="bg-slate-500"]):not([class*="bg-gray-500"]):not([class*="bg-zinc-500"]) {
+  [class~="bg-neutral-50"], [class^="bg-neutral-50/"], [class*=" bg-neutral-50/"],
+  [class~="bg-slate-50"], [class^="bg-slate-50/"], [class*=" bg-slate-50/"],
+  [class~="bg-gray-50"], [class^="bg-gray-50/"], [class*=" bg-gray-50/"],
+  [class~="bg-zinc-50"], [class^="bg-zinc-50/"], [class*=" bg-zinc-50/"],
+  [class~="bg-stone-50"], [class^="bg-stone-50/"], [class*=" bg-stone-50/"]
+):not([class*="dark:bg-"]) {
   background-color: #21252f;
 }
 
 html.dark :is(
-  [class*="bg-neutral-100"],
-  [class*="bg-slate-100"],
-  [class*="bg-gray-100"],
-  [class*="bg-zinc-100"]
-):not([class*="dark:bg-"]):not([class*="hover:bg-"]) {
-  background-color: #282d39;
+  [class~="bg-neutral-100"], [class^="bg-neutral-100/"], [class*=" bg-neutral-100/"],
+  [class~="bg-slate-100"], [class^="bg-slate-100/"], [class*=" bg-slate-100/"],
+  [class~="bg-gray-100"], [class^="bg-gray-100/"], [class*=" bg-gray-100/"],
+  [class~="bg-zinc-100"], [class^="bg-zinc-100/"], [class*=" bg-zinc-100/"],
+  [class~="bg-stone-100"], [class^="bg-stone-100/"], [class*=" bg-stone-100/"]
+):not([class*="dark:bg-"]) {
+  background-color: #262b36;
 }
 
 html.dark :is(
-  [class*="bg-neutral-200"],
-  [class*="bg-slate-200"],
-  [class*="bg-gray-200"],
-  [class*="bg-zinc-200"]
-):not([class*="dark:bg-"]):not([class*="hover:bg-"]) {
-  background-color: #323847;
+  [class~="bg-neutral-200"], [class^="bg-neutral-200/"], [class*=" bg-neutral-200/"],
+  [class~="bg-slate-200"], [class^="bg-slate-200/"], [class*=" bg-slate-200/"],
+  [class~="bg-gray-200"], [class^="bg-gray-200/"], [class*=" bg-gray-200/"],
+  [class~="bg-zinc-200"], [class^="bg-zinc-200/"], [class*=" bg-zinc-200/"],
+  [class~="bg-stone-200"], [class^="bg-stone-200/"], [class*=" bg-stone-200/"]
+):not([class*="dark:bg-"]) {
+  background-color: #303645;
 }
 
-/* Chromatic -200 light backgrounds */
-html.dark [class*="bg-amber-200"]:not([class*="dark:bg-"]):not([class*="hover:bg-"]) {
+html.dark :is(
+  [class~="bg-neutral-300"], [class^="bg-neutral-300/"], [class*=" bg-neutral-300/"],
+  [class~="bg-slate-300"], [class^="bg-slate-300/"], [class*=" bg-slate-300/"],
+  [class~="bg-gray-300"], [class^="bg-gray-300/"], [class*=" bg-gray-300/"],
+  [class~="bg-zinc-300"], [class^="bg-zinc-300/"], [class*=" bg-zinc-300/"],
+  [class~="bg-stone-300"], [class^="bg-stone-300/"], [class*=" bg-stone-300/"]
+):not([class*="dark:bg-"]) {
+  background-color: #3b4254;
+}
+
+/* Chromatic -200 light backgrounds (exact tokens + opacity variants) */
+html.dark :is(
+  [class~="bg-amber-200"], [class^="bg-amber-200/"], [class*=" bg-amber-200/"],
+  [class~="bg-yellow-200"], [class^="bg-yellow-200/"], [class*=" bg-yellow-200/"]
+):not([class*="dark:bg-"]) {
   background-color: #423519;
 }
-html.dark [class*="bg-blue-200"]:not([class*="dark:bg-"]):not([class*="hover:bg-"]) {
+html.dark :is(
+  [class~="bg-blue-200"], [class^="bg-blue-200/"], [class*=" bg-blue-200/"],
+  [class~="bg-sky-200"], [class^="bg-sky-200/"], [class*=" bg-sky-200/"],
+  [class~="bg-cyan-200"], [class^="bg-cyan-200/"], [class*=" bg-cyan-200/"]
+):not([class*="dark:bg-"]) {
   background-color: #233754;
 }
-html.dark [class*="bg-emerald-200"]:not([class*="dark:bg-"]):not([class*="hover:bg-"]),
-html.dark [class*="bg-green-200"]:not([class*="dark:bg-"]):not([class*="hover:bg-"]) {
+html.dark :is(
+  [class~="bg-emerald-200"], [class^="bg-emerald-200/"], [class*=" bg-emerald-200/"],
+  [class~="bg-green-200"], [class^="bg-green-200/"], [class*=" bg-green-200/"],
+  [class~="bg-teal-200"], [class^="bg-teal-200/"], [class*=" bg-teal-200/"]
+):not([class*="dark:bg-"]) {
   background-color: #1f3f32;
 }
-html.dark [class*="bg-orange-200"]:not([class*="dark:bg-"]):not([class*="hover:bg-"]) {
+html.dark :is(
+  [class~="bg-orange-200"], [class^="bg-orange-200/"], [class*=" bg-orange-200/"]
+):not([class*="dark:bg-"]) {
   background-color: #452e1e;
 }
-html.dark [class*="bg-purple-200"]:not([class*="dark:bg-"]):not([class*="hover:bg-"]),
-html.dark [class*="bg-indigo-200"]:not([class*="dark:bg-"]):not([class*="hover:bg-"]) {
+html.dark :is(
+  [class~="bg-red-200"], [class^="bg-red-200/"], [class*=" bg-red-200/"],
+  [class~="bg-rose-200"], [class^="bg-rose-200/"], [class*=" bg-rose-200/"],
+  [class~="bg-pink-200"], [class^="bg-pink-200/"], [class*=" bg-pink-200/"]
+):not([class*="dark:bg-"]) {
+  background-color: #48232d;
+}
+html.dark :is(
+  [class~="bg-purple-200"], [class^="bg-purple-200/"], [class*=" bg-purple-200/"],
+  [class~="bg-violet-200"], [class^="bg-violet-200/"], [class*=" bg-violet-200/"],
+  [class~="bg-indigo-200"], [class^="bg-indigo-200/"], [class*=" bg-indigo-200/"],
+  [class~="bg-fuchsia-200"], [class^="bg-fuchsia-200/"], [class*=" bg-fuchsia-200/"]
+):not([class*="dark:bg-"]) {
   background-color: #362a4f;
 }
 
-/* 3. Hover light surface overrides */
+/* 3. Focus, Hover & Group-Hover light surface overrides */
+html.dark [class~="focus:bg-white"]:not([class*="dark:focus:bg-"]):focus {
+  background-color: #1e222b;
+}
+
 html.dark :is(
-  [class~="hover:bg-white"],
-  [class*="hover:bg-neutral-50"],
-  [class*="hover:bg-slate-50"],
-  [class*="hover:bg-gray-50"]
-):not([class*="dark:hover:bg-"]):not([class*="hover:bg-neutral-500"]):not([class*="hover:bg-slate-500"]):hover {
+  [class~="hover:bg-white"], [class^="hover:bg-white/"], [class*=" hover:bg-white/"],
+  [class~="hover:bg-neutral-50"], [class^="hover:bg-neutral-50/"], [class*=" hover:bg-neutral-50/"],
+  [class~="hover:bg-slate-50"], [class^="hover:bg-slate-50/"], [class*=" hover:bg-slate-50/"],
+  [class~="hover:bg-gray-50"], [class^="hover:bg-gray-50/"], [class*=" hover:bg-gray-50/"],
+  [class~="hover:bg-zinc-50"], [class^="hover:bg-zinc-50/"], [class*=" hover:bg-zinc-50/"],
+  [class~="hover:bg-stone-50"], [class^="hover:bg-stone-50/"], [class*=" hover:bg-stone-50/"]
+):not([class*="dark:hover:bg-"]):hover {
   background-color: #282e3b;
 }
 
 html.dark :is(
-  [class*="hover:bg-neutral-100"],
-  [class*="hover:bg-slate-100"],
-  [class*="hover:bg-gray-100"],
-  [class*="hover:bg-neutral-200"],
-  [class*="hover:bg-slate-200"]
+  [class~="hover:bg-neutral-100"], [class^="hover:bg-neutral-100/"], [class*=" hover:bg-neutral-100/"],
+  [class~="hover:bg-slate-100"], [class^="hover:bg-slate-100/"], [class*=" hover:bg-slate-100/"],
+  [class~="hover:bg-gray-100"], [class^="hover:bg-gray-100/"], [class*=" hover:bg-gray-100/"],
+  [class~="hover:bg-zinc-100"], [class^="hover:bg-zinc-100/"], [class*=" hover:bg-zinc-100/"],
+  [class~="hover:bg-neutral-200"], [class^="hover:bg-neutral-200/"], [class*=" hover:bg-neutral-200/"],
+  [class~="hover:bg-slate-200"], [class^="hover:bg-slate-200/"], [class*=" hover:bg-slate-200/"],
+  [class~="hover:bg-gray-200"], [class^="hover:bg-gray-200/"], [class*=" hover:bg-gray-200/"]
 ):not([class*="dark:hover:bg-"]):hover {
+  background-color: #32394a;
+}
+
+html.dark :is(
+  [class~="hover:bg-blue-200"], [class^="hover:bg-blue-200/"], [class*=" hover:bg-blue-200/"],
+  [class~="hover:bg-sky-200"], [class^="hover:bg-sky-200/"], [class*=" hover:bg-sky-200/"]
+):not([class*="dark:hover:bg-"]):hover {
+  background-color: #294163;
+}
+html.dark :is(
+  [class~="hover:bg-amber-200"], [class^="hover:bg-amber-200/"], [class*=" hover:bg-amber-200/"],
+  [class~="hover:bg-yellow-200"], [class^="hover:bg-yellow-200/"], [class*=" hover:bg-yellow-200/"]
+):not([class*="dark:hover:bg-"]):hover {
+  background-color: #4f3f1d;
+}
+html.dark :is(
+  [class~="hover:bg-emerald-200"], [class^="hover:bg-emerald-200/"], [class*=" hover:bg-emerald-200/"],
+  [class~="hover:bg-green-200"], [class^="hover:bg-green-200/"], [class*=" hover:bg-green-200/"]
+):not([class*="dark:hover:bg-"]):hover {
+  background-color: #254b3b;
+}
+html.dark :is(
+  [class~="hover:bg-red-200"], [class^="hover:bg-red-200/"], [class*=" hover:bg-red-200/"],
+  [class~="hover:bg-rose-200"], [class^="hover:bg-rose-200/"], [class*=" hover:bg-rose-200/"]
+):not([class*="dark:hover:bg-"]):hover {
+  background-color: #552834;
+}
+html.dark :is(
+  [class~="hover:bg-purple-200"], [class^="hover:bg-purple-200/"], [class*=" hover:bg-purple-200/"],
+  [class~="hover:bg-indigo-200"], [class^="hover:bg-indigo-200/"], [class*=" hover:bg-indigo-200/"]
+):not([class*="dark:hover:bg-"]):hover {
+  background-color: #40325d;
+}
+
+html.dark .group:hover :is(
+  [class~="group-hover:bg-white"],
+  [class~="group-hover:bg-neutral-50"], [class*=" group-hover:bg-neutral-50/"],
+  [class~="group-hover:bg-slate-50"], [class*=" group-hover:bg-slate-50/"],
+  [class~="group-hover:bg-neutral-100"],
+  [class~="group-hover:bg-slate-100"]
+):not([class*="dark:group-hover:bg-"]) {
+  background-color: #282e3b;
+}
+
+html.dark .group:hover :is(
+  [class~="group-hover:bg-blue-200"], [class*=" group-hover:bg-blue-200/"],
+  [class~="group-hover:bg-amber-200"], [class*=" group-hover:bg-amber-200/"],
+  [class~="group-hover:bg-emerald-200"], [class*=" group-hover:bg-emerald-200/"],
+  [class~="group-hover:bg-indigo-200"], [class*=" group-hover:bg-indigo-200/"],
+  [class~="group-hover:bg-purple-200"], [class*=" group-hover:bg-purple-200/"]
+):not([class*="dark:group-hover:bg-"]) {
   background-color: #32394a;
 }
 

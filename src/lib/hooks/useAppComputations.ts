@@ -83,6 +83,15 @@ export function useAppComputations() {
   }, []);
 
   useEffect(() => {
+    const anyLoading = Boolean(
+      resultadosFile?.loading ||
+      equiposFile?.loading ||
+      puntosFile?.loading ||
+      eleccionesFile?.loading ||
+      carrerasFile?.loading ||
+      ciclistasFile?.loading
+    );
+
     const hasMinimumFiles =
       Array.isArray(resultadosFile?.data) &&
       Array.isArray(equiposFile?.data) &&
@@ -92,6 +101,27 @@ export function useAppComputations() {
       Array.isArray(ciclistasFile?.data);
 
     if (!hasMinimumFiles) {
+      if (!anyLoading) {
+        lastDataSig.current = '';
+        setComputedData({
+          leaderboard: [],
+          raceWinners: {},
+          globalTeamWinsCount: {},
+          globalTeamPartialWinsCount: { totals: {}, byRace: {} },
+          uniqueRaces: [],
+          cyclistMetadata: {},
+          playerOrderMap: {},
+          playerByCyclist: {},
+          playerTeamMap: {},
+          teamToPlayerMap: {},
+          cyclistRoundMap: {},
+          raceCategoryByName: {},
+          unassignedPointsLog: [],
+          assignedPointsLog: [],
+          debugLastRows: [],
+        });
+        setIsComputing(false);
+      }
       return;
     }
 

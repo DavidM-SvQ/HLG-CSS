@@ -1,12 +1,13 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
-import { Flag, CalendarClock, ArrowRight, Mountain } from "lucide-react";
+import { CalendarClock, ArrowRight } from "lucide-react";
 import { useDataStore } from "../../lib/stores/useDataStore";
 import { useComputedStore } from "../../lib/stores/useComputedStore";
 import { getVal, parseSafeDateStr, isSameRace } from "../../lib/data-processing";
 import { cn } from "../../lib/utils";
 import type { CarreraRow } from "../../lib/types";
+import { PixelMountain, PixelCheckeredFlag } from "../ui/PixelArtIcons";
 
 interface HeroContextBannerProps {
   isHome: boolean;
@@ -89,7 +90,7 @@ export function HeroContextBanner({
     const showImage = Boolean(displayBanner) && !imgFailed;
 
     return (
-      <div className="relative w-full h-[156px] md:h-[192px] rounded-2xl overflow-hidden shadow-md bg-slate-950 border border-slate-800/80 dark:border-slate-700/80">
+      <div className="relative w-full h-[156px] md:h-[192px] rounded-2xl overflow-hidden shadow-xs bg-white dark:bg-[#1a1d24] border border-slate-200/90 dark:border-[#2f3644]">
         {/* Grand Tour 4-color top hairline stripe */}
         <div className="cycling-jersey-stripe absolute top-0 left-0 right-0 h-[3px] z-20" />
 
@@ -100,21 +101,21 @@ export function HeroContextBanner({
             referrerPolicy="no-referrer"
             loading="eager"
             onError={() => setImgFailed(true)}
-            className="absolute inset-0 w-full h-full object-cover object-center grayscale contrast-110 opacity-50 transition-opacity duration-700"
+            className="absolute inset-0 w-full h-full object-cover object-center grayscale contrast-105 opacity-25 dark:opacity-45 transition-opacity duration-700"
           />
         ) : (
           /* Local SVG Mountain Stage Elevation Fallback (offline / broken image safe) */
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800">
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-50 via-amber-50/40 to-slate-100 dark:from-[#161920] dark:via-[#1a1d24] dark:to-[#222733]">
             <svg
-              className="absolute inset-0 w-full h-full opacity-35"
+              className="absolute inset-0 w-full h-full opacity-50 dark:opacity-35"
               viewBox="0 0 1200 260"
               preserveAspectRatio="none"
               aria-hidden="true"
             >
               <defs>
                 <linearGradient id="mountainFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#eab308" stopOpacity="0.32" />
-                  <stop offset="100%" stopColor="#0f172a" stopOpacity="0.05" />
+                  <stop offset="0%" stopColor="#eab308" stopOpacity="0.24" />
+                  <stop offset="100%" stopColor="#94a3b8" stopOpacity="0.04" />
                 </linearGradient>
               </defs>
               <path
@@ -124,25 +125,25 @@ export function HeroContextBanner({
               <path
                 d="M0 240 L120 195 L230 215 L370 115 L490 165 L640 72 L780 148 L910 58 L1060 125 L1200 84"
                 fill="none"
-                stroke="#facc15"
+                stroke="#d97706"
                 strokeWidth="2.5"
-                strokeOpacity="0.8"
+                strokeOpacity="0.65"
               />
               <path
                 d="M0 210 L180 180 L340 198 L530 132 L710 176 L880 118 L1080 162 L1200 135"
                 fill="none"
-                stroke="#94a3b8"
+                stroke="#64748b"
                 strokeWidth="1.2"
                 strokeDasharray="6 6"
-                strokeOpacity="0.45"
+                strokeOpacity="0.35"
               />
             </svg>
           </div>
         )}
 
-        {/* Editorial Tarmac Gradient Scrim for crisp contrast */}
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/72 to-slate-900/45" />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-slate-950/25" />
+        {/* Theme-aware gradient scrim: crisp daylight veil in light mode, tarmac graphite in dark mode */}
+        <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/82 to-slate-50/55 dark:from-[#121418]/92 dark:via-[#121418]/74 dark:to-[#1a1d24]/45" />
+        <div className="absolute inset-0 bg-gradient-to-t from-white/90 via-transparent to-white/30 dark:from-[#121418]/88 dark:via-transparent dark:to-[#121418]/25" />
 
         <div className="relative z-10 h-full flex flex-col md:flex-row md:items-end justify-between p-5 md:p-7 gap-3">
           <motion.div
@@ -151,30 +152,30 @@ export function HeroContextBanner({
             transition={{ duration: 0.45, ease: "easeOut" }}
             className="min-w-0"
           >
-            <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-400 mb-1.5">
-              <Mountain className="w-3.5 h-3.5 shrink-0" />
+            <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-400 mb-1.5">
+              <PixelMountain className="w-4 h-4 shrink-0" />
               <span>Cuaderno de Ruta · Temporada {selectedSeason}</span>
             </div>
-            <h2 className="text-2xl md:text-4xl font-black text-white tracking-tight leading-none">
-              Fantasy <span className="text-amber-400">Ciclismo</span> HLG
+            <h2 className="text-2xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-none">
+              Fantasy <span className="text-amber-600 dark:text-amber-400">Ciclismo</span> HLG
             </h2>
-            <p className="text-slate-300 mt-1.5 text-xs md:text-sm font-medium max-w-xl">
+            <p className="text-slate-600 dark:text-slate-300 mt-1.5 text-xs md:text-sm font-medium max-w-xl">
               Telemetría de temporada, clasificaciones por etapa y seguimiento en directo del pelotón.
             </p>
           </motion.div>
 
           {/* Right side live roadbook telemetry readout */}
           {(raceContext.totalRaces > 0 || raceContext.latestRace) && (
-            <div className="hidden md:flex items-center gap-4 shrink-0 bg-slate-950/65 backdrop-blur-sm border border-white/10 rounded-xl px-4 py-2.5 text-xs">
+            <div className="hidden md:flex items-center gap-4 shrink-0 bg-white/85 dark:bg-[#121418]/75 backdrop-blur-sm border border-slate-200/90 dark:border-white/10 rounded-xl px-4 py-2.5 text-xs shadow-2xs">
               {raceContext.totalRaces > 0 && (
                 <div className="flex flex-col">
-                  <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">
+                  <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">
                     Progreso
                   </span>
-                  <span className="font-black text-white tabular-nums text-sm">
+                  <span className="font-black text-slate-900 dark:text-white tabular-nums text-sm">
                     {raceContext.finishedCount}
-                    <span className="text-slate-400 font-semibold">/{raceContext.totalRaces}</span>
-                    <span className="text-amber-400 text-xs font-bold ml-1.5">
+                    <span className="text-slate-400 dark:text-slate-400 font-semibold">/{raceContext.totalRaces}</span>
+                    <span className="text-amber-600 dark:text-amber-400 text-xs font-bold ml-1.5">
                       {raceContext.progressPct}%
                     </span>
                   </span>
@@ -183,17 +184,17 @@ export function HeroContextBanner({
 
               {raceContext.latestRace && (
                 <>
-                  <div className="w-px h-7 bg-white/15" />
+                  <div className="w-px h-7 bg-slate-200 dark:bg-white/15" />
                   <Link
                     to="/race"
                     className="flex flex-col group max-w-[200px]"
                     title={`Última carrera disputada: ${raceContext.latestRace}`}
                   >
-                    <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400 flex items-center gap-1">
-                      <Flag className="w-3 h-3 text-emerald-400" />
+                    <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                      <PixelCheckeredFlag className="w-3.5 h-3.5 shrink-0" />
                       Última meta
                     </span>
-                    <span className="font-bold text-slate-100 group-hover:text-amber-300 transition-colors truncate">
+                    <span className="font-bold text-slate-800 dark:text-slate-100 group-hover:text-amber-600 dark:group-hover:text-amber-300 transition-colors truncate">
                       {raceContext.latestRace}
                     </span>
                   </Link>
@@ -208,7 +209,7 @@ export function HeroContextBanner({
 
   // Compact contextual roadbook bar for secondary tabs
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl px-4 py-2.5 shadow-2xs flex flex-wrap items-center justify-between gap-2.5">
+    <div className="bg-white dark:bg-[#1a1d24] border border-slate-200/90 dark:border-[#2f3644] rounded-xl px-4 py-2.5 shadow-2xs flex flex-wrap items-center justify-between gap-2.5">
       <div className="flex items-center gap-2.5 min-w-0">
         <span className="w-1.5 h-5 rounded-full bg-amber-500 dark:bg-amber-400 shrink-0" aria-hidden="true" />
         <div className="flex items-center gap-2 min-w-0">
@@ -230,7 +231,7 @@ export function HeroContextBanner({
               currentTabPath === "/race" && "pointer-events-none text-slate-900 dark:text-slate-100 font-semibold"
             )}
           >
-            <Flag className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <PixelCheckeredFlag className="w-3.5 h-3.5 shrink-0" />
             <span className="text-slate-400 dark:text-slate-500 hidden sm:inline">Última:</span>
             <span className="font-semibold truncate max-w-[180px] sm:max-w-[220px]">
               {raceContext.latestRace}

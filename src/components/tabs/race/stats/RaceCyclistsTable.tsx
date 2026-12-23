@@ -229,22 +229,22 @@ export const RaceCyclistsTable = ({
         >
           <div ref={scrollRef} className="table-responsive-wrapper min-h-[300px] overflow-auto w-full h-full crosshair-container">
             <table className="w-full min-w-[600px] text-[10px] text-left whitespace-nowrap border-collapse mx-auto">
-              <thead className="bg-[#1e293b] text-white uppercase text-[9px] font-bold tracking-tight sticky top-0 z-10 shadow-sm select-none">
+              <thead className="bg-slate-100 dark:bg-[#21252f] text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-[#2f3644] uppercase text-[9px] font-bold tracking-tight sticky top-0 z-10 shadow-2xs select-none">
                 <tr>
                   <th 
-                    className="px-4 py-3 min-w-[140px] sticky left-0 bg-[#1e293b] z-20 border-r border-slate-700 cursor-pointer hover:bg-slate-700 transition-colors"
+                    className="px-4 py-3 min-w-[140px] sticky left-0 bg-slate-100 dark:bg-[#21252f] z-20 border-r border-slate-200 dark:border-[#2f3644] cursor-pointer hover:bg-slate-200/70 dark:hover:bg-[#2c3240] transition-colors"
                     onClick={() => requestSort("ciclista")}
                   >
                     Ciclista {getSortIcon("ciclista")}
                   </th>
                   <th 
-                    className="px-4 py-3 w-48 sticky left-[140px] shadow-[4px_0_12px_rgba(0,0,0,0.2)] bg-[#1e293b] z-20 border-r border-slate-700 cursor-pointer hover:bg-slate-700 transition-colors"
+                    className="px-4 py-3 w-48 sticky left-[140px] shadow-[4px_0_12px_rgba(0,0,0,0.08)] dark:shadow-[4px_0_12px_rgba(0,0,0,0.35)] bg-slate-100 dark:bg-[#21252f] z-20 border-r border-slate-200 dark:border-[#2f3644] cursor-pointer hover:bg-slate-200/70 dark:hover:bg-[#2c3240] transition-colors"
                     onClick={() => requestSort("jugador")}
                   >
                     Equipo [#Orden] {getSortIcon("jugador")}
                   </th>
                   <th 
-                    className="px-4 py-3 text-center border-r border-slate-700 min-w-[50px] cursor-pointer hover:bg-slate-700 transition-colors"
+                    className="px-4 py-3 text-center border-r border-slate-200 dark:border-[#2f3644] min-w-[50px] cursor-pointer hover:bg-slate-200/70 dark:hover:bg-[#2c3240] transition-colors"
                     onClick={() => requestSort("victorias")}
                   >
                     Vict. {getSortIcon("victorias")}
@@ -252,14 +252,14 @@ export const RaceCyclistsTable = ({
                   {finalColumns?.map((col: any) => (
                     <th
                       key={col.formatted}
-                      className="px-1.5 py-1.5 text-center font-bold border-r border-slate-700 min-w-[36px] cursor-pointer hover:bg-slate-700 transition-colors"
+                      className="px-1.5 py-1.5 text-center font-bold border-r border-slate-200 dark:border-[#2f3644] min-w-[36px] cursor-pointer hover:bg-slate-200/70 dark:hover:bg-[#2c3240] transition-colors"
                       onClick={() => requestSort(col.formatted)}
                     >
                       {col.formatted} {getSortIcon(col.formatted)}
                     </th>
                   ))}
                   <th 
-                    className="px-4 py-3 text-center font-bold sticky right-0 bg-[#1e293b] z-20 border-l border-slate-700 min-w-[50px] shadow-[-4px_0_12px_rgba(0,0,0,0.2)] cursor-pointer hover:bg-slate-700 transition-colors"
+                    className="px-4 py-3 text-center font-bold sticky right-0 bg-slate-100 dark:bg-[#21252f] z-20 border-l border-slate-200 dark:border-[#2f3644] min-w-[50px] shadow-[-4px_0_12px_rgba(0,0,0,0.08)] dark:shadow-[-4px_0_12px_rgba(0,0,0,0.35)] cursor-pointer hover:bg-slate-200/70 dark:hover:bg-[#2c3240] transition-colors"
                     onClick={() => requestSort("puntos")}
                   >
                     Puntos {getSortIcon("puntos")}

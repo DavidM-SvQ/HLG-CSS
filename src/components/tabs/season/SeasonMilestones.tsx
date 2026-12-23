@@ -170,11 +170,11 @@ export const SeasonMilestones = React.memo(({ leaderboard, files, cyclistMetadat
   };
 
   return (
-    <div className={cn("mt-12 w-full mx-auto", isExpanded ? "fixed inset-4 z-50 overflow-auto bg-white/95 dark:bg-slate-950/95 backdrop-blur rounded-3xl shadow-2xl p-4 sm:p-8" : "max-w-7xl")}>
-      <div className="bg-white dark:bg-slate-900 border flex flex-col border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-2xs relative z-0" ref={containerRef}>
-        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/90">
+    <div className={cn("mt-12 w-full mx-auto", isExpanded ? "fixed inset-4 z-50 overflow-auto bg-white/95 dark:bg-[#121418]/95 backdrop-blur rounded-3xl shadow-2xl p-4 sm:p-8" : "max-w-7xl")}>
+      <div className="bg-white dark:bg-[#1a1d24] border flex flex-col border-slate-200 dark:border-[#2f3644] rounded-3xl overflow-hidden shadow-2xs relative z-0" ref={containerRef}>
+        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-slate-100 dark:border-[#2f3644] bg-slate-50/70 dark:bg-[#21252f]">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-slate-900 dark:bg-amber-400 flex items-center justify-center hide-on-copy shadow-2xs text-amber-400 dark:text-slate-950 shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-amber-100 dark:bg-amber-400/15 border border-amber-300/70 dark:border-amber-400/30 flex items-center justify-center hide-on-copy shadow-2xs text-amber-700 dark:text-amber-400 shrink-0">
               <Flag className="w-5 h-5" />
             </div>
             <div>

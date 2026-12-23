@@ -123,7 +123,7 @@ export const ComparisonHeader: React.FC<ComparisonHeaderProps> = ({
               variant="outline"
               onClick={onCopyImage}
               disabled={isCopying}
-              className="flex items-center gap-2 bg-neutral-900 text-white hover:bg-neutral-800 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-xs"
+              className="flex items-center gap-2 bg-neutral-900 dark:bg-amber-400 text-white dark:text-slate-950 hover:bg-neutral-800 dark:hover:bg-amber-300 border-transparent rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-xs"
             >
               {isCopying ? <Check className="w-4 h-4 text-green-400" /> : <Camera className="w-4 h-4" />}
               <span>{isCopying ? "Copiando..." : "Copiar Imagen"}</span>
@@ -165,7 +165,7 @@ export const ComparisonHeader: React.FC<ComparisonHeaderProps> = ({
             className={cn(
               "px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 shrink-0",
               activeViewMode === "all"
-                ? "bg-neutral-900 text-white shadow-xs"
+                ? "bg-neutral-900 dark:bg-amber-400 text-white dark:text-slate-950 shadow-xs"
                 : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
             )}
           >

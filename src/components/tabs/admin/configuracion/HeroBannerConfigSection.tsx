@@ -72,25 +72,25 @@ export const HeroBannerConfigSection = React.memo(function HeroBannerConfigSecti
             </div>
           </div>
 
-          <div className="mb-6 relative w-full h-[140px] md:h-[180px] rounded-xl md:rounded-2xl overflow-hidden shadow-sm bg-slate-900 border border-slate-800">
+          <div className="mb-6 relative w-full h-[140px] md:h-[180px] rounded-xl md:rounded-2xl overflow-hidden shadow-xs bg-white dark:bg-[#1a1d24] border border-slate-200 dark:border-[#2f3644]">
+            <div className="cycling-jersey-stripe absolute top-0 left-0 right-0 h-[3px] z-20" />
             <div
-              className="absolute inset-0 bg-cover bg-center grayscale opacity-60 transition-all duration-1000"
+              className="absolute inset-0 bg-cover bg-center grayscale opacity-25 dark:opacity-45 transition-all duration-1000"
               style={{ backgroundImage: `url('${activeHeroBanner}')` }}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent mix-blend-multiply" />
-            <div className="absolute inset-0 bg-blue-900/20 mix-blend-overlay" />
+            <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/80 to-slate-50/55 dark:from-[#121418]/92 dark:via-[#121418]/74 dark:to-[#1a1d24]/45" />
             <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-8 z-10 pointer-events-none">
               <div>
-                <h2 className="text-xl md:text-3xl font-black text-white tracking-tight drop-shadow-md">
-                  Fantasy <span className="text-blue-400">Ciclismo</span> HLG
+                <h2 className="text-xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                  Fantasy <span className="text-amber-600 dark:text-amber-400">Ciclismo</span> HLG
                 </h2>
-                <p className="text-slate-300 mt-1 text-xs md:text-sm font-medium max-w-xl opacity-90 drop-shadow-sm line-clamp-1">
+                <p className="text-slate-600 dark:text-slate-300 mt-1 text-xs md:text-sm font-medium max-w-xl line-clamp-1">
                   La temporada en juego. Sigue la evolución de los equipos y clasificaciones.
                 </p>
               </div>
             </div>
 
-            <div className="absolute top-4 right-4 bg-black/50 backdrop-blur text-white text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5 pointer-events-none">
+            <div className="absolute top-4 right-4 bg-white/90 dark:bg-[#121418]/75 backdrop-blur text-slate-700 dark:text-slate-200 text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 rounded-full border border-slate-200/90 dark:border-white/15 flex items-center gap-1.5 pointer-events-none">
               <Eye className="w-3 h-3" /> Previsualización
             </div>
           </div>

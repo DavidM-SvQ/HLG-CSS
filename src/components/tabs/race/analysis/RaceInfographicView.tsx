@@ -8,6 +8,7 @@ import { InfographicPodiumCard } from "./infographic/InfographicPodiumCard";
 import { InfographicStarsCard } from "./infographic/InfographicStarsCard";
 import { InfographicStreaksAndDraftRow } from "./infographic/InfographicStreaksAndDraftRow";
 import { InfographicStageWinnersSection } from "./infographic/InfographicStageWinnersSection";
+import { useTheme } from "../../../../lib/theme/ThemeContext";
 
 export interface RaceInfographicViewProps {
   selectedRace: string;
@@ -64,6 +65,7 @@ export const RaceInfographicView: React.FC<RaceInfographicViewProps> = React.mem
   leaderboard,
   getTeamLabel,
 }) {
+  const { isDark } = useTheme();
   const infographicRef = useRef<HTMLDivElement>(null);
   const [isCopyingInfographic, setIsCopyingInfographic] = useState(false);
   const [isDownloadingInfographic, setIsDownloadingInfographic] = useState(false);
@@ -76,12 +78,12 @@ export const RaceInfographicView: React.FC<RaceInfographicViewProps> = React.mem
     const height = el.offsetHeight || 800;
     return domToDataUrl(el, {
       scale: 2.5,
-      backgroundColor: "#020617",
+      backgroundColor: isDark ? "#121418" : "#ffffff",
       style: { overflow: "visible" },
       width,
       height,
     });
-  }, []);
+  }, [isDark]);
 
   const handleCopyInfographic = useCallback(async () => {
     if (!infographicRef.current || isCopyingInfographic) return;
@@ -154,7 +156,7 @@ export const RaceInfographicView: React.FC<RaceInfographicViewProps> = React.mem
           <button
             onClick={handleDownloadInfographic}
             disabled={isDownloadingInfographic}
-            className="flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-700 text-white font-bold rounded-xl text-xs transition shadow-sm cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-amber-400 dark:hover:bg-amber-300 disabled:bg-slate-400 dark:disabled:bg-amber-400/50 text-white dark:text-slate-950 font-bold rounded-xl text-xs transition shadow-sm cursor-pointer"
           >
             {isDownloadingInfographic ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -167,44 +169,44 @@ export const RaceInfographicView: React.FC<RaceInfographicViewProps> = React.mem
       </div>
 
       {/* Infographic Container */}
-      <div className="w-full rounded-3xl border border-slate-200 shadow-md">
+      <div className="w-full rounded-3xl border border-slate-200 dark:border-[#2f3644] shadow-md overflow-hidden">
         <div
           id="race-infographic-export"
           ref={infographicRef}
-          className="w-full bg-slate-950 text-slate-100 p-8 font-sans relative flex flex-col gap-6 select-none"
+          className="w-full bg-white dark:bg-[#121418] text-slate-900 dark:text-slate-100 p-6 sm:p-8 font-sans relative flex flex-col gap-6 select-none"
           style={{ minHeight: "650px" }}
         >
           {/* Background Decorative Accents */}
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500" />
-          <div className="absolute -top-24 -left-24 w-48 h-48 rounded-full bg-blue-500/10 blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -right-24 w-48 h-48 rounded-full bg-purple-500/10 blur-3xl pointer-events-none" />
+          <div className="cycling-jersey-stripe absolute top-0 left-0 right-0 h-1" />
+          <div className="absolute -top-24 -left-24 w-48 h-48 rounded-full bg-blue-500/8 dark:bg-blue-500/10 blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-24 -right-24 w-48 h-48 rounded-full bg-amber-500/8 dark:bg-purple-500/10 blur-3xl pointer-events-none" />
 
           {/* Header section */}
-          <div className="flex items-center justify-between border-b border-slate-800/80 pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-[#2f3644] pb-5">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-blue-400 text-[10px] font-bold uppercase tracking-widest">
+              <div className="flex items-center gap-2 text-blue-600 dark:text-amber-400 text-[10px] font-bold uppercase tracking-widest">
                 <Layers className="w-3.5 h-3.5" />
                 Fantasy Ciclismo HLG • Reporte Visual
               </div>
-              <h1 className="text-3xl font-black text-white tracking-tight uppercase leading-none">
+              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight uppercase leading-none">
                 {selectedRace}
               </h1>
-              <p className="text-xs text-slate-400 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 Análisis estadístico oficial y rendimiento de managers
               </p>
             </div>
 
             <div className="text-right flex flex-col items-end gap-1.5">
-              <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-mono bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-full">
-                <Calendar className="w-3 h-3 text-slate-400" />
+              <div className="flex items-center gap-1.5 text-[10px] text-slate-600 dark:text-slate-300 font-mono bg-slate-100 dark:bg-[#1a1d24] border border-slate-200 dark:border-[#2f3644] px-2.5 py-1 rounded-full">
+                <Calendar className="w-3 h-3 text-slate-500 dark:text-slate-400" />
                 {new Date().toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}
               </div>
               {isFinished ? (
-                <span className="text-[10px] font-black uppercase tracking-wider bg-emerald-950 text-emerald-400 border border-emerald-800/50 px-2.5 py-0.5 rounded-full">
+                <span className="text-[10px] font-black uppercase tracking-wider bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/35 px-2.5 py-0.5 rounded-full">
                   Carrera Finalizada
                 </span>
               ) : (
-                <span className="text-[10px] font-black uppercase tracking-wider bg-amber-950 text-amber-400 border border-amber-800/50 px-2.5 py-0.5 rounded-full animate-pulse">
+                <span className="text-[10px] font-black uppercase tracking-wider bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/35 px-2.5 py-0.5 rounded-full animate-pulse">
                   Carrera en Curso
                 </span>
               )}
@@ -212,22 +214,22 @@ export const RaceInfographicView: React.FC<RaceInfographicViewProps> = React.mem
           </div>
 
           {/* Core Stats Row */}
-          <div className="grid grid-cols-4 gap-4">
-            <div className="bg-slate-900/60 border border-slate-800/60 p-3 rounded-2xl text-center">
-              <div className="text-slate-400 text-[9px] font-bold uppercase tracking-wider">Puntos Totales</div>
-              <div className="text-xl font-black text-white mt-0.5">{totalPointsAwarded}</div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div className="bg-slate-50 dark:bg-[#1a1d24] border border-slate-200/90 dark:border-[#2f3644] p-3 rounded-2xl text-center">
+              <div className="text-slate-500 dark:text-slate-400 text-[9px] font-bold uppercase tracking-wider">Puntos Totales</div>
+              <div className="text-xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">{totalPointsAwarded}</div>
             </div>
-            <div className="bg-slate-900/60 border border-slate-800/60 p-3 rounded-2xl text-center">
-              <div className="text-slate-400 text-[9px] font-bold uppercase tracking-wider">Managers</div>
-              <div className="text-xl font-black text-blue-400 mt-0.5">{totalTeams}</div>
+            <div className="bg-slate-50 dark:bg-[#1a1d24] border border-slate-200/90 dark:border-[#2f3644] p-3 rounded-2xl text-center">
+              <div className="text-slate-500 dark:text-slate-400 text-[9px] font-bold uppercase tracking-wider">Managers</div>
+              <div className="text-xl font-black text-blue-600 dark:text-sky-400 mt-0.5 tabular-nums">{totalTeams}</div>
             </div>
-            <div className="bg-slate-900/60 border border-slate-800/60 p-3 rounded-2xl text-center">
-              <div className="text-slate-400 text-[9px] font-bold uppercase tracking-wider">Media Puntos</div>
-              <div className="text-xl font-black text-purple-400 mt-0.5">{avgPointsPerTeam}</div>
+            <div className="bg-slate-50 dark:bg-[#1a1d24] border border-slate-200/90 dark:border-[#2f3644] p-3 rounded-2xl text-center">
+              <div className="text-slate-500 dark:text-slate-400 text-[9px] font-bold uppercase tracking-wider">Media Puntos</div>
+              <div className="text-xl font-black text-purple-600 dark:text-purple-400 mt-0.5 tabular-nums">{avgPointsPerTeam}</div>
             </div>
-            <div className="bg-slate-900/60 border border-slate-800/60 p-3 rounded-2xl text-center">
-              <div className="text-slate-400 text-[9px] font-bold uppercase tracking-wider">Abandonos Totales</div>
-              <div className="text-xl font-black text-red-500 mt-0.5">{retiredCyclists.length}</div>
+            <div className="bg-slate-50 dark:bg-[#1a1d24] border border-slate-200/90 dark:border-[#2f3644] p-3 rounded-2xl text-center">
+              <div className="text-slate-500 dark:text-slate-400 text-[9px] font-bold uppercase tracking-wider">Abandonos Totales</div>
+              <div className="text-xl font-black text-rose-600 dark:text-rose-400 mt-0.5 tabular-nums">{retiredCyclists.length}</div>
             </div>
           </div>
 
@@ -270,9 +272,9 @@ export const RaceInfographicView: React.FC<RaceInfographicViewProps> = React.mem
           />
 
           {/* Footer Watermark */}
-          <div className="flex items-center justify-between border-t border-slate-800/60 pt-4 text-[9px] text-slate-500 font-medium">
+          <div className="flex items-center justify-between border-t border-slate-200 dark:border-[#2f3644] pt-4 text-[9px] text-slate-500 dark:text-slate-400 font-medium">
             <div>Generado dinámicamente con Fantasy Ciclismo HLG</div>
-            <div className="font-mono text-slate-600">
+            <div className="font-mono text-slate-400 dark:text-slate-500">
               ID: {selectedRace.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-report
             </div>
           </div>

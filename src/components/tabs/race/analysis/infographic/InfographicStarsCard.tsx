@@ -16,9 +16,9 @@ export const InfographicStarsCard = React.memo(function InfographicStarsCard({
   leaderboard,
 }: InfographicStarsCardProps) {
   return (
-    <div className="col-span-5 flex flex-col gap-4">
-      <div className="bg-slate-900/40 border border-slate-800/50 rounded-2xl p-4 flex-1">
-        <h3 className="text-xs font-extrabold text-white uppercase tracking-wider mb-3.5 flex items-center gap-2">
+    <div className="col-span-12 lg:col-span-5 flex flex-col gap-4">
+      <div className="bg-slate-50 dark:bg-[#1a1d24] border border-slate-200/90 dark:border-[#2f3644] rounded-2xl p-4 flex-1">
+        <h3 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider mb-3.5 flex items-center gap-2">
           <Flame className="w-4 h-4 text-orange-500" />
           Estrellas de la Carrera
         </h3>
@@ -44,25 +44,25 @@ export const InfographicStarsCard = React.memo(function InfographicStarsCard({
                 <div key={i} className="space-y-1">
                   <div className="flex items-start justify-between text-xs gap-3 w-full">
                     <div className="flex items-start gap-2 min-w-0 flex-1">
-                      <span className="w-5 h-5 flex-shrink-0 flex items-center justify-center bg-slate-800 text-[10px] font-bold text-slate-400 rounded-full mt-0.5">
+                      <span className="w-5 h-5 flex-shrink-0 flex items-center justify-center bg-slate-200 dark:bg-[#282d39] text-[10px] font-bold text-slate-700 dark:text-slate-300 rounded-full mt-0.5">
                         {i + 1}
                       </span>
                       <div className="flex-1 min-w-0">
-                        <div className="font-bold text-slate-200 truncate" title={name}>
+                        <div className="font-bold text-slate-900 dark:text-slate-100 truncate" title={name}>
                           {name} &lt;{rondaStr}&gt; - Victorias: {victoriasCount}
                         </div>
-                        <div className="text-[11px] text-slate-300 font-semibold mt-0.5">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-0.5">
                           {teamFormatted}
                         </div>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <span className="font-extrabold text-blue-400 whitespace-nowrap">
+                      <span className="font-extrabold text-blue-600 dark:text-sky-400 whitespace-nowrap tabular-nums">
                         {c.puntos || 0} pts
                       </span>
                     </div>
                   </div>
-                  <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden mt-1">
+                  <div className="w-full h-1.5 bg-slate-200 dark:bg-[#242934] rounded-full overflow-hidden mt-1">
                     <div
                       className="h-full bg-gradient-to-r from-blue-600 to-cyan-400 rounded-full"
                       style={{ width: `${percentage}%` }}
@@ -73,16 +73,16 @@ export const InfographicStarsCard = React.memo(function InfographicStarsCard({
             })}
           </div>
         ) : (
-          <div className="text-center py-6 text-xs text-slate-500">
+          <div className="text-center py-6 text-xs text-slate-500 dark:text-slate-400">
             No hay datos de ciclistas disponibles.
           </div>
         )}
       </div>
 
       {/* Mini-Bajas Block */}
-      <div className="bg-slate-900/40 border border-slate-800/50 rounded-2xl p-4">
-        <h3 className="text-xs font-extrabold text-white uppercase tracking-wider mb-2 flex items-center gap-2">
-          <UserX className="w-4 h-4 text-red-500" />
+      <div className="bg-slate-50 dark:bg-[#1a1d24] border border-slate-200/90 dark:border-[#2f3644] rounded-2xl p-4">
+        <h3 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider mb-2 flex items-center gap-2">
+          <UserX className="w-4 h-4 text-rose-500" />
           Abandonos
         </h3>
         {retiredCyclists.length > 0 ? (
@@ -90,17 +90,17 @@ export const InfographicStarsCard = React.memo(function InfographicStarsCard({
             {sortedRetiredTeams.slice(0, 3).map((item, idx) => (
               <div
                 key={idx}
-                className="flex items-center justify-between text-xs bg-red-950/10 border border-red-900/20 px-2.5 py-1 rounded-lg"
+                className="flex items-center justify-between text-xs bg-rose-50 dark:bg-rose-500/10 border border-rose-200/80 dark:border-rose-500/25 px-2.5 py-1 rounded-lg"
               >
-                <span className="text-slate-300 font-medium truncate max-w-[160px]">{item.team}</span>
-                <span className="font-bold text-red-400 bg-red-950 px-1.5 py-0.5 rounded text-[10px] border border-red-900/40">
+                <span className="text-slate-700 dark:text-slate-200 font-medium truncate max-w-[160px]">{item.team}</span>
+                <span className="font-bold text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-500/20 px-1.5 py-0.5 rounded text-[10px] border border-rose-200 dark:border-rose-500/35 tabular-nums">
                   {item.count}
                 </span>
               </div>
             ))}
           </div>
         ) : (
-          <div className="text-slate-500 text-xs py-2 text-center font-medium">
+          <div className="text-slate-500 dark:text-slate-400 text-xs py-2 text-center font-medium">
             ¡Fila intacta! Ningún manager ha registrado bajas.
           </div>
         )}

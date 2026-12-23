@@ -171,7 +171,7 @@ export function HotStreakCyclists() {
                           <span className="font-bold text-neutral-900 text-sm line-clamp-1 h-[20px]" title={c.name}>{c.name}</span>
                           <span className="text-xs font-medium text-neutral-500 line-clamp-1 h-[16px]" title={c.team}>{c.team}</span>
                        </div>
-                       <span className="font-black bg-neutral-900 text-white px-2 py-1 rounded-lg text-xs whitespace-nowrap ml-2 shadow-sm">{Math.round(c.pointsInPeriod)} pts</span>
+                       <span className="font-black bg-rose-100 dark:bg-rose-500/20 text-rose-800 dark:text-rose-300 border border-rose-200/80 dark:border-rose-400/30 px-2 py-1 rounded-lg text-xs whitespace-nowrap ml-2 tabular-nums">{Math.round(c.pointsInPeriod)} pts</span>
                      </div>
                   </div>
                 </div>

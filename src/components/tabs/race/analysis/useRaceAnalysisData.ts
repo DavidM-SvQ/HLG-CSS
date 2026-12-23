@@ -232,11 +232,15 @@ export function useRaceAnalysisData({
     return { teamsWithMaxDrought: teams, maxDroughtVal: maxVal };
   }, [teamStagePoints, stageCols, teamsNeverScored]);
 
-  // Helper for round number
+  // Helper for round number (returns 0 for undrafted/Libre riders)
   const getRondaNum = (r: string) => {
-    if (!r) return 99;
-    const clean = r.replace(/[^0-9]/g, "");
-    return parseInt(clean, 10) || 99;
+    if (!r) return 0;
+    const norm = String(r).trim().toLowerCase();
+    if (norm.includes("no draft") || norm === "libre" || norm === "-") return 0;
+    const clean = norm.replace(/[^0-9]/g, "");
+    const parsed = parseInt(clean, 10);
+    if (!Number.isFinite(parsed) || parsed <= 0 || parsed >= 99) return 0;
+    return parsed;
   };
 
   // Early draft low scores (Fiascos / Desilusiones de la carrera)
@@ -249,12 +253,14 @@ export function useRaceAnalysisData({
       .sort((a: any, b: any) => (a.puntos || 0) - (b.puntos || 0));
   }, [raceCyclists]);
 
-  // Late draft high scores (Chollos / Robos de la carrera)
+  // Late draft high scores (Chollos / Robos de la carrera - drafted riders only)
   const lateDraftHighScores = useMemo(() => {
     return [...(raceCyclists || [])]
       .filter((c: any) => {
+        const teamNorm = String(c.equipo || c.jugador || "").trim().toLowerCase();
+        if (!teamNorm || teamNorm.startsWith("no draft") || teamNorm === "libre") return false;
         const roundNum = getRondaNum(c.ronda);
-        return roundNum >= 6 && roundNum <= 99;
+        return roundNum >= 6 && roundNum < 99;
       })
       .sort((a: any, b: any) => (b.puntos || 0) - (a.puntos || 0));
   }, [raceCyclists]);

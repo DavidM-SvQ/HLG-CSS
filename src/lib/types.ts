@@ -101,6 +101,50 @@ export interface SeasonOption {
   visible: boolean;
 }
 
+export interface HallOfFamePodiumEntry {
+  position: 1 | 2 | 3;
+  manager: string;
+  teamName: string;
+  points: number;
+  wins?: number;
+}
+
+export interface HallOfFameAward {
+  id: string;
+  title: string;
+  winner: string;
+  subtitle?: string;
+  icon: string;
+  category?: "major" | "special" | "fun";
+}
+
+export interface HallOfFameSeason {
+  id: string;
+  season: string;
+  title: string;
+  summary?: string;
+  totalRaces?: number;
+  podium: HallOfFamePodiumEntry[];
+  mvpCyclist?: {
+    name: string;
+    points: number;
+    manager?: string;
+  };
+  bestDraftPick?: {
+    name: string;
+    round: string;
+    points: number;
+    manager?: string;
+  };
+  awards: HallOfFameAward[];
+  archivedAt?: string;
+}
+
+export interface HallOfFameData {
+  seasons: HallOfFameSeason[];
+  updatedAt?: string;
+}
+
 export interface AppState {
   carreras: FileState<CarreraRow>;
   ciclistas: FileState<CiclistaRow>;

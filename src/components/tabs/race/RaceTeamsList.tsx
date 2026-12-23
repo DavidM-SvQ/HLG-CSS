@@ -164,42 +164,42 @@ export const RaceTeamsList = ({
         >
           <div className="table-responsive-wrapper min-h-[300px] overflow-auto w-full h-full crosshair-container px-2 md:px-0">
             <table className="w-full min-w-[500px] text-sm text-left border-collapse mx-auto">
-              <thead className="bg-[#1e293b] text-white border-b border-neutral-200 text-[10px] font-bold uppercase tracking-wider sticky top-0 z-20 select-none">
+              <thead className="bg-slate-100 dark:bg-[#21252f] text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-[#2f3644] text-[10px] font-bold uppercase tracking-wider sticky top-0 z-20 select-none">
                 <tr>
                   <th 
-                    className="px-2 py-1.5 w-8 text-center cursor-pointer hover:bg-slate-700 transition-colors"
+                    className="px-2 py-1.5 w-8 text-center cursor-pointer hover:bg-slate-200/70 dark:hover:bg-[#2c3240] transition-colors"
                     onClick={() => requestSort("pos")}
                   >
                     Pos {getSortIcon("pos")}
                   </th>
                   <th 
-                    className="px-2 py-1.5 min-w-[120px] cursor-pointer hover:bg-slate-700 transition-colors"
+                    className="px-2 py-1.5 min-w-[120px] cursor-pointer hover:bg-slate-200/70 dark:hover:bg-[#2c3240] transition-colors"
                     onClick={() => requestSort("nombreEquipo")}
                   >
                     Equipo [#Orden] {getSortIcon("nombreEquipo")}
                   </th>
                   <th 
-                    className="px-2 py-1.5 w-10 text-center cursor-pointer hover:bg-slate-700 transition-colors"
+                    className="px-2 py-1.5 w-10 text-center cursor-pointer hover:bg-slate-200/70 dark:hover:bg-[#2c3240] transition-colors"
                     onClick={() => requestSort("uniqueCyclists")}
                   >
                     Cicl {getSortIcon("uniqueCyclists")}
                   </th>
                   <th 
-                    className="px-2 py-1.5 w-16 text-center cursor-pointer hover:bg-slate-700 transition-colors"
+                    className="px-2 py-1.5 w-16 text-center cursor-pointer hover:bg-slate-200/70 dark:hover:bg-[#2c3240] transition-colors"
                     onClick={() => requestSort("racePartialWins")}
                   >
                     <span className="md:hidden">Vic parc</span>
                     <span className="hidden md:inline">Vict parc</span> {getSortIcon("racePartialWins")}
                   </th>
                   <th 
-                    className="px-2 py-1.5 w-20 text-center cursor-pointer hover:bg-slate-700 transition-colors"
+                    className="px-2 py-1.5 w-20 text-center cursor-pointer hover:bg-slate-200/70 dark:hover:bg-[#2c3240] transition-colors"
                     onClick={() => requestSort("ptosPorCic")}
                   >
                     <span className="md:hidden">P/C</span>
                     <span className="hidden md:inline">Ptos/Cic</span> {getSortIcon("ptosPorCic")}
                   </th>
                   <th 
-                    className="px-2 py-1.5 w-16 text-center cursor-pointer hover:bg-slate-700 transition-colors"
+                    className="px-2 py-1.5 w-16 text-center cursor-pointer hover:bg-slate-200/70 dark:hover:bg-[#2c3240] transition-colors"
                     onClick={() => requestSort("totalPoints")}
                   >
                     <span className="md:hidden">Pts</span>

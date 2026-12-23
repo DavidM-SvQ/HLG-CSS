@@ -8,6 +8,7 @@ import { useDataStore } from "../../lib/stores/useDataStore";
 import type { ConfigItemRow } from "../../lib/types";
 import { HeroContextBanner } from "./HeroContextBanner";
 import { useTheme } from "../../lib/theme/ThemeContext";
+import { PixelCrown } from "../ui/PixelArtIcons";
 
 const EMPTY_CONFIG: ConfigItemRow[] = [];
 
@@ -16,6 +17,7 @@ const RaceView = React.lazy(() => import("../tabs/RaceView").then(m => ({ defaul
 const TeamView = React.lazy(() => import("../tabs/TeamView").then(m => ({ default: m.TeamView })));
 const CyclistsView = React.lazy(() => import("../tabs/CyclistsView").then(m => ({ default: m.CyclistsView })));
 const SeasonView = React.lazy(() => import("../tabs/SeasonView").then(m => ({ default: m.SeasonView })));
+const HallOfFameView = React.lazy(() => import("../tabs/HallOfFameView").then(m => ({ default: m.HallOfFameView })));
 const InfoView = React.lazy(() => import("../tabs/InfoView").then(m => ({ default: m.InfoView })));
 const DraftView = React.lazy(() => import("../tabs/DraftView").then(m => ({ default: m.DraftView })));
 
@@ -105,6 +107,7 @@ export function PublicLayout() {
     { id: "team", icon: Users, label: "Equipos", path: "/team" },
     { id: "cyclists", icon: Bike, label: "Ciclistas", path: "/cyclists" },
     { id: "draft", icon: LayoutGrid, label: "Draft", path: "/draft" },
+    { id: "hall-of-fame", icon: PixelCrown, label: "Salón de la Fama", path: "/hall-of-fame" },
     { id: "info", icon: Info, label: "Información", path: "/info" },
   ];
 
@@ -212,6 +215,7 @@ export function PublicLayout() {
             <Route path="/ciclistas" element={<Navigate to={{ pathname: "/cyclists", search: location.search, hash: location.hash }} replace />} />
             <Route path="/startlist" element={<StartlistView />} />
             <Route path="/draft" element={<DraftView />} />
+            <Route path="/hall-of-fame" element={<HallOfFameView />} />
             <Route path="/info" element={<InfoView />} />
           </Routes>
         </motion.div>

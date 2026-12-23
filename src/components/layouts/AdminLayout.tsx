@@ -6,6 +6,7 @@ const AdminDatosTab = React.lazy(() => import("../tabs/admin/AdminDatosTab").the
 const AdminDatosV2Tab = React.lazy(() => import("../tabs/admin/AdminDatosV2Tab").then(m => ({ default: m.AdminDatosV2Tab })));
 const GestionStartlists = React.lazy(() => import("../tabs/admin/GestionStartlists").then(m => ({ default: m.GestionStartlists })));
 const ConfiguracionView = React.lazy(() => import("../tabs/admin/ConfiguracionView").then(m => ({ default: m.ConfiguracionView })));
+const AdminHallOfFameView = React.lazy(() => import("../tabs/admin/AdminHallOfFameView").then(m => ({ default: m.AdminHallOfFameView })));
 const RaceView = React.lazy(() => import("../tabs/RaceView").then(m => ({ default: m.RaceView })));
 const MonthlyReportView = React.lazy(() => import("../tabs/MonthlyReportView").then(m => ({ default: m.MonthlyReportView })));
 const SeasonReportView = React.lazy(() => import("../tabs/SeasonReportView").then(m => ({ default: m.SeasonReportView })));
@@ -15,6 +16,7 @@ const AdminAnalyticsView = React.lazy(() => import("../tabs/AdminAnalyticsView")
 export function AdminLayout() {
   const [adminTab, setAdminTab] = useState<
     | "configuracion"
+    | "hall-of-fame"
     | "datos"
     | "datos-v2"
     | "gestion-startlists"
@@ -32,6 +34,12 @@ export function AdminLayout() {
       {adminTab === "configuracion" && (
         <Suspense fallback={<div className="p-8"><TableSkeleton rows={4} /></div>}>
           <ConfiguracionView />
+        </Suspense>
+      )}
+
+      {adminTab === "hall-of-fame" && (
+        <Suspense fallback={<div className="p-8"><TableSkeleton rows={4} /></div>}>
+          <AdminHallOfFameView />
         </Suspense>
       )}
 

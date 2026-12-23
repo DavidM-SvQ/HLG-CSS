@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { supabase } from "../../supabase";
 import localforage from "localforage";
 import { AppState } from "../types";
-import { useDataStore } from "../stores/useDataStore";
+import { useDataStore, isLegacyOwnerSeason } from "../stores/useDataStore";
 import { useShallow } from "zustand/react/shallow";
 
 export function useGestionStartlists(
@@ -14,9 +14,10 @@ export function useGestionStartlists(
   isSupabaseConfigured: boolean,
   fetchGlobalFile: (id: any, force?: boolean, isSupabaseConfigured?: boolean, seasonOverride?: string) => Promise<void>
 ) {
-  const { selectedSeason, activeSeason } = useDataStore(useShallow((s) => ({
+  const { selectedSeason, activeSeason, seasonOptions } = useDataStore(useShallow((s) => ({
     selectedSeason: s.selectedSeason,
     activeSeason: s.activeSeason,
+    seasonOptions: s.seasonOptions,
   })));
   const [startlistText, setStartlistText] = useState("");
   const [startlistRace, setStartlistRace] = useState("");
@@ -130,6 +131,7 @@ export function useGestionStartlists(
 
       const season = selectedSeason || "2026";
       const seasonScopedId = `${season}_startlist`;
+      const shouldMirrorLegacy = isLegacyOwnerSeason(season, seasonOptions, activeSeason);
       const isoDate = new Date().toISOString();
 
       if (navigator.onLine && isSupabaseConfigured && user) {
@@ -140,7 +142,7 @@ export function useGestionStartlists(
         });
         if (error) console.error("Supabase upsert error:", error);
 
-        if (season === activeSeason || season === "2026") {
+        if (shouldMirrorLegacy) {
           await supabase.from("global_files").upsert({
             id: "startlist",
             data: newData,
@@ -153,7 +155,7 @@ export function useGestionStartlists(
         data: newData,
         updated_at: isoDate,
       });
-      if (season === activeSeason || season === "2026") {
+      if (shouldMirrorLegacy) {
         await localforage.setItem("global_file_startlist", {
           data: newData,
           updated_at: isoDate,
@@ -179,6 +181,7 @@ export function useGestionStartlists(
     try {
       const season = selectedSeason || "2026";
       const seasonScopedId = `${season}_startlist`;
+      const shouldMirrorLegacy = isLegacyOwnerSeason(season, seasonOptions, activeSeason);
       const currentData = Array.isArray(files?.startlist?.data) ? files?.startlist?.data : [];
       const newData = currentData.filter((d: any) => d.carrera !== carrera);
       
@@ -191,7 +194,7 @@ export function useGestionStartlists(
         });
         if (error) console.error("Supabase delete error:", error);
 
-        if (season === activeSeason || season === "2026") {
+        if (shouldMirrorLegacy) {
           await supabase.from("global_files").upsert({
             id: "startlist",
             data: newData,
@@ -204,7 +207,7 @@ export function useGestionStartlists(
         data: newData,
         updated_at: isoDate,
       });
-      if (season === activeSeason || season === "2026") {
+      if (shouldMirrorLegacy) {
         await localforage.setItem("global_file_startlist", {
           data: newData,
           updated_at: isoDate,
@@ -222,6 +225,7 @@ export function useGestionStartlists(
     try {
       const season = selectedSeason || "2026";
       const seasonScopedId = `${season}_startlist`;
+      const shouldMirrorLegacy = isLegacyOwnerSeason(season, seasonOptions, activeSeason);
       const isoDate = new Date().toISOString();
       if (navigator.onLine && isSupabaseConfigured && user) {
         const { error } = await supabase.from("global_files").upsert({
@@ -231,7 +235,7 @@ export function useGestionStartlists(
         });
         if (error) console.error("Supabase delete all error:", error);
 
-        if (season === activeSeason || season === "2026") {
+        if (shouldMirrorLegacy) {
           await supabase.from("global_files").upsert({
             id: "startlist",
             data: [],
@@ -244,7 +248,7 @@ export function useGestionStartlists(
         data: [],
         updated_at: isoDate,
       });
-      if (season === activeSeason || season === "2026") {
+      if (shouldMirrorLegacy) {
         await localforage.setItem("global_file_startlist", {
           data: [],
           updated_at: isoDate,

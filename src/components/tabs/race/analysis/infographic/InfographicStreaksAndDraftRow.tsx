@@ -69,47 +69,47 @@ export const InfographicStreaksAndDraftRow = React.memo(function InfographicStre
   return (
     <div className="grid grid-cols-12 gap-4">
       {/* Consistencia & Rachas */}
-      <div className="col-span-12 md:col-span-7 bg-slate-900/40 border border-slate-800/50 rounded-2xl p-4 flex flex-col justify-between">
+      <div className="col-span-12 md:col-span-7 bg-slate-50 dark:bg-[#1a1d24] border border-slate-200/90 dark:border-[#2f3644] rounded-2xl p-4 flex flex-col justify-between">
         <div>
-          <h3 className="text-xs font-extrabold text-white uppercase tracking-wider mb-3 flex items-center gap-1.5">
-            <TrendingUp className="w-4 h-4 text-emerald-500" />
+          <h3 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider mb-3 flex items-center gap-1.5">
+            <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             Consistencia y Rachas de Mánagers
           </h3>
           <div className="space-y-2.5">
-            <div className="flex justify-between items-start text-xs border-b border-slate-800/50 pb-1.5">
-              <span className="text-slate-400">Puntuó en todas:</span>
+            <div className="flex justify-between items-start text-xs border-b border-slate-200/80 dark:border-[#2f3644] pb-1.5">
+              <span className="text-slate-500 dark:text-slate-400">Puntuó en todas:</span>
               <span
-                className="font-extrabold text-right text-emerald-400 max-w-[280px] truncate"
+                className="font-extrabold text-right text-emerald-700 dark:text-emerald-400 max-w-[280px] truncate"
                 title={scoredAllLabel}
               >
                 {scoredAllLabel}
               </span>
             </div>
 
-            <div className="flex justify-between items-center text-xs border-b border-slate-800/50 pb-1.5">
-              <span className="text-slate-400">Mayor racha sumando:</span>
+            <div className="flex justify-between items-center text-xs border-b border-slate-200/80 dark:border-[#2f3644] pb-1.5">
+              <span className="text-slate-500 dark:text-slate-400">Mayor racha sumando:</span>
               <span
-                className="font-extrabold text-blue-400 text-right truncate max-w-[280px]"
+                className="font-extrabold text-blue-700 dark:text-sky-400 text-right truncate max-w-[280px]"
                 title={maxStreakLabel}
               >
                 {maxStreakLabel}
               </span>
             </div>
 
-            <div className="flex justify-between items-center text-xs border-b border-slate-800/50 pb-1.5">
-              <span className="text-slate-400">Mayor racha actual:</span>
+            <div className="flex justify-between items-center text-xs border-b border-slate-200/80 dark:border-[#2f3644] pb-1.5">
+              <span className="text-slate-500 dark:text-slate-400">Mayor racha actual:</span>
               <span
-                className="font-extrabold text-cyan-400 text-right truncate max-w-[280px]"
+                className="font-extrabold text-cyan-700 dark:text-cyan-400 text-right truncate max-w-[280px]"
                 title={activeStreakLabel}
               >
                 {activeStreakLabel}
               </span>
             </div>
 
-            <div className="flex justify-between items-center text-xs border-b border-slate-800/50 pb-1.5">
-              <span className="text-slate-400">Sin puntuar jamás:</span>
+            <div className="flex justify-between items-center text-xs border-b border-slate-200/80 dark:border-[#2f3644] pb-1.5">
+              <span className="text-slate-500 dark:text-slate-400">Sin puntuar jamás:</span>
               <span
-                className="font-extrabold text-red-400 text-right max-w-[280px] truncate"
+                className="font-extrabold text-rose-700 dark:text-rose-400 text-right max-w-[280px] truncate"
                 title={neverScoredLabel}
               >
                 {neverScoredLabel}
@@ -117,9 +117,9 @@ export const InfographicStreaksAndDraftRow = React.memo(function InfographicStre
             </div>
 
             <div className="flex justify-between items-center text-xs">
-              <span className="text-slate-400">Mayor sequía actual:</span>
+              <span className="text-slate-500 dark:text-slate-400">Mayor sequía actual:</span>
               <span
-                className="font-extrabold text-amber-500 text-right truncate max-w-[280px]"
+                className="font-extrabold text-amber-700 dark:text-amber-400 text-right truncate max-w-[280px]"
                 title={maxDroughtLabel}
               >
                 {maxDroughtLabel}
@@ -130,62 +130,62 @@ export const InfographicStreaksAndDraftRow = React.memo(function InfographicStre
       </div>
 
       {/* Rentabilidad del Draft */}
-      <div className="col-span-12 md:col-span-5 bg-slate-900/40 border border-slate-800/50 rounded-2xl p-4 flex flex-col justify-between">
+      <div className="col-span-12 md:col-span-5 bg-slate-50 dark:bg-[#1a1d24] border border-slate-200/90 dark:border-[#2f3644] rounded-2xl p-4 flex flex-col justify-between">
         <div>
-          <h3 className="text-xs font-extrabold text-white uppercase tracking-wider mb-3 flex items-center gap-1.5">
-            <Crown className="w-4 h-4 text-purple-400" />
+          <h3 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider mb-3 flex items-center gap-1.5">
+            <Crown className="w-4 h-4 text-purple-600 dark:text-purple-400" />
             Rentabilidad de Fichajes (Draft)
           </h3>
           <div className="space-y-2.5">
             <div className="space-y-1">
-              <div className="text-[9px] font-bold text-purple-400 uppercase tracking-widest">
+              <div className="text-[9px] font-bold text-purple-700 dark:text-purple-400 uppercase tracking-widest">
                 Chollo del Draft (R. Tardía / Libre):
               </div>
               {bestLatePick ? (
                 (() => {
                   const { name, rondaStr, teamFormatted } = formatDraftHighlight(bestLatePick, leaderboard);
                   return (
-                    <div className="flex items-center justify-between text-xs bg-purple-950/20 border border-purple-900/30 px-2.5 py-1.5 rounded-xl">
+                    <div className="flex items-center justify-between text-xs bg-purple-50 dark:bg-purple-500/12 border border-purple-200/80 dark:border-purple-500/30 px-2.5 py-1.5 rounded-xl">
                       <div className="min-w-0 flex-1 pr-2">
-                        <div className="font-bold text-slate-200 truncate">
+                        <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
                           {name} &lt;{rondaStr}&gt;
                         </div>
-                        <div className="text-[11px] text-slate-300 font-semibold mt-0.5 truncate">
+                        <div className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold mt-0.5 truncate">
                           {teamFormatted}
                         </div>
                       </div>
-                      <span className="font-black text-purple-400 shrink-0">+{bestLatePick.puntos} pts</span>
+                      <span className="font-black text-purple-700 dark:text-purple-300 shrink-0 tabular-nums">+{bestLatePick.puntos} pts</span>
                     </div>
                   );
                 })()
               ) : (
-                <div className="text-[10px] text-slate-500 italic">No hay registros</div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 italic">No hay registros</div>
               )}
             </div>
 
             <div className="space-y-1">
-              <div className="text-[9px] font-bold text-red-400 uppercase tracking-widest">
+              <div className="text-[9px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-widest">
                 Bajo Retorno de Inversión (Rondas 1-3):
               </div>
               {worstEarlyPick ? (
                 (() => {
                   const { name, rondaStr, teamFormatted } = formatDraftHighlight(worstEarlyPick, leaderboard);
                   return (
-                    <div className="flex items-center justify-between text-xs bg-red-950/20 border border-red-900/30 px-2.5 py-1.5 rounded-xl">
+                    <div className="flex items-center justify-between text-xs bg-rose-50 dark:bg-rose-500/12 border border-rose-200/80 dark:border-rose-500/30 px-2.5 py-1.5 rounded-xl">
                       <div className="min-w-0 flex-1 pr-2">
-                        <div className="font-bold text-slate-200 truncate">
+                        <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
                           {name} &lt;{rondaStr}&gt;
                         </div>
-                        <div className="text-[11px] text-slate-300 font-semibold mt-0.5 truncate">
+                        <div className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold mt-0.5 truncate">
                           {teamFormatted}
                         </div>
                       </div>
-                      <span className="font-black text-red-400 shrink-0">{worstEarlyPick.puntos || 0} pts</span>
+                      <span className="font-black text-rose-700 dark:text-rose-300 shrink-0 tabular-nums">{worstEarlyPick.puntos || 0} pts</span>
                     </div>
                   );
                 })()
               ) : (
-                <div className="text-[10px] text-slate-500 italic">No hay registros</div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 italic">No hay registros</div>
               )}
             </div>
           </div>

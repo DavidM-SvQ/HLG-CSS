@@ -3,7 +3,7 @@ import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { FILE_TYPES } from "../../../lib/config/fileTypes";
 import { FileSpreadsheet, RefreshCcw, Save, ExternalLink, Calculator, Trophy, ChevronDown, ChevronRight, Users, AlertTriangle, CheckCircle } from "lucide-react";
-import { useDataStore } from "../../../lib/stores/useDataStore";
+import { useDataStore, isLegacyOwnerSeason } from "../../../lib/stores/useDataStore";
 import { useComputedStore } from "../../../lib/stores/useComputedStore";
 import { useShallow } from "zustand/react/shallow";
 import { parse } from "papaparse";
@@ -383,16 +383,17 @@ export const AdminDatosV2Tab = () => {
             }).filter((row: any) => Object.keys(row).length > 0);
           }
           
-          const season = useDataStore.getState().selectedSeason || "2026";
-          const activeSeason = useDataStore.getState().activeSeason || "2026";
+          const storeState = useDataStore.getState();
+          const season = storeState.selectedSeason || "2026";
           const seasonScopedId = `${season}_${id}`;
           const isoDate = new Date().toISOString();
+          const isLegacySeason = isLegacyOwnerSeason(season, storeState.seasonOptions, storeState.activeSeason);
 
-          // Guardar registro con ámbito de temporada (ej. 2026_resultados)
+          // Guardar registro con ámbito de temporada (ej. 2027_resultados)
           await saveGlobalFile(supabase, seasonScopedId, safeData, isoDate);
 
-          // Si es la temporada activa o 2026, guardar también el registro global/legacy
-          if (season === activeSeason || season === "2026") {
+          // Solo la temporada original 2026 mantiene espejo en el registro legacy sin prefijo
+          if (isLegacySeason) {
             await saveGlobalFile(supabase, id, safeData, isoDate);
           }
 
@@ -401,7 +402,7 @@ export const AdminDatosV2Tab = () => {
             data: safeData,
             updated_at: isoDate,
           });
-          if (season === activeSeason || season === "2026") {
+          if (isLegacySeason) {
             await localforage.setItem(`global_file_${id}`, {
               data: safeData,
               updated_at: isoDate,

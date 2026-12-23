@@ -88,7 +88,7 @@ export const CyclistRacesCard: React.FC<CyclistRacesCardProps> = ({
               onClick={() => setRaceFilter("all")}
               className={cn(
                 "px-2.5 py-1 rounded-md font-bold transition-all cursor-pointer",
-                raceFilter === "all" ? "bg-neutral-900 text-white shadow-2xs" : "text-neutral-600 hover:bg-neutral-100"
+                raceFilter === "all" ? "bg-neutral-900 dark:bg-amber-400 text-white dark:text-slate-950 shadow-2xs" : "text-neutral-600 hover:bg-neutral-100"
               )}
             >
               Todas ({raceBreakdown.length})

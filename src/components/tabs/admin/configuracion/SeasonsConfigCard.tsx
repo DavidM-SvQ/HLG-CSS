@@ -100,32 +100,32 @@ export const SeasonsConfigCard = React.memo(function SeasonsConfigCard({
           </div>
         </div>
 
-        <div className="p-4 bg-neutral-900 text-white rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-inner">
+        <div className="p-4 bg-slate-50 dark:bg-[#21252f] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-[#2f3644] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="p-1.5 bg-neutral-800 rounded-lg text-amber-400">
+            <div className="p-1.5 bg-amber-100 dark:bg-amber-400/15 border border-amber-200/80 dark:border-amber-400/30 rounded-lg text-amber-700 dark:text-amber-400">
               <Eye className="w-4 h-4" />
             </div>
             <div>
-              <h4 className="text-xs font-bold text-neutral-200 uppercase tracking-wider">
+              <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
                 Vista Previa del Desplegable en la Cabecera Superior
               </h4>
-              <p className="text-xs text-neutral-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Así verán los usuarios las opciones visibles en la barra de navegación:
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 bg-neutral-800 border border-neutral-700 rounded-lg px-3 py-1.5 w-fit">
-            <Calendar className="w-3.5 h-3.5 text-neutral-400" />
-            <span className="text-xs text-neutral-400 font-medium">Temp:</span>
+          <div className="flex items-center gap-2 bg-white dark:bg-[#1a1d24] border border-slate-200 dark:border-[#343b4a] rounded-lg px-3 py-1.5 w-fit shadow-2xs">
+            <Calendar className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Temp:</span>
             <select
-              className="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer"
+              className="bg-transparent text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-none cursor-pointer"
               defaultValue={activeSeasonConfig}
             >
               {seasonOptionsConfig
                 .filter((o) => o.visible)
                 .map((opt) => (
-                  <option key={opt.id} value={opt.id} className="text-neutral-900">
+                  <option key={opt.id} value={opt.id} className="bg-white dark:bg-[#1a1d24] text-slate-900 dark:text-slate-100">
                     {opt.label}
                   </option>
                 ))}

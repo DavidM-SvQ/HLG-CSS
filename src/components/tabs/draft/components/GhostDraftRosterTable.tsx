@@ -124,12 +124,12 @@ export const GhostDraftRosterTable = ({ flatRows }: { flatRows: any[] }) => {
                           <span className="text-[9px] font-bold text-neutral-400 group-hover:text-amber-600 flex items-center gap-0.5 mt-0.5 uppercase tracking-wider">¿Qué si...? <HelpCircle className="w-2.5 h-2.5" /></span>
                         </SheetTrigger>
                         <SheetContent className="sm:max-w-md w-full p-0 overflow-hidden flex flex-col">
-                          <div className="bg-neutral-900 px-5 py-6 shrink-0">
-                            <h4 className="font-bold text-white text-lg flex items-center gap-2">
+                          <div className="bg-slate-50 dark:bg-[#21252f] border-b border-slate-200 dark:border-[#2f3644] px-5 py-6 shrink-0">
+                            <h4 className="font-bold text-slate-900 dark:text-slate-50 text-lg flex items-center gap-2">
                               Simulador "¿Y si...?"
                             </h4>
-                            <p className="text-neutral-400 text-sm mt-2 leading-relaxed">
-                              En la elección <strong>#{row.pickNumber}</strong>, en lugar de a <strong className="text-white">{row.original}</strong> ({row.originalPoints} pts), podrías haber elegido a:
+                            <p className="text-slate-600 dark:text-slate-400 text-sm mt-2 leading-relaxed">
+                              En la elección <strong>#{row.pickNumber}</strong>, en lugar de a <strong className="text-slate-900 dark:text-white">{row.original}</strong> ({row.originalPoints} pts), podrías haber elegido a:
                             </p>
                           </div>
                           <div className="bg-white flex-1 overflow-y-auto">

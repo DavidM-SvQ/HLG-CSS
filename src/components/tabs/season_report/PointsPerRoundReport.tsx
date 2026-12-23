@@ -3,6 +3,7 @@ import { Grid } from "lucide-react";
 import { ReportCard } from "../../ui/ReportCard";
 import { cn } from "../../../lib/utils";
 import { Tooltip, TooltipTrigger, TooltipContent } from "../../ui/tooltip";
+import { useTheme } from "../../../lib/theme/ThemeContext";
 
 interface PointsPerRoundReportProps {
   monthReportData: any;
@@ -13,6 +14,7 @@ export const PointsPerRoundReport: React.FC<PointsPerRoundReportProps> = ({
   monthReportData,
   monthsText,
 }) => {
+  const { isDark } = useTheme();
   const ref5 = useRef<HTMLDivElement>(null);
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -28,19 +30,25 @@ export const PointsPerRoundReport: React.FC<PointsPerRoundReportProps> = ({
         const isMin = pts > 0 && pts === monthReportData.roundStats[round]?.min;
         const isZero = pts === 0;
 
-        let cellStyle = {};
+        let cellStyle: React.CSSProperties = {};
         if (isZero) {
-          cellStyle = { backgroundColor: '#fee2e2' }; // red-100
+          cellStyle = isDark
+            ? { backgroundColor: "rgba(239, 68, 68, 0.16)", color: "#fca5a5" }
+            : { backgroundColor: "#fee2e2" };
         } else if (isMax) {
-          cellStyle = { backgroundColor: '#dcfce7', color: '#166534', fontWeight: 'bold' };
+          cellStyle = isDark
+            ? { backgroundColor: "rgba(34, 197, 94, 0.22)", color: "#86efac", fontWeight: "bold" }
+            : { backgroundColor: "#dcfce7", color: "#166534", fontWeight: "bold" };
         } else if (isMin) {
-          cellStyle = { backgroundColor: '#fef9c3', color: '#854d0e' };
+          cellStyle = isDark
+            ? { backgroundColor: "rgba(250, 204, 21, 0.18)", color: "#fde047" }
+            : { backgroundColor: "#fef9c3", color: "#854d0e" };
         }
 
         const cyclists = monthReportData.roundTeamCyclistDetails?.[round]?.[team] || [];
 
         const cellContent = (
-          <span className={cn("cursor-default inline-block px-1 py-0.5 rounded", isZero ? "text-red-400" : "text-neutral-900")}>
+          <span className={cn("cursor-default inline-block px-1 py-0.5 rounded", isZero ? "text-red-500 dark:text-red-300" : (!isMax && !isMin ? "text-neutral-900" : ""))}>
             {pts > 0 ? pts : "0"}
           </span>
         );
@@ -105,7 +113,7 @@ export const PointsPerRoundReport: React.FC<PointsPerRoundReportProps> = ({
         </tr>
       );
     });
-  }, [monthReportData]);
+  }, [monthReportData, isDark]);
 
   if (!monthReportData) return null;
 

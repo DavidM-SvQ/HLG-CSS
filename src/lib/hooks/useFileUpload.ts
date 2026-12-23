@@ -1,4 +1,4 @@
-import { useDataStore } from "../stores/useDataStore";
+import { useDataStore, isLegacyOwnerSeason } from "../stores/useDataStore";
 import { useShallow } from "zustand/react/shallow";
 import { AppState } from "../types";
 import { useAuth } from "../auth/AuthContext";
@@ -9,10 +9,11 @@ import { saveGlobalFile } from "../supabaseStorage";
 import { FILE_TYPES } from "../config/fileTypes";
 
 export function useFileUpload(isSupabaseConfigured: boolean) {
-  const { setFiles, selectedSeason, activeSeason } = useDataStore(useShallow((s) => ({
+  const { setFiles, selectedSeason, activeSeason, seasonOptions } = useDataStore(useShallow((s) => ({
     setFiles: s.setFiles,
     selectedSeason: s.selectedSeason,
     activeSeason: s.activeSeason,
+    seasonOptions: s.seasonOptions,
   })));
   const { user } = useAuth();
 
@@ -70,13 +71,14 @@ export function useFileUpload(isSupabaseConfigured: boolean) {
                 [id]: { ...prev[id], loading: true },
               }));
 
+              const shouldMirrorLegacy = isLegacyOwnerSeason(season, seasonOptions, activeSeason);
               const isoDate = new Date().toISOString();
               if (navigator.onLine && isSupabaseConfigured && user) {
                 // Upsert season-scoped record
                 await saveGlobalFile(supabase, seasonScopedId, parsedData, isoDate);
 
-                // If active season, also update legacy record for seamless backwards compatibility
-                if (season === activeSeason || season === "2026") {
+                // Only the legacy 2026 owner mirrors to unprefixed record so newer seasons stay strictly isolated
+                if (shouldMirrorLegacy) {
                   await saveGlobalFile(supabase, id, parsedData, isoDate);
                 }
               }
@@ -86,7 +88,7 @@ export function useFileUpload(isSupabaseConfigured: boolean) {
                 data: parsedData,
                 updated_at: isoDate,
               });
-              if (season === activeSeason || season === "2026") {
+              if (shouldMirrorLegacy) {
                 await localforage.setItem(`global_file_${id}`, {
                   data: parsedData,
                   updated_at: isoDate,

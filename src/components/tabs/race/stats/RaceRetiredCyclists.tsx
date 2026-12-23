@@ -119,34 +119,34 @@ export const RaceRetiredCyclists = ({
         >
           <div className="table-responsive-wrapper min-h-[300px] overflow-auto w-full h-full crosshair-container">
             <table className="w-full min-w-[600px] text-sm text-left border-collapse mx-auto">
-              <thead className="bg-[#1e293b] text-white border-b border-neutral-200 text-[10px] font-bold uppercase tracking-wider sticky top-0 z-10 select-none">
+              <thead className="bg-slate-100 dark:bg-[#21252f] text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-[#2f3644] text-[10px] font-bold uppercase tracking-wider sticky top-0 z-10 select-none">
                 <tr>
                   <th 
-                    className="px-4 py-3 min-w-[140px] cursor-pointer hover:bg-slate-700 transition-colors"
+                    className="px-4 py-3 min-w-[140px] cursor-pointer hover:bg-slate-200/70 dark:hover:bg-[#2c3240] transition-colors"
                     onClick={() => requestSort("ciclista")}
                   >
                     Ciclista &lt;Ronda&gt; {getSortIcon("ciclista")}
                   </th>
                   <th 
-                    className="px-4 py-3 min-w-[140px] cursor-pointer hover:bg-slate-700 transition-colors"
+                    className="px-4 py-3 min-w-[140px] cursor-pointer hover:bg-slate-200/70 dark:hover:bg-[#2c3240] transition-colors"
                     onClick={() => requestSort("equipo")}
                   >
                     Equipo [#Orden] {getSortIcon("equipo")}
                   </th>
                   <th 
-                    className="px-4 py-3 text-center cursor-pointer hover:bg-slate-700 transition-colors"
+                    className="px-4 py-3 text-center cursor-pointer hover:bg-slate-200/70 dark:hover:bg-[#2c3240] transition-colors"
                     onClick={() => requestSort("status")}
                   >
                     Estado {getSortIcon("status")}
                   </th>
                   <th 
-                    className="px-4 py-3 text-center cursor-pointer hover:bg-slate-700 transition-colors"
+                    className="px-4 py-3 text-center cursor-pointer hover:bg-slate-200/70 dark:hover:bg-[#2c3240] transition-colors"
                     onClick={() => requestSort("tempPoints")}
                   >
                     Ptos Temp. {getSortIcon("tempPoints")}
                   </th>
                   <th 
-                    className="px-4 py-3 text-center cursor-pointer hover:bg-slate-700 transition-colors"
+                    className="px-4 py-3 text-center cursor-pointer hover:bg-slate-200/70 dark:hover:bg-[#2c3240] transition-colors"
                     onClick={() => requestSort("racePoints")}
                   >
                     Ptos Carrera {getSortIcon("racePoints")}

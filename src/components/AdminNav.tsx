@@ -1,9 +1,11 @@
 import React from 'react';
 import { FileSpreadsheet, List, Flag, Clock, Trophy, Beaker, Cloud, Settings } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { PixelCrown } from './ui/PixelArtIcons';
 
 type AdminTabId =
   | "configuracion"
+  | "hall-of-fame"
   | "datos"
   | "datos-v2"
   | "gestion-startlists"
@@ -20,6 +22,7 @@ interface AdminNavProps {
 
 const ADMIN_TABS: { id: AdminTabId; label: string; icon: React.ComponentType<{ className?: string }>; accent?: "emerald" | "purple" }[] = [
   { id: "configuracion", label: "Configuración", icon: Settings },
+  { id: "hall-of-fame", label: "Salón de la Fama", icon: PixelCrown },
   { id: "datos-v2", label: "Datos v2 (Sheets)", icon: Cloud, accent: "emerald" },
   { id: "gestion-startlists", label: "Gestor de startlist", icon: List },
   { id: "reporte-carrera", label: "Reporte carrera", icon: Flag },

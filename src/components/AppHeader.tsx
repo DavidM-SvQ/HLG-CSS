@@ -1,10 +1,11 @@
 import React, { useMemo } from 'react';
-import { Trophy, Clock, LogOut, LogIn, Calendar, Sun, Moon, RefreshCw, WifiOff } from 'lucide-react';
+import { Clock, LogOut, LogIn, Calendar, Sun, Moon, RefreshCw, WifiOff } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useAuth } from '../lib/auth/AuthContext';
 import { useDataStore } from '../lib/stores/useDataStore';
 import { useTheme } from '../lib/theme/ThemeContext';
 import { Button } from "./ui/button";
+import { PixelCyclistEmblem } from "./ui/PixelArtIcons";
 import { useShallow } from "zustand/react/shallow";
 
 interface AppHeaderProps {
@@ -63,8 +64,8 @@ export function AppHeader({
       <div className="max-w-7xl mx-auto px-4 md:px-6 py-3 md:py-3.5 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 md:gap-0">
         <div className="flex items-center justify-between w-full md:w-auto">
           <div className="flex items-center gap-2.5 md:gap-3 min-w-0">
-            <div className="bg-slate-900 dark:bg-amber-400 p-2 rounded-lg shrink-0 shadow-2xs">
-              <Trophy className="w-5 h-5 md:w-5 md:h-5 text-amber-400 dark:text-slate-950" />
+            <div className="bg-amber-50 dark:bg-[#242934] border border-amber-300/80 dark:border-amber-400/35 p-1.5 rounded-xl shrink-0 shadow-2xs flex items-center justify-center">
+              <PixelCyclistEmblem className="w-7 h-7" title="Fantasy Ciclismo HLG" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -83,7 +84,7 @@ export function AppHeader({
                     "text-[9px] md:text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded shrink-0",
                     view === "admin"
                       ? "bg-purple-100 dark:bg-purple-500/20 text-purple-800 dark:text-purple-300"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300",
+                      : "bg-slate-100 dark:bg-[#242934] text-slate-700 dark:text-slate-300",
                   )}
                 >
                   {view === "admin"
@@ -130,13 +131,13 @@ export function AppHeader({
               onClick={toggleTheme}
               aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
               title={isDark ? "Modo claro" : "Modo oscuro"}
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800 text-slate-700 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg border border-slate-200 dark:border-[#343b4a] bg-slate-100/80 dark:bg-[#242934] text-slate-700 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-[#2e3442] transition-colors cursor-pointer"
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
             {/* Mobile Season Selector */}
-            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1">
+            <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#242934] border border-slate-200 dark:border-[#343b4a] rounded-lg px-2 py-1">
               <Calendar className="w-3 h-3 text-slate-500 dark:text-slate-400 shrink-0" />
               <select
                 value={selectedSeason}
@@ -145,7 +146,7 @@ export function AppHeader({
                 className="bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer max-w-[115px] truncate"
               >
                 {visibleOptions.map((opt) => (
-                  <option key={opt.id} value={opt.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                  <option key={opt.id} value={opt.id} className="bg-white dark:bg-[#1a1d24] text-slate-900 dark:text-slate-100">
                     {opt.label}
                   </option>
                 ))}
@@ -155,7 +156,7 @@ export function AppHeader({
             {user ? (
               <Button variant="ghost" size="icon"
                 onClick={handleLogout}
-                className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-500 dark:text-slate-400 transition-colors"
+                className="p-1.5 hover:bg-slate-100 dark:hover:bg-[#242934] rounded-lg text-slate-500 dark:text-slate-400 transition-colors"
                 title="Cerrar Sesión"
               >
                 <LogOut className="w-4 h-4" />
@@ -182,7 +183,7 @@ export function AppHeader({
 
         <div className="flex items-center w-full md:w-auto justify-between md:justify-end gap-2.5 overflow-x-auto pb-0.5 md:pb-0">
           {/* Desktop Season Selector */}
-          <div className="hidden md:flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/90 border border-slate-200/90 dark:border-slate-700/80 rounded-lg px-2.5 py-1.5 shrink-0">
+          <div className="hidden md:flex items-center gap-1.5 bg-slate-100 dark:bg-[#242934] border border-slate-200/90 dark:border-[#343b4a] rounded-lg px-2.5 py-1.5 shrink-0">
             <Calendar className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Temp:</span>
             <select
@@ -192,7 +193,7 @@ export function AppHeader({
               className="bg-transparent text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-none cursor-pointer pr-1 max-w-[200px]"
             >
               {visibleOptions.map((opt) => (
-                <option key={opt.id} value={opt.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option key={opt.id} value={opt.id} className="bg-white dark:bg-[#1a1d24] text-slate-900 dark:text-slate-100">
                   {opt.label}
                 </option>
               ))}
@@ -205,7 +206,7 @@ export function AppHeader({
             onClick={toggleTheme}
             aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
             title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-slate-100/90 dark:bg-slate-800/90 text-slate-700 dark:text-amber-300 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200/90 dark:border-[#343b4a] bg-slate-100/90 dark:bg-[#242934] text-slate-700 dark:text-amber-300 hover:bg-slate-200/80 dark:hover:bg-[#2e3442] text-xs font-semibold transition-colors cursor-pointer shrink-0"
           >
             {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             <span>{isDark ? "Claro" : "Oscuro"}</span>
@@ -214,7 +215,7 @@ export function AppHeader({
           {isAdmin && (
             <nav
               aria-label="Cambiar vista"
-              className="flex items-center bg-slate-100 dark:bg-slate-800/90 border border-slate-200/70 dark:border-slate-700/70 p-1 rounded-lg w-full md:w-auto shrink-0 gap-0.5"
+              className="flex items-center bg-slate-100 dark:bg-[#242934] border border-slate-200/70 dark:border-[#343b4a] p-1 rounded-lg w-full md:w-auto shrink-0 gap-0.5"
             >
               <button
                 type="button"
@@ -222,7 +223,7 @@ export function AppHeader({
                 className={cn(
                   "px-3 py-1 text-xs font-semibold rounded-md transition-all flex-1 md:flex-none text-center cursor-pointer",
                   view === "public"
-                    ? "bg-white dark:bg-slate-900 shadow-xs text-slate-900 dark:text-amber-300"
+                    ? "bg-white dark:bg-[#1a1d24] shadow-xs text-slate-900 dark:text-amber-300"
                     : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200",
                 )}
               >
@@ -234,7 +235,7 @@ export function AppHeader({
                 className={cn(
                   "px-3 py-1 text-xs font-semibold rounded-md transition-all flex-1 md:flex-none text-center cursor-pointer",
                   view === "admin"
-                    ? "bg-white dark:bg-slate-900 shadow-xs text-purple-700 dark:text-purple-300"
+                    ? "bg-white dark:bg-[#1a1d24] shadow-xs text-purple-700 dark:text-purple-300"
                     : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200",
                 )}
               >
@@ -258,13 +259,13 @@ export function AppHeader({
                   <img
                     src={user.user_metadata.avatar_url}
                     alt=""
-                    className="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700"
+                    className="w-8 h-8 rounded-full border border-slate-200 dark:border-[#343b4a]"
                     referrerPolicy="no-referrer"
                   />
                 )}
                 <Button variant="ghost" size="sm"
                   onClick={handleLogout}
-                  className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-500 dark:text-slate-400 transition-colors"
+                  className="p-2 hover:bg-slate-100 dark:hover:bg-[#242934] rounded-lg text-slate-500 dark:text-slate-400 transition-colors"
                   title="Cerrar Sesión"
                 >
                   <LogOut className="w-4 h-4" />

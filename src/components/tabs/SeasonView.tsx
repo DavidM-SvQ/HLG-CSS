@@ -64,7 +64,7 @@ export const SeasonView = () => {
         {/* Season Sub-tabs Navigation & Race Progress */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-4 md:mb-6">
           {/* Sub-tabs Navigation */}
-          <div className="flex bg-slate-200/75 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 p-1 rounded-xl w-full sm:w-auto overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] gap-1">
+          <div className="flex bg-slate-200/75 dark:bg-[#242934] border border-slate-200/80 dark:border-[#343b4a] p-1 rounded-xl w-full sm:w-auto overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] gap-1">
             {[
               { id: "puntos", label: "Puntos", icon: BarChart3 },
               { id: "victorias", label: "Victorias", icon: Trophy },
@@ -76,8 +76,8 @@ export const SeasonView = () => {
                 className={cn(
                   "flex-1 sm:flex-none flex items-center justify-center gap-1.5 md:gap-2 px-4 sm:px-6 py-2 rounded-lg font-bold text-xs md:text-sm transition-all duration-150 whitespace-nowrap cursor-pointer",
                   seasonSubTab === tab.id
-                    ? "bg-white dark:bg-slate-900 text-slate-950 dark:text-amber-300 shadow-xs"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-slate-700/50"
+                    ? "bg-white dark:bg-[#1a1d24] text-slate-950 dark:text-amber-300 shadow-xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-[#2c3240]"
                 )}
               >
                 <tab.icon className={cn("w-3.5 h-3.5 md:w-4 md:h-4", seasonSubTab === tab.id && "text-amber-600 dark:text-amber-400")} />
@@ -87,7 +87,7 @@ export const SeasonView = () => {
           </div>
 
           {/* Carreras Terminadas Metric */}
-          <div className="flex items-center gap-3 px-4 py-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs self-start sm:self-auto">
+          <div className="flex items-center gap-3 px-4 py-2 bg-white dark:bg-[#1a1d24] rounded-xl border border-slate-200 dark:border-[#2f3644] shadow-2xs self-start sm:self-auto">
             <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-400/15 text-amber-700 dark:text-amber-400 flex items-center justify-center font-bold shrink-0 border border-amber-200/70 dark:border-amber-400/30">
               <Flag className="w-4 h-4" />
             </div>
