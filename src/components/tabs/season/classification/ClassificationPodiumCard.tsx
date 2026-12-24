@@ -3,6 +3,8 @@ import { Crown, Medal, Trophy, TrendingUp, TrendingDown, Minus, Sparkles } from 
 import { cn } from "../../../../lib/utils";
 import { formatNumberSpanish } from "../../../../lib/data-processing";
 import { EnrichedTeam } from "./types";
+import { useIsMyTeam } from "../../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../../ui/MyTeamBadge";
 
 export interface ClassificationPodiumCardProps {
   team: EnrichedTeam | undefined;
@@ -13,11 +15,13 @@ export const ClassificationPodiumCard: React.FC<ClassificationPodiumCardProps> =
   team,
   position,
 }) => {
+  const isMyTeamFn = useIsMyTeam();
   if (!team) return null;
 
   const isFirst = position === 1;
   const isSecond = position === 2;
   const isThird = position === 3;
+  const isMyTeam = isMyTeamFn(team.nombreEquipo, (team as any).jugador);
 
   return (
     <div
@@ -28,7 +32,8 @@ export const ClassificationPodiumCard: React.FC<ClassificationPodiumCardProps> =
           ? "order-1 sm:order-2 bg-linear-to-b from-amber-500/10 via-amber-50/50 to-white border-amber-300 shadow-md p-5 sm:-translate-y-2"
           : isSecond
           ? "order-2 sm:order-1 bg-linear-to-b from-slate-500/10 via-slate-50/50 to-white border-slate-200 shadow-xs p-4 sm:translate-y-1"
-          : "order-3 sm:order-3 bg-linear-to-b from-orange-500/10 via-orange-50/50 to-white border-orange-200 shadow-xs p-4 sm:translate-y-2"
+          : "order-3 sm:order-3 bg-linear-to-b from-orange-500/10 via-orange-50/50 to-white border-orange-200 shadow-xs p-4 sm:translate-y-2",
+        isMyTeam && "ring-2 ring-amber-400/90 border-amber-400"
       )}
     >
       {/* Top badge */}
@@ -59,12 +64,13 @@ export const ClassificationPodiumCard: React.FC<ClassificationPodiumCardProps> =
       <div className="mb-3">
         <h4
           className={cn(
-            "font-extrabold text-neutral-800 line-clamp-1 tracking-tight",
+            "font-extrabold text-neutral-800 tracking-tight flex items-center gap-1.5 min-w-0",
             isFirst ? "text-lg sm:text-xl" : "text-base sm:text-lg"
           )}
           title={team.nombreEquipo}
         >
-          {team.nombreEquipo}
+          {isMyTeam && <MyTeamBadge compact />}
+          <span className="truncate">{team.nombreEquipo}</span>
         </h4>
       </div>
 

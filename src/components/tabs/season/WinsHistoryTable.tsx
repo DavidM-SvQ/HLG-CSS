@@ -14,6 +14,8 @@ import { Input } from "../../ui/input";
 import { MultiSelectDropdown } from "../../ui/MultiSelectDropdown";
 import { EvolutionDateFilter } from "./EvolutionDateFilter";
 import { useTheme } from "../../../lib/theme/ThemeContext";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 export function WinsHistoryTable() {
   const context = useContext(SeasonViewContext)!;
@@ -38,6 +40,7 @@ export function WinsHistoryTable() {
   const expandedWrapperRef = React.useRef<HTMLDivElement>(null);
   
   const { mobileTableView } = useTheme();
+  const isMyTeamFn = useIsMyTeam();
   const [isMobile, setIsMobile] = useState(false);
   
   useEffect(() => {
@@ -326,7 +329,7 @@ export function WinsHistoryTable() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y md:divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 block md:table-row-group">
+              <tbody className="divide-y md:divide-neutral-50/50 block md:table-row-group">
                 {filteredHistoryRaces.length === 0 ? (
                   <tr className="block flex items-center justify-center">
                     <td colSpan={4} className="px-6 py-8 text-center text-neutral-500 w-full block">
@@ -337,9 +340,17 @@ export function WinsHistoryTable() {
                     // BYPASS VIRTUALIZER
                     (isWinsHistoryCopying === "full" ? filteredHistoryRaces : typeof isWinsHistoryCopying === 'string' && isWinsHistoryCopying.startsWith('p') ? filteredHistoryRaces.slice((parseInt(isWinsHistoryCopying.substring(1)) - 1) * 50, parseInt(isWinsHistoryCopying.substring(1)) * 50) : filteredHistoryRaces).map((item, idx) => {
                       const { race, winnerTeamName, winnerDisplayName, winnerPoints, date } = item;
+                      const isMyTeam = isMyTeamFn(winnerTeamName, winnerDisplayName);
                       return (
-                        <tr key={race} data-index={idx} className="hover:bg-neutral-50 transition-colors wins-history-row flex flex-col md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100">
-                          <td className="px-4 py-3 md:px-6 md:py-4 flex justify-between items-center md:table-cell gap-4 rounded-t-xl md:rounded-none bg-neutral-50/50 md:bg-transparent">
+                        <tr
+                          key={race}
+                          data-index={idx}
+                          className={cn(
+                            "transition-colors wins-history-row flex flex-col md:table-row border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100",
+                            isMyTeam ? MY_TEAM_ROW_CLASS : "bg-white hover:bg-neutral-50"
+                          )}
+                        >
+                          <td className={cn("px-4 py-3 md:px-6 md:py-4 flex justify-between items-center md:table-cell gap-4 rounded-t-xl md:rounded-none", !isMyTeam && "bg-neutral-50/50 md:bg-transparent")}>
                             <span className="text-xs font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Fecha</span>
                             <span className="text-neutral-500 font-mono tabular-nums text-sm md:text-xs bg-white md:bg-transparent px-2 py-1 md:p-0 rounded border md:border-0 border-neutral-200 shrink-0">{date}</span>
                           </td>
@@ -359,7 +370,8 @@ export function WinsHistoryTable() {
                           <td className="px-4 py-3 md:px-6 md:py-4 flex justify-between items-center md:table-cell text-right">
                             <span className="text-xs font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Equipo Ganador</span>
                             {winnerTeamName ? (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 md:px-2.5 md:py-1 rounded-full bg-yellow-50 text-yellow-700 font-bold text-xs border border-yellow-100 shadow-sm md:shadow-none whitespace-nowrap overflow-hidden text-ellipsis truncate max-w-[200px] md:max-w-none">
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 md:px-2.5 md:py-1 rounded-full bg-yellow-50 text-yellow-700 font-bold text-xs border border-yellow-100 shadow-sm md:shadow-none whitespace-nowrap overflow-hidden text-ellipsis truncate max-w-[220px] md:max-w-none">
+                                {isMyTeam && <MyTeamBadge compact />}
                                 <Trophy className="w-3.5 h-3.5 shrink-0" />
                                 {winnerDisplayName || winnerTeamName}
                               </span>
@@ -400,9 +412,19 @@ export function WinsHistoryTable() {
 
                       if (isHiddenVisual) return null;
 
+                      const isMyTeam = isMyTeamFn(winnerTeamName, winnerDisplayName);
+
                       return (
-                        <tr key={race} data-index={virtualRow.index} ref={rowVirtualizer.measureElement} className="hover:bg-neutral-50 transition-colors wins-history-row flex flex-col md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100">
-                          <td className="px-4 py-3 md:px-6 md:py-4 flex justify-between items-center md:table-cell gap-4 rounded-t-xl md:rounded-none bg-neutral-50/50 md:bg-transparent">
+                        <tr
+                          key={race}
+                          data-index={virtualRow.index}
+                          ref={rowVirtualizer.measureElement}
+                          className={cn(
+                            "transition-colors wins-history-row flex flex-col md:table-row border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100",
+                            isMyTeam ? MY_TEAM_ROW_CLASS : "bg-white hover:bg-neutral-50"
+                          )}
+                        >
+                          <td className={cn("px-4 py-3 md:px-6 md:py-4 flex justify-between items-center md:table-cell gap-4 rounded-t-xl md:rounded-none", !isMyTeam && "bg-neutral-50/50 md:bg-transparent")}>
                             <span className="text-xs font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Fecha</span>
                             <span className="text-neutral-500 font-mono tabular-nums text-sm md:text-xs bg-white md:bg-transparent px-2 py-1 md:p-0 rounded border md:border-0 border-neutral-200 shrink-0">{date}</span>
                           </td>
@@ -422,7 +444,8 @@ export function WinsHistoryTable() {
                           <td className="px-4 py-3 md:px-6 md:py-4 flex justify-between items-center md:table-cell text-right">
                             <span className="text-xs font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Equipo Ganador</span>
                             {winnerTeamName ? (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 md:px-2.5 md:py-1 rounded-full bg-yellow-50 text-yellow-700 font-bold text-xs border border-yellow-100 shadow-sm md:shadow-none whitespace-nowrap overflow-hidden text-ellipsis truncate max-w-[200px] md:max-w-none">
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 md:px-2.5 md:py-1 rounded-full bg-yellow-50 text-yellow-700 font-bold text-xs border border-yellow-100 shadow-sm md:shadow-none whitespace-nowrap overflow-hidden text-ellipsis truncate max-w-[220px] md:max-w-none">
+                                {isMyTeam && <MyTeamBadge compact />}
                                 <Trophy className="w-3.5 h-3.5 shrink-0" />
                                 <span className="truncate">{winnerDisplayName}</span>
                               </span>
@@ -473,13 +496,22 @@ export function WinsHistoryTable() {
                       <th className="px-6 py-4 font-bold text-right">Puntos</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y md:divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 block md:table-row-group">
+                  <tbody className="divide-y md:divide-neutral-50/50 block md:table-row-group">
                     {expandedPaddingTop > 0 && <tr className="hidden md:table-row"><td style={{height: `${expandedPaddingTop}px`}} colSpan={4} /></tr>}
                     {virtualExpandedItems.map((virtualRow) => {
                       const row = filteredHistoryRaces[virtualRow.index];
+                      const isMyTeam = isMyTeamFn(row.winnerTeamName, row.winnerDisplayName);
                       return (
-                        <tr key={virtualRow.index} data-index={virtualRow.index} ref={rowExpandedVirtualizer.measureElement} className="hover:bg-neutral-50 transition-colors flex flex-col md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100">
-                          <td className="px-4 py-3 md:px-6 md:py-4 flex justify-between items-center md:table-cell gap-4 rounded-t-xl md:rounded-none bg-neutral-50/50 md:bg-transparent">
+                        <tr
+                          key={virtualRow.index}
+                          data-index={virtualRow.index}
+                          ref={rowExpandedVirtualizer.measureElement}
+                          className={cn(
+                            "transition-colors flex flex-col md:table-row border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100",
+                            isMyTeam ? MY_TEAM_ROW_CLASS : "bg-white hover:bg-neutral-50"
+                          )}
+                        >
+                          <td className={cn("px-4 py-3 md:px-6 md:py-4 flex justify-between items-center md:table-cell gap-4 rounded-t-xl md:rounded-none", !isMyTeam && "bg-neutral-50/50 md:bg-transparent")}>
                             <span className="text-xs font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Fecha</span>
                             <span className="text-neutral-600 font-mono tabular-nums text-sm md:text-base border md:border-none border-neutral-200 px-2 py-1 md:p-0 rounded bg-white md:bg-transparent">{row.date}</span>
                           </td>
@@ -500,7 +532,8 @@ export function WinsHistoryTable() {
                           <td className="px-4 py-3 md:px-6 md:py-4 flex justify-between items-center md:table-cell text-right">
                             <span className="text-xs font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Ganador</span>
                             {row.winnerTeamName ? (
-                              <span className="inline-flex items-center gap-2 px-3 py-1.5 md:px-3 md:py-1 rounded-full text-sm font-bold bg-yellow-50 text-yellow-700 border border-yellow-100 max-w-[200px] md:max-w-none shadow-sm md:shadow-none">
+                              <span className="inline-flex items-center gap-2 px-3 py-1.5 md:px-3 md:py-1 rounded-full text-sm font-bold bg-yellow-50 text-yellow-700 border border-yellow-100 max-w-[220px] md:max-w-none shadow-sm md:shadow-none">
+                                {isMyTeam && <MyTeamBadge compact />}
                                 <Trophy className="w-4 h-4 md:w-3 md:h-3 shrink-0" />
                                 <span className="truncate">{row.winnerDisplayName}</span>
                               </span>

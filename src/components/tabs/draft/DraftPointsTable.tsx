@@ -8,6 +8,8 @@ import { useDraftStats } from './hooks/useDraftStats';
 import { Button } from "../../ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip";
 import { VirtualizedTableBody } from "../../ui/VirtualizedTableBody";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS, MY_TEAM_STICKY_CELL_CLASS } from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 interface DraftPointsTableProps {
   files: AppState;
@@ -48,6 +50,7 @@ export const DraftPointsTable: React.FC<DraftPointsTableProps> = ({
   teamToPlayerMap,
   cyclistMetadata
 }) => {
+  const isMyTeamFn = useIsMyTeam();
   const { availableMonths, availableCategories, availableTeams, draftData, allRounds, teamSummaries } = useDraftStats({
     files,
     leaderboard,
@@ -216,16 +219,20 @@ export const DraftPointsTable: React.FC<DraftPointsTableProps> = ({
     const teamTotal = rounds.reduce((sum, r) => sum + (teamRoundData[teamName][r] || 0), 0);
     const order = teamOrderMap[teamName] || "-";
     const player = teamToPlayerMap[teamName];
+    const isMyTeam = isMyTeamFn(teamName, player);
 
     return (
-      <tr key={teamName} className="hover:bg-blue-50/30 transition-colors group">
-        <td className="px-4 py-3 lg:py-1.5 font-mono tabular-nums text-neutral-400 sticky left-0 z-20 bg-white group-hover:bg-blue-50/50" style={{ width: "40px", minWidth: "40px" }}>
+      <tr key={teamName} className={cn("transition-colors group", isMyTeam ? MY_TEAM_ROW_CLASS : "hover:bg-blue-50/30")}>
+        <td className={cn("px-4 py-3 lg:py-1.5 font-mono tabular-nums text-neutral-400 sticky left-0 z-20", isMyTeam ? MY_TEAM_STICKY_CELL_CLASS : "bg-white group-hover:bg-blue-50/50")} style={{ width: "40px", minWidth: "40px" }}>
           <div className="flex items-center justify-center">
             <span className="w-4 inline-block text-center">{order}</span>
           </div>
         </td>
-        <td className="px-4 py-3 lg:py-1.5 font-bold text-neutral-900 border-l border-neutral-100 truncate sticky left-[40px] z-20 bg-white group-hover:bg-blue-50/50 shadow-[4px_0_10px_-4px_rgba(0,0,0,0.1)]" style={{ width: "110px", maxWidth: "110px", minWidth: "110px" }} title={teamName}>
-          {teamName}
+        <td className={cn("px-4 py-3 lg:py-1.5 font-bold text-neutral-900 border-l border-neutral-100 truncate sticky left-[40px] z-20 shadow-[4px_0_10px_-4px_rgba(0,0,0,0.1)]", isMyTeam ? MY_TEAM_STICKY_CELL_CLASS : "bg-white group-hover:bg-blue-50/50")} style={{ width: "125px", maxWidth: "125px", minWidth: "125px" }} title={teamName}>
+          <span className="inline-flex items-center gap-1 max-w-full">
+            {isMyTeam && <MyTeamBadge compact />}
+            <span className="truncate">{teamName}</span>
+          </span>
         </td>
         {rounds.map((r, i) => {
           const pts = teamRoundData[teamName][r] || 0;

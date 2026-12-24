@@ -156,6 +156,18 @@ export function useStartlistData(
       if (startlistSortCol === "puntos") return (a.puntos - b.puntos) * sortDirNum;
       if (startlistSortCol === "dias") return (a.dias - b.dias) * sortDirNum;
       if (startlistSortCol === "victorias") return (a.victorias - b.victorias) * sortDirNum;
+      if (startlistSortCol === "dorsal") {
+        const parseDorsal = (d: string) => {
+          const n = parseInt(String(d || "").replace(/\D/g, ""), 10);
+          return isNaN(n) ? 99999 : n;
+        };
+        return (parseDorsal(a.dorsal) - parseDorsal(b.dorsal)) * sortDirNum;
+      }
+      if (startlistSortCol === "debut") {
+        const valA = a.debut === "Sí" ? 1 : 0;
+        const valB = b.debut === "Sí" ? 1 : 0;
+        return (valA - valB) * sortDirNum;
+      }
       if (startlistSortCol === "ronda") {
         const getRondaNum = (r: string) => {
           const num = parseInt(r);
@@ -165,7 +177,7 @@ export function useStartlistData(
       }
       const valA = String(a[startlistSortCol] || "");
       const valB = String(b[startlistSortCol] || "");
-      return valA.localeCompare(valB) * sortDirNum;
+      return valA.localeCompare(valB, "es", { sensitivity: "base" }) * sortDirNum;
     });
 
     const maxDias = Math.max(0, ...filteredRows.map((r) => r.dias));

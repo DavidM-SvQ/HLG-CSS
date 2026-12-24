@@ -9,8 +9,20 @@ import { Button } from "../../ui/button";
 import { MILESTONE_DEFINITIONS } from "./milestonesConfigData";
 import { DEFAULT_BANNER_IMAGES } from "./configuracion/bannerDefaults";
 import { SeasonsConfigCard } from "./configuracion/SeasonsConfigCard";
+import { RecapVisibilityConfigCard } from "./configuracion/RecapVisibilityConfigCard";
+import { AchievementsCriteriaConfigCard } from "./configuracion/AchievementsCriteriaConfigCard";
 import { HeroBannerConfigSection } from "./configuracion/HeroBannerConfigSection";
 import { MilestonesConfigSection } from "./configuracion/MilestonesConfigSection";
+import {
+  RECAP_CONFIG_KEY,
+  RecapVisibilityConfig,
+  parseRecapConfig,
+} from "../../../lib/config/recapConfig";
+import {
+  ACHIEVEMENTS_CONFIG_KEY,
+  AchievementsCriteriaMap,
+  parseAchievementsCriteria,
+} from "../../../lib/achievements/achievementsConfig";
 
 const parseStoredSeasons = (raw: any): string[] => {
   if (!raw) return ["2026", "2027"];
@@ -81,6 +93,14 @@ export function ConfiguracionView() {
     return initialMap;
   });
 
+  const [recapConfig, setRecapConfig] = useState<RecapVisibilityConfig>(() =>
+    parseRecapConfig(configuracionData)
+  );
+  const [achievementsCriteria, setAchievementsCriteria] =
+    useState<AchievementsCriteriaMap>(() =>
+      parseAchievementsCriteria(configuracionData)
+    );
+
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -127,6 +147,8 @@ export function ConfiguracionView() {
       newMap[m.id] = getValue(`milestone_${m.id}`, true);
     });
     setIndividualMilestones(newMap);
+    setRecapConfig(parseRecapConfig(configuracionData));
+    setAchievementsCriteria(parseAchievementsCriteria(configuracionData));
   }, [configuracionDataString]);
 
   const handleAddSeason = useCallback(() => {
@@ -183,65 +205,98 @@ export function ConfiguracionView() {
     });
   }, []);
 
-  const handleSave = useCallback(async () => {
-    setIsSaving(true);
-    try {
-      const availableSeasonsIds = seasonOptionsConfig.map((s) => s.id);
-      const updatedData = [
-        { key: "active_season", value: activeSeasonConfig },
-        { key: "available_seasons", value: JSON.stringify(availableSeasonsIds) },
-        { key: "season_options", value: JSON.stringify(seasonOptionsConfig) },
-        { key: "themes_enabled", value: themesEnabled.toString() },
-        { key: "animations_enabled", value: animationsEnabled.toString() },
-        { key: "hero_banner_enabled", value: heroBannerEnabled.toString() },
-        { key: "hero_banner_mode", value: heroBannerMode },
-        { key: "fantasy_cards_enabled", value: fantasyCardsEnabled.toString() },
-        { key: "gradient_charts_enabled", value: gradientChartsEnabled.toString() },
-        { key: "hero_banner_images", value: heroBannerImages },
-        { key: "active_hero_banner", value: activeHeroBanner },
-        { key: "milestones_master_enabled", value: masterMilestonesEnabled.toString() },
-        ...MILESTONE_DEFINITIONS.map((m) => ({
-          key: `milestone_${m.id}`,
-          value: (individualMilestones[m.id] ?? true).toString(),
-        })),
-      ];
+  const persistConfig = useCallback(
+    async (overrideRecapConfig?: RecapVisibilityConfig, successMessage?: string) => {
+      setIsSaving(true);
+      try {
+        const effectiveRecapConfig = overrideRecapConfig ?? recapConfig;
+        const availableSeasonsIds = seasonOptionsConfig.map((s) => s.id);
+        const updatedData = [
+          { key: "active_season", value: activeSeasonConfig },
+          { key: "available_seasons", value: JSON.stringify(availableSeasonsIds) },
+          { key: "season_options", value: JSON.stringify(seasonOptionsConfig) },
+          { key: RECAP_CONFIG_KEY, value: JSON.stringify(effectiveRecapConfig) },
+          {
+            key: ACHIEVEMENTS_CONFIG_KEY,
+            value: JSON.stringify(achievementsCriteria),
+          },
+          { key: "themes_enabled", value: themesEnabled.toString() },
+          { key: "animations_enabled", value: animationsEnabled.toString() },
+          { key: "hero_banner_enabled", value: heroBannerEnabled.toString() },
+          { key: "hero_banner_mode", value: heroBannerMode },
+          { key: "fantasy_cards_enabled", value: fantasyCardsEnabled.toString() },
+          { key: "gradient_charts_enabled", value: gradientChartsEnabled.toString() },
+          { key: "hero_banner_images", value: heroBannerImages },
+          { key: "active_hero_banner", value: activeHeroBanner },
+          { key: "milestones_master_enabled", value: masterMilestonesEnabled.toString() },
+          ...MILESTONE_DEFINITIONS.map((m) => ({
+            key: `milestone_${m.id}`,
+            value: (individualMilestones[m.id] ?? true).toString(),
+          })),
+        ];
 
-      const { error } = await supabase.from("global_files").upsert({
-        id: "configuracion",
-        data: updatedData,
-        updated_at: new Date().toISOString(),
-      });
+        const { error } = await supabase.from("global_files").upsert({
+          id: "configuracion",
+          data: updatedData,
+          updated_at: new Date().toISOString(),
+        });
 
-      if (error) throw error;
-      setActiveSeason(activeSeasonConfig);
-      setAvailableSeasons(availableSeasonsIds);
-      setSeasonOptions(seasonOptionsConfig);
-      toast.success("Configuración guardada correctamente");
-      fetchGlobalFile("configuracion", true, true);
-    } catch (e) {
-      console.error(e);
-      toast.error("Error al guardar la configuración");
-    } finally {
-      setIsSaving(false);
-    }
-  }, [
-    activeSeasonConfig,
-    seasonOptionsConfig,
-    themesEnabled,
-    animationsEnabled,
-    heroBannerEnabled,
-    heroBannerMode,
-    fantasyCardsEnabled,
-    gradientChartsEnabled,
-    heroBannerImages,
-    activeHeroBanner,
-    masterMilestonesEnabled,
-    individualMilestones,
-    setActiveSeason,
-    setAvailableSeasons,
-    setSeasonOptions,
-    fetchGlobalFile,
-  ]);
+        if (error) throw error;
+        if (overrideRecapConfig) {
+          setRecapConfig(overrideRecapConfig);
+        }
+        setActiveSeason(activeSeasonConfig);
+        setAvailableSeasons(availableSeasonsIds);
+        setSeasonOptions(seasonOptionsConfig);
+        toast.success(successMessage || "Configuración guardada correctamente");
+        fetchGlobalFile("configuracion", true, true);
+      } catch (e) {
+        console.error(e);
+        toast.error("Error al guardar la configuración");
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [
+      activeSeasonConfig,
+      seasonOptionsConfig,
+      recapConfig,
+      achievementsCriteria,
+      themesEnabled,
+      animationsEnabled,
+      heroBannerEnabled,
+      heroBannerMode,
+      fantasyCardsEnabled,
+      gradientChartsEnabled,
+      heroBannerImages,
+      activeHeroBanner,
+      masterMilestonesEnabled,
+      individualMilestones,
+      setActiveSeason,
+      setAvailableSeasons,
+      setSeasonOptions,
+      fetchGlobalFile,
+    ]
+  );
+
+  const handleSave = useCallback(() => {
+    void persistConfig();
+  }, [persistConfig]);
+
+  const handleRelaunchRecapAnnouncement = useCallback(() => {
+    const currentNum = Number.parseInt(recapConfig.announcementVersion, 10);
+    const nextVersion = Number.isFinite(currentNum)
+      ? String(currentNum + 1)
+      : String(Date.now());
+    const nextConfig: RecapVisibilityConfig = {
+      ...recapConfig,
+      announcementVersion: nextVersion,
+    };
+    void persistConfig(
+      nextConfig,
+      `Aviso del Recap relanzado (v${nextVersion}) y guardado`
+    );
+  }, [recapConfig, persistConfig]);
 
   const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -343,6 +398,22 @@ export function ConfiguracionView() {
         onToggleSeasonVisibility={handleToggleSeasonVisibility}
         onRemoveSeason={handleRemoveSeason}
         onMoveSeason={handleMoveSeason}
+      />
+
+      <RecapVisibilityConfigCard
+        recapConfig={recapConfig}
+        setRecapConfig={setRecapConfig}
+        activeSeason={activeSeasonConfig}
+        isSaving={isSaving}
+        onSave={handleSave}
+        onRelaunchAnnouncement={handleRelaunchRecapAnnouncement}
+      />
+
+      <AchievementsCriteriaConfigCard
+        achievementsCriteria={achievementsCriteria}
+        setAchievementsCriteria={setAchievementsCriteria}
+        isSaving={isSaving}
+        onSave={handleSave}
       />
 
       <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm overflow-hidden">

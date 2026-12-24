@@ -7,6 +7,13 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useDataStore } from "../../../lib/stores/useDataStore";
 import { getCyclistAvatar } from "../../../lib/utils/teamColors";
 import { useTheme } from "../../../lib/theme/ThemeContext";
+import { SortableHeader } from "../../ui/SortableHeader";
+import {
+  useIsMyTeam,
+  MY_TEAM_ROW_CLASS,
+  MY_TEAM_STICKY_CELL_CLASS,
+} from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 export function StartlistTable(props: any) {
   const files = useDataStore((s) => s.files);
@@ -29,6 +36,7 @@ export function StartlistTable(props: any) {
   } = props;
   
   const { mobileTableView } = useTheme();
+  const isMyTeamFn = useIsMyTeam();
   const [isMobile, setIsMobile] = useState(false);
   
   useEffect(() => {
@@ -69,68 +77,114 @@ export function StartlistTable(props: any) {
         <table className="w-full text-[13px] text-left block md:table min-w-0 md:min-w-[750px] md:table-fixed border-collapse">
           <thead className="text-[11px] text-neutral-500 uppercase sticky top-0 z-10 bg-neutral-50 shadow-[0_1px_0_0_#e5e5e5] hidden md:table-header-group">
             <tr>
-              <th
-                className="px-3 py-2 cursor-pointer hover:bg-neutral-100 transition-colors duration-150 group w-[25%] sticky left-0 bg-neutral-50 z-20 shadow-[1px_0_0_0_#e5e5e5,4px_0_8px_-2px_rgba(0,0,0,0.05)]"
-                onClick={() => toggleSort("jugador")}
-              >
-                <span className="flex items-center gap-1">
-                  Equipo{" "}
-                  {startlistSortCol === "jugador" &&
-                    (startlistSortDir === "asc" ? "↑" : "↓")}
-                </span>
-              </th>
-              <th className="px-4 py-3 w-12 text-center text-neutral-400 font-medium">
-                Dorsal
-              </th>
-              <th className="px-4 py-3 text-neutral-800 font-semibold w-[25%]">
-                Ciclista
-              </th>
-              <th className="px-4 py-3 text-center w-[10%]">País</th>
-              <th className="px-4 py-3 text-center w-[10%]">Equipo</th>
-              <th
-                className="px-3 py-2 text-center cursor-pointer hover:bg-neutral-100 transition-colors duration-150 group w-16"
-                onClick={() => toggleSort("ronda")}
-              >
-                <span className="flex justify-center gap-1">
-                  RND{" "}
-                  {startlistSortCol === "ronda" &&
-                    (startlistSortDir === "asc" ? "↑" : "↓")}
-                </span>
-              </th>
-              <th
-                className="px-3 py-2 text-center cursor-pointer hover:bg-neutral-100 transition-colors duration-150 group w-16"
-                onClick={() => toggleSort("dias")}
-                title="Días de Competición Totales"
-              >
-                <span className="flex justify-center gap-1 border-b border-dashed border-neutral-300">
-                  Días{" "}
-                  {startlistSortCol === "dias" &&
-                    (startlistSortDir === "asc" ? "↑" : "↓")}
-                </span>
-              </th>
-              <th className="px-4 py-3 text-center w-[8%]">Debut</th>
-              <th
-                className="px-3 py-2 text-right cursor-pointer hover:bg-neutral-100 transition-colors duration-150 group w-16"
-                onClick={() => toggleSort("puntos")}
-                title="Puntos con los que el ciclista ha llegado a esta carrera"
-              >
-                <span className="flex justify-end gap-1 border-b border-dashed border-neutral-300">
-                  Ptos{" "}
-                  {startlistSortCol === "puntos" &&
-                    (startlistSortDir === "asc" ? "↑" : "↓")}
-                </span>
-              </th>
-              <th
-                className="px-4 py-3 text-center w-[8%] cursor-pointer hover:bg-neutral-100 transition-colors duration-150 group"
-                onClick={() => toggleSort("victorias")}
-                title="Victorias del ciclista en la temporada (incluyendo parciales)"
-              >
-                <span className="flex justify-center gap-1 border-b border-dashed border-neutral-300">
-                  Victorias{" "}
-                  {startlistSortCol === "victorias" &&
-                    (startlistSortDir === "asc" ? "↑" : "↓")}
-                </span>
-              </th>
+              <SortableHeader
+                label="Equipo"
+                sortKey="jugador"
+                activeSortKey={startlistSortCol}
+                sortDirection={startlistSortDir}
+                onSort={toggleSort}
+                meaning="Equipo fantasy propietario del ciclista y su número de orden en el draft [#]."
+                formula="Cruce entre la lista de salida y la hoja de Elecciones del draft."
+                className="px-3 py-2.5 w-[24%] sticky left-0 bg-neutral-50 z-20 shadow-[1px_0_0_0_#e5e5e5,4px_0_8px_-2px_rgba(0,0,0,0.05)]"
+              />
+              <SortableHeader
+                label="Dorsal"
+                sortKey="dorsal"
+                activeSortKey={startlistSortCol}
+                sortDirection={startlistSortDir}
+                onSort={toggleSort}
+                align="center"
+                meaning="Número de dorsal oficial asignado al ciclista en esta carrera."
+                formula="Extraído directamente de la startlist oficial importada."
+                className="px-2 py-2.5 w-16 font-medium"
+              />
+              <SortableHeader
+                label="Ciclista"
+                sortKey="ciclista"
+                activeSortKey={startlistSortCol}
+                sortDirection={startlistSortDir}
+                onSort={toggleSort}
+                meaning="Nombre del corredor convocado en la lista de salida."
+                formula="Orden alfabético según el registro oficial de la startlist."
+                className="px-3 py-2.5 text-neutral-800 font-semibold w-[23%]"
+              />
+              <SortableHeader
+                label="País"
+                sortKey="pais"
+                activeSortKey={startlistSortCol}
+                sortDirection={startlistSortDir}
+                onSort={toggleSort}
+                align="center"
+                meaning="Nacionalidad deportiva del ciclista."
+                formula="Código UCI de país cargado desde la ficha de ciclistas."
+                className="px-2 py-2.5 w-[9%]"
+              />
+              <SortableHeader
+                label="Escuadra"
+                sortKey="equipo"
+                activeSortKey={startlistSortCol}
+                sortDirection={startlistSortDir}
+                onSort={toggleSort}
+                align="center"
+                meaning="Equipo profesional UCI real con el que compite el corredor."
+                formula="Código abreviado del equipo UCI procedente del archivo de Ciclistas."
+                className="px-2 py-2.5 w-[10%]"
+              />
+              <SortableHeader
+                label="RND"
+                sortKey="ronda"
+                activeSortKey={startlistSortCol}
+                sortDirection={startlistSortDir}
+                onSort={toggleSort}
+                align="center"
+                meaning="Ronda del draft en la que fue seleccionado este corredor."
+                formula="Número de ronda en Elecciones (R01–R03 resaltadas en amarillo como primeras rondas)."
+                className="px-2 py-2.5 w-16"
+              />
+              <SortableHeader
+                label="Días"
+                sortKey="dias"
+                activeSortKey={startlistSortCol}
+                sortDirection={startlistSortDir}
+                onSort={toggleSort}
+                align="center"
+                meaning="Días de competición acumulados por el ciclista durante la temporada."
+                formula="Conteo total de días de carrera registrados en el archivo de Ciclistas."
+                className="px-2 py-2.5 w-16"
+              />
+              <SortableHeader
+                label="Debut"
+                sortKey="debut"
+                activeSortKey={startlistSortCol}
+                sortDirection={startlistSortDir}
+                onSort={toggleSort}
+                align="center"
+                meaning="Indica si el ciclista debuta esta temporada sin días de competición previos."
+                formula="Marca 'Sí' cuando el ciclista registra 0 días de competición previos."
+                className="px-2 py-2.5 w-[8%]"
+              />
+              <SortableHeader
+                label="Ptos"
+                sortKey="puntos"
+                activeSortKey={startlistSortCol}
+                sortDirection={startlistSortDir}
+                onSort={toggleSort}
+                align="right"
+                meaning="Puntos fantasy con los que llega el ciclista antes de disputarse esta carrera."
+                formula="Puntos totales de la temporada del ciclista menos los puntos que pudiera tener ya registrados en esta prueba."
+                className="px-3 py-2.5 w-20"
+              />
+              <SortableHeader
+                label="Victorias"
+                sortKey="victorias"
+                activeSortKey={startlistSortCol}
+                sortDirection={startlistSortDir}
+                onSort={toggleSort}
+                align="center"
+                meaning="Número de victorias conseguidas por el ciclista en la temporada."
+                formula="Suma de primeros puestos (etapas, clásicas y clasificaciones generales) registrados en la temporada."
+                className="px-2 py-2.5 w-[10%]"
+              />
             </tr>
           </thead>
           <tbody className="divide-y md:divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 block md:table-row-group pb-4 md:pb-0 px-2 md:px-0">
@@ -184,27 +238,42 @@ export function StartlistTable(props: any) {
                   };
                 };
 
+                const isMyTeam = isMyTeamFn(r.jugador, r.jugadorName, r.nombreEquipo);
                 return (
                   <tr
                     key={i}
                     data-index={i}
-                    className="group flex flex-row flex-wrap md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100"
+                    className={cn(
+                      "group flex flex-row flex-wrap md:table-row border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100",
+                      isMyTeam ? MY_TEAM_ROW_CLASS : "bg-white"
+                    )}
                   >
                   <td
-                    className="w-full px-4 py-3 md:px-3 md:py-2 font-medium text-neutral-800 truncate sticky left-0 bg-neutral-50/50 md:bg-white z-10 md:shadow-[1px_0_0_0_#e5e5e5,4px_0_8px_-2px_rgba(0,0,0,0.05)] group-hover:bg-blue-50/50 flex justify-between items-center md:table-cell rounded-t-xl md:rounded-none border-b border-neutral-100 md:border-b-0"
+                    className={cn(
+                      "w-full px-4 py-3 md:px-3 md:py-2 font-medium text-neutral-800 truncate sticky left-0 z-10 md:shadow-[1px_0_0_0_#e5e5e5,4px_0_8px_-2px_rgba(0,0,0,0.05)] flex justify-between items-center md:table-cell rounded-t-xl md:rounded-none border-b border-neutral-100 md:border-b-0",
+                      isMyTeam
+                        ? cn(MY_TEAM_STICKY_CELL_CLASS, "font-bold shadow-[inset_3px_0_0_0_#f59e0b]")
+                        : "bg-neutral-50/50 md:bg-white group-hover:bg-blue-50/50"
+                    )}
                     title={r.jugador}
                   >
                     <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Equipo ({r.jugadorName})</span>
-                    <span className="truncate">{r.jugador}</span>
+                    <span className="inline-flex items-center gap-1.5 truncate">
+                      {isMyTeam && <MyTeamBadge compact />}
+                      <span className="truncate">{r.jugador}</span>
+                    </span>
                   </td>
                   
-                  <td className="px-4 py-3 md:px-3 md:py-2 flex flex-col md:table-cell items-center gap-1 text-center border-r md:border-r-0 border-neutral-100 bg-white md:bg-transparent">
+                  <td className={cn("px-4 py-3 md:px-3 md:py-2 flex flex-col md:table-cell items-center gap-1 text-center border-r md:border-r-0 border-neutral-100", isMyTeam ? "bg-transparent" : "bg-white md:bg-transparent")}>
                     <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Dor</span>
                     <span className="text-neutral-500 font-mono tabular-nums text-sm md:text-[11px]">{r.dorsal}</span>
                   </td>
 
                   <td
-                    className="w-full px-4 py-3 md:px-3 md:py-2 font-semibold text-neutral-900 truncate flex flex-col md:table-cell gap-1 bg-white border-t md:border-t-0 border-neutral-100 text-center md:text-left"
+                    className={cn(
+                      "w-full px-4 py-3 md:px-3 md:py-2 font-semibold text-neutral-900 truncate flex flex-col md:table-cell gap-1 border-t md:border-t-0 border-neutral-100 text-center md:text-left",
+                      isMyTeam ? "bg-transparent" : "bg-white md:bg-transparent"
+                    )}
                     title={r.ciclista}
                   >
                     <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Ciclista</span>
@@ -216,11 +285,11 @@ export function StartlistTable(props: any) {
                     </div>
                   </td>
 
-                  <td className="px-4 py-3 md:px-3 md:py-2 flex flex-col items-center justify-center md:table-cell gap-1 text-center border-r md:border-r-0 border-neutral-100 bg-white md:bg-transparent">
+                  <td className={cn("px-4 py-3 md:px-3 md:py-2 flex flex-col items-center justify-center md:table-cell gap-1 text-center border-r md:border-r-0 border-neutral-100", isMyTeam ? "bg-transparent" : "bg-white md:bg-transparent")}>
                     <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">País</span>
                     <span className="text-2xl md:text-xl md:text-base leading-none" title={r.paisLetras}>{r.pais}</span>
                   </td>
-                  <td className="px-4 py-3 md:px-3 md:py-2 flex flex-col items-center md:table-cell gap-1 text-center bg-white md:bg-transparent">
+                  <td className={cn("px-4 py-3 md:px-3 md:py-2 flex flex-col items-center md:table-cell gap-1 text-center", isMyTeam ? "bg-transparent" : "bg-white md:bg-transparent")}>
                     <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Equipo</span>
                     <span className="font-medium text-neutral-700 truncate" title={r.equipo}>{r.equipo}</span>
                   </td>
@@ -299,39 +368,54 @@ export function StartlistTable(props: any) {
                     };
                   };
 
+                  const isMyTeam = isMyTeamFn(r.jugador, r.jugadorName, r.nombreEquipo);
                   return (
                     <tr
                       key={virtualRow.key}
                       data-index={virtualRow.index}
                       ref={rowVirtualizer.measureElement}
-                      className="group hover:bg-blue-50/50 transition-colors flex flex-row flex-wrap md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100"
+                      className={cn(
+                        "group hover:bg-blue-50/50 transition-colors flex flex-row flex-wrap md:table-row border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100",
+                        isMyTeam ? MY_TEAM_ROW_CLASS : "bg-white"
+                      )}
                     >
                     <td
-                      className="w-full px-4 py-3 md:px-3 md:py-2 font-medium text-neutral-800 truncate sticky left-0 bg-neutral-50/50 md:bg-white z-10 md:shadow-[1px_0_0_0_#e5e5e5,4px_0_8px_-2px_rgba(0,0,0,0.05)] group-hover:bg-blue-50/50 flex justify-between items-center md:table-cell rounded-t-xl md:rounded-none border-b border-neutral-100 md:border-b-0"
+                      className={cn(
+                        "w-full px-4 py-3 md:px-3 md:py-2 font-medium text-neutral-800 truncate sticky left-0 z-10 md:shadow-[1px_0_0_0_#e5e5e5,4px_0_8px_-2px_rgba(0,0,0,0.05)] flex justify-between items-center md:table-cell rounded-t-xl md:rounded-none border-b border-neutral-100 md:border-b-0",
+                        isMyTeam
+                          ? cn(MY_TEAM_STICKY_CELL_CLASS, "font-bold shadow-[inset_3px_0_0_0_#f59e0b]")
+                          : "bg-neutral-50/50 md:bg-white group-hover:bg-blue-50/50"
+                      )}
                       title={r.jugador}
                     >
                       <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Equipo ({r.jugadorName})</span>
-                      <span className="truncate">{r.jugador}</span>
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        {isMyTeam && <MyTeamBadge compact />}
+                        <span className="truncate">{r.jugador}</span>
+                      </span>
                     </td>
                     
-                    <td className="px-4 py-3 md:px-3 md:py-2 flex flex-col md:table-cell items-center gap-1 text-center border-r md:border-r-0 border-neutral-100 bg-white md:bg-transparent">
+                    <td className={cn("px-4 py-3 md:px-3 md:py-2 flex flex-col md:table-cell items-center gap-1 text-center border-r md:border-r-0 border-neutral-100", isMyTeam ? "bg-transparent" : "bg-white md:bg-transparent")}>
                       <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Dor</span>
                       <span className="text-neutral-500 font-mono tabular-nums text-sm md:text-[11px]">{r.dorsal}</span>
                     </td>
 
                     <td
-                      className="w-full px-4 py-3 md:px-3 md:py-2 font-semibold text-neutral-900 truncate flex flex-col md:table-cell gap-1 bg-white border-t md:border-t-0 border-neutral-100 text-center md:text-left"
+                      className={cn(
+                        "w-full px-4 py-3 md:px-3 md:py-2 font-semibold text-neutral-900 truncate flex flex-col md:table-cell gap-1 border-t md:border-t-0 border-neutral-100 text-center md:text-left",
+                        isMyTeam ? "bg-transparent" : "bg-white md:bg-transparent"
+                      )}
                       title={r.ciclista}
                     >
                       <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Ciclista</span>
                       <span className="text-[15px] md:text-[13px] font-bold">{r.ciclista}</span>
                     </td>
 
-                    <td className="px-4 py-3 md:px-3 md:py-2 flex flex-col items-center justify-center md:table-cell gap-1 text-center border-r md:border-r-0 border-neutral-100 bg-white md:bg-transparent">
+                    <td className={cn("px-4 py-3 md:px-3 md:py-2 flex flex-col items-center justify-center md:table-cell gap-1 text-center border-r md:border-r-0 border-neutral-100", isMyTeam ? "bg-transparent" : "bg-white md:bg-transparent")}>
                       <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">País</span>
                       <span className="text-2xl md:text-xl md:text-base leading-none" title={r.paisLetras}>{r.pais}</span>
                     </td>
-                    <td className="px-4 py-3 md:px-3 md:py-2 flex flex-col items-center md:table-cell gap-1 text-center bg-white md:bg-transparent">
+                    <td className={cn("px-4 py-3 md:px-3 md:py-2 flex flex-col items-center md:table-cell gap-1 text-center", isMyTeam ? "bg-transparent" : "bg-white md:bg-transparent")}>
                       <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Equipo</span>
                       <span className="font-medium text-neutral-700 truncate" title={r.equipo}>{r.equipo}</span>
                     </td>

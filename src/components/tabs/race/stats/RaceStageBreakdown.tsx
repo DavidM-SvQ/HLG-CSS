@@ -4,6 +4,12 @@ import { ReportCard } from "../../../ui/ReportCard";
 import { Button } from "../../../ui/button";
 import { cn } from "../../../../lib/utils";
 import { useTheme } from "../../../../lib/theme/ThemeContext";
+import {
+  useIsMyTeam,
+  MY_TEAM_ROW_CLASS,
+  MY_TEAM_STICKY_CELL_CLASS,
+} from "../../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../../ui/MyTeamBadge";
 
 export const RaceStageBreakdown = ({
   finalColumns,
@@ -17,6 +23,7 @@ export const RaceStageBreakdown = ({
   tableRef,
 }: any) => {
   const { isDark } = useTheme();
+  const isMyTeamFn = useIsMyTeam();
   const [sortConfig, setSortConfig] = React.useState<{ key: string; direction: "asc" | "desc" } | null>(null);
 
   const requestSort = (key: string) => {
@@ -143,6 +150,7 @@ export const RaceStageBreakdown = ({
 
                   const prevTeam = index > 0 ? teamStagePoints[index - 1] : null;
                   const showSeparator = prevTeam && prevTeam.uniqueCyclists > 0 && team.uniqueCyclists === 0;
+                  const isMyTeam = isMyTeamFn(team.nombreEquipo, team.jugador);
 
                   return (
                     <React.Fragment key={team.jugador}>
@@ -152,9 +160,19 @@ export const RaceStageBreakdown = ({
                         </tr>
                       )}
                       <tr
-                        className="hover:bg-blue-50/30 transition-colors group"
+                        className={cn(
+                          "hover:bg-blue-50/30 transition-colors group",
+                          isMyTeam && MY_TEAM_ROW_CLASS
+                        )}
                       >
-                        <td className="px-4 py-3 text-center font-mono tabular-nums text-xs text-neutral-400 sticky left-0 bg-white group-hover:bg-blue-50 border-r border-neutral-100 z-10 min-w-[32px]">
+                        <td
+                          className={cn(
+                            "px-4 py-3 text-center font-mono tabular-nums text-xs text-neutral-400 sticky left-0 border-r border-neutral-100 z-10 min-w-[32px]",
+                            isMyTeam
+                              ? cn(MY_TEAM_STICKY_CELL_CLASS, "shadow-[inset_3px_0_0_0_#f59e0b]")
+                              : "bg-white group-hover:bg-blue-50"
+                          )}
+                        >
                           {team.uniqueCyclists > 0
                             ? team.total > 0
                               ? team.pos === 1
@@ -167,9 +185,17 @@ export const RaceStageBreakdown = ({
                               : team.pos
                             : "-"}
                         </td>
-                      <td className="px-4 py-3 font-bold text-neutral-900 sticky left-[32px] bg-white group-hover:bg-blue-50 border-r border-neutral-100 z-10 text-[11px] w-48 truncate">
-                        <span>
-                          {team.nombreEquipo} [<span className="font-mono tabular-nums opacity-60">#{team.orden}</span>]
+                      <td
+                        className={cn(
+                          "px-4 py-3 font-bold text-neutral-900 sticky left-[32px] border-r border-neutral-100 z-10 text-[11px] w-48 truncate",
+                          isMyTeam ? MY_TEAM_STICKY_CELL_CLASS : "bg-white group-hover:bg-blue-50"
+                        )}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          {isMyTeam && <MyTeamBadge compact />}
+                          <span>
+                            {team.nombreEquipo} [<span className="font-mono tabular-nums opacity-60">#{team.orden}</span>]
+                          </span>
                         </span>
                       </td>
                       {finalColumns.map((col: any) => {

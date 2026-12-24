@@ -3,6 +3,8 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { VirtualizedTableBody } from "../../ui/VirtualizedTableBody";
 import { useTheme } from "../../../lib/theme/ThemeContext";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 export function UndebutedCyclistsTable({
   isUndebutedExpanded,
@@ -15,6 +17,7 @@ export function UndebutedCyclistsTable({
   isUndebutedCopying,
 }: any) {
   const { mobileTableView } = useTheme();
+  const isMyTeamFn = useIsMyTeam();
   const [isMobile, setIsMobile] = useState(false);
   
   useEffect(() => {
@@ -131,12 +134,21 @@ export function UndebutedCyclistsTable({
                 }
                 
                 if (isHiddenVisual && isUndebutedCopying) return null;
+
+                const isMyTeam = isMyTeamFn(c.nombreEquipo, c.jugador);
                 
                 return (
-                  <tr key={idx} className="hover:bg-neutral-50 transition-colors text-[11px] md:divide-x md:divide-neutral-100 copy-row flex flex-col md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100">
-                    <td className="px-4 py-3 md:py-1 flex flex-col md:table-cell gap-1 bg-neutral-50/50 md:bg-transparent rounded-t-xl md:rounded-none">
+                  <tr
+                    key={idx}
+                    className={cn(
+                      "transition-colors text-[11px] md:divide-x md:divide-neutral-100 copy-row flex flex-col md:table-row border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100",
+                      isMyTeam ? MY_TEAM_ROW_CLASS : "bg-white hover:bg-neutral-50"
+                    )}
+                  >
+                    <td className={cn("px-4 py-3 md:py-1 flex flex-col md:table-cell gap-1 rounded-t-xl md:rounded-none", !isMyTeam && "bg-neutral-50/50 md:bg-transparent")}>
                       <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Jugador</span>
-                      <div className="flex items-baseline gap-1">
+                      <div className="flex items-center gap-1">
+                        {isMyTeam && <MyTeamBadge compact />}
                         <span className="font-semibold md:font-medium text-neutral-800 md:text-neutral-600 truncate">{c.nombreEquipo}</span>{" "}
                         <span className="text-neutral-400 font-normal text-[9px]">[<span className="font-mono tabular-nums opacity-60">#{}</span>]</span>
                       </div>

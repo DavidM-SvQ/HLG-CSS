@@ -6,6 +6,8 @@ import { cn } from '../../../lib/utils';
 import { useDraftStats } from './hooks/useDraftStats';
 import { Button } from "../../ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 interface DraftPerformanceSummaryProps {
   files: AppState;
@@ -32,6 +34,7 @@ export const DraftPerformanceSummary: React.FC<DraftPerformanceSummaryProps> = (
   setIsDraftSummaryExpanded,
   draftSummaryTableRef
 }) => {
+  const isMyTeamFn = useIsMyTeam();
   const { teamSummaries } = useDraftStats({
     files,
     leaderboard,
@@ -180,13 +183,23 @@ export const DraftPerformanceSummary: React.FC<DraftPerformanceSummaryProps> = (
               {sortedSummaries.map((summary, idx) => {
                 const isMaxTP = summary.totalPoints === maxTotalPoints;
                 const isMinTP = summary.totalPoints === minTotalPoints;
+                const isMyTeam = isMyTeamFn(summary.team);
                 return (
-                  <tr key={summary.team} className="hover:bg-neutral-50/50 group transition-colors">
+                  <tr
+                    key={summary.team}
+                    className={cn(
+                      "group transition-colors",
+                      isMyTeam ? MY_TEAM_ROW_CLASS : "hover:bg-neutral-50/50"
+                    )}
+                  >
                     <td className="px-3 py-1 border-r border-neutral-100 text-neutral-400 text-xs text-center font-mono tabular-nums">
                       {idx + 1}
                     </td>
-                    <td className="px-3 py-1 border-r border-neutral-100 font-bold text-neutral-900 text-xs">
-                      {summary.team}
+                    <td className="px-3 py-1 border-r border-neutral-100 font-bold text-neutral-900 text-xs whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        {isMyTeam && <MyTeamBadge compact />}
+                        <span>{summary.team}</span>
+                      </span>
                     </td>
                     <td className="px-4 py-3 text-center bg-blue-50/30">
                       <div className="flex flex-col items-center justify-center">

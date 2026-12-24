@@ -33,6 +33,23 @@ const stripDiacriticsLower = (value: string): string =>
     .toLowerCase()
     .trim();
 
+export const IGNORED_CYCLIST_NAMES = new Set([
+  "anulado",
+  "anulada",
+  "cancelado",
+  "cancelada",
+  "carrera anulada",
+  "carrera cancelada",
+  "suspendido",
+  "suspendida",
+]);
+
+export function isIgnoredCyclistName(name: string | undefined | null): boolean {
+  if (!name) return false;
+  const cleaned = stripDiacriticsLower(String(name)).replace(/\s+/g, " ");
+  return IGNORED_CYCLIST_NAMES.has(cleaned);
+}
+
 const basicAlphaNumNorm = (value: string): string =>
   stripDiacriticsLower(value).replace(/[^a-z0-9.]/g, "");
 

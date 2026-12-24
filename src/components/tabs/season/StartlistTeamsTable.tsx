@@ -12,8 +12,11 @@ import { Button } from "../../ui/button";
 import { cn } from "../../../lib/utils";
 import { formatNumberSpanish } from "../../../lib/data-processing";
 import { useDataStore } from "../../../lib/stores/useDataStore";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS, MY_TEAM_STICKY_CELL_CLASS } from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 export function StartlistTeamsTable(props: any) {
+  const isMyTeamFn = useIsMyTeam();
   const {
     isStartlistTeamsTableExpanded, setIsStartlistTeamsTableExpanded,
     startlistTeamsTableRef, handleCopyStartlistTeamsText, isStartlistTeamsTextCopying,
@@ -98,6 +101,8 @@ export function StartlistTeamsTable(props: any) {
               </tr>
             ) : (
               teamRows.map((r: any, i: number) => {
+                const cleanTeam = typeof r.equipo === "string" ? r.equipo.replace(/ \[.*\]$/, "").trim() : undefined;
+                const isMyTeam = isMyTeamFn(cleanTeam, r.equipo, r.jugador);
                 const page = teamRowPagination.pages[i];
                 let isHiddenVisual = false;
                 if (isStartlistTeamsCopying) {
@@ -122,27 +127,41 @@ export function StartlistTeamsTable(props: any) {
                       )}
                     <tr
                       className={cn(
-                        "group hover:bg-blue-50/50 transition-colors bg-white border-b border-neutral-200 md:border-none",
+                        "group transition-colors border-b border-neutral-200 md:border-none",
+                        isMyTeam ? MY_TEAM_ROW_CLASS : "hover:bg-blue-50/50 bg-white",
                         isHiddenVisual && "hidden",
                       )}
                     >
-                      <td className="px-5 py-3 md:px-4 md:py-2.5 font-medium text-sm md:text-sm md:whitespace-nowrap sticky left-0 bg-neutral-50/50 md:bg-white z-10 md:shadow-[1px_0_0_0_#e5e5e5,4px_0_8px_-2px_rgba(0,0,0,0.05)] group-hover:bg-blue-50/50">
-                        <span className="font-bold text-neutral-900 md:font-semibold md:text-current">{r.equipo}</span>
+                      <td
+                        className={cn(
+                          "px-5 py-3 md:px-4 md:py-2.5 font-medium text-sm md:text-sm md:whitespace-nowrap sticky left-0 z-10 md:shadow-[1px_0_0_0_#e5e5e5,4px_0_8px_-2px_rgba(0,0,0,0.05)]",
+                          isMyTeam
+                            ? MY_TEAM_STICKY_CELL_CLASS
+                            : "bg-neutral-50/50 md:bg-white group-hover:bg-blue-50/50"
+                        )}
+                      >
+                        <div className="inline-flex items-center gap-1.5">
+                          {isMyTeam && <MyTeamBadge compact />}
+                          <span className="font-bold text-neutral-900 md:font-semibold md:text-current">{r.equipo}</span>
+                        </div>
                       </td>
                       
                       <td
                         className={cn(
                           "px-4 py-3 md:px-4 md:py-2.5 text-center font-mono tabular-nums text-sm md:text-xs border-r md:border-r-0 border-neutral-100",
-                          r.numCiclistas === 0 && "text-red-600 font-bold bg-white md:bg-transparent",
+                          r.numCiclistas === 0 && cn("text-red-600 font-bold", !isMyTeam && "bg-white md:bg-transparent"),
                           r.numCiclistas !== 0 && r.numCiclistas === maxCiclistas && "bg-green-100 font-bold",
                           r.numCiclistas !== 0 && r.numCiclistas !== maxCiclistas && r.numCiclistas === minCiclistas && "bg-yellow-100 font-bold",
-                          r.numCiclistas !== 0 && r.numCiclistas !== maxCiclistas && r.numCiclistas !== minCiclistas && "bg-white md:bg-transparent"
+                          r.numCiclistas !== 0 && r.numCiclistas !== maxCiclistas && r.numCiclistas !== minCiclistas && !isMyTeam && "bg-white md:bg-transparent"
                         )}
                       >
                         <span className={cn(r.numCiclistas !== 0 && r.numCiclistas !== maxCiclistas && r.numCiclistas !== minCiclistas && r.numCiclistas !== 0 && "text-neutral-700 md:text-current")}>{r.numCiclistas}</span>
                       </td>
                       <td
-                        className="px-4 py-3 md:px-4 md:py-2.5 text-center font-mono tabular-nums text-sm md:text-xs font-bold text-neutral-700 border-r md:border-r-0 border-neutral-100 bg-white md:bg-transparent"
+                        className={cn(
+                          "px-4 py-3 md:px-4 md:py-2.5 text-center font-mono tabular-nums text-sm md:text-xs font-bold text-neutral-700 border-r md:border-r-0 border-neutral-100",
+                          !isMyTeam && "bg-white md:bg-transparent"
+                        )}
                         style={getTeamPointsColorStyle(r.puntos)}
                       >
                         <span className="font-mono tabular-nums tracking-tight">
@@ -150,7 +169,10 @@ export function StartlistTeamsTable(props: any) {
                         </span>
                       </td>
                       <td
-                        className="px-4 py-3 md:px-4 md:py-2.5 text-center font-mono tabular-nums text-sm md:text-xs font-bold text-blue-800 bg-white md:bg-transparent"
+                        className={cn(
+                          "px-4 py-3 md:px-4 md:py-2.5 text-center font-mono tabular-nums text-sm md:text-xs font-bold text-blue-800",
+                          !isMyTeam && "bg-white md:bg-transparent"
+                        )}
                         style={getTeamPointsMediosColorStyle(r.puntosMedios)}
                       >
                         <span className="font-mono tabular-nums tracking-tight hover:text-blue-600">

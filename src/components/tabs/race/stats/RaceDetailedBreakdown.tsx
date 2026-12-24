@@ -4,6 +4,8 @@ import { ReportCard } from "../../../ui/ReportCard";
 import { Button } from "../../../ui/button";
 import { cn } from "../../../../lib/utils";
 import { useDataStore } from "../../../../lib/stores/useDataStore";
+import { useIsMyTeam, MY_TEAM_CARD_CLASS } from "../../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../../ui/MyTeamBadge";
 
 export const RaceDetailedBreakdown = ({
   raceTeams,
@@ -19,7 +21,7 @@ export const RaceDetailedBreakdown = ({
   const [selectedTeamsFilter, setSelectedTeamsFilter] = useState<string[]>([]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
-
+  const isMyTeamFn = useIsMyTeam();
   const files = useDataStore((s) => s.files);
   const configuracionData = files.configuracion?.data || [];
   const getValue = (key: string, defaultValue: any) => {
@@ -203,22 +205,51 @@ export const RaceDetailedBreakdown = ({
       >
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 min-w-[800px] p-2 crosshair-container">
           {valid.map(({ team, originalIndex, sortedCyclists, block }: any) => {
+            const isMyTeam = isMyTeamFn(team.nombreEquipo, team.jugador);
             return (
               <div 
                 key={team.jugador} 
                 data-team-card 
                 data-team-index={originalIndex + 1}
                 data-block={block}
-                className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden flex flex-col h-full"
+                className={cn(
+                  "rounded-xl border shadow-sm overflow-hidden flex flex-col h-full transition-colors",
+                  isMyTeam
+                    ? MY_TEAM_CARD_CLASS
+                    : "bg-white border-neutral-200"
+                )}
               >
                 {/* Team Header */}
-                <div className="bg-neutral-50 px-4 py-3 border-b border-neutral-200 flex justify-between items-center">
-                  <div className="flex flex-col">
-                    <span className="font-bold text-neutral-900 leading-tight truncate max-w-[240px]" title={`${team.nombreEquipo} [#${team.orden}]`}>
-                      {team.nombreEquipo} <span className="font-mono text-neutral-500 opacity-80 font-normal">[{'#'}{team.orden}]</span>
+                <div
+                  className={cn(
+                    "px-4 py-3 border-b flex justify-between items-center",
+                    isMyTeam
+                      ? "bg-amber-100/90 dark:bg-amber-400/20 border-amber-300/80 dark:border-amber-500/40"
+                      : "bg-neutral-50 border-neutral-200"
+                  )}
+                >
+                  <div className="flex flex-col min-w-0">
+                    <span
+                      className="font-bold text-neutral-900 leading-tight truncate max-w-[240px] inline-flex items-center gap-1.5"
+                      title={`${team.nombreEquipo} [#${team.orden}]`}
+                    >
+                      {isMyTeam && <MyTeamBadge compact />}
+                      <span className="truncate">
+                        {team.nombreEquipo}{" "}
+                        <span className="font-mono text-neutral-500 opacity-80 font-normal">
+                          [{'#'}{team.orden}]
+                        </span>
+                      </span>
                     </span>
                   </div>
-                  <div className="bg-blue-100 text-blue-800 font-bold font-mono px-3 py-1 rounded-full text-sm">
+                  <div
+                    className={cn(
+                      "font-bold font-mono px-3 py-1 rounded-full text-sm shrink-0",
+                      isMyTeam
+                        ? "bg-amber-200/90 text-amber-950 dark:bg-amber-400/30 dark:text-amber-200"
+                        : "bg-blue-100 text-blue-800"
+                    )}
+                  >
                     {team.totalPoints} pts
                   </div>
                 </div>
@@ -226,7 +257,15 @@ export const RaceDetailedBreakdown = ({
                 {/* Cyclists List */}
                 <div className="p-0 flex-1 divide-y divide-neutral-100">
                   {sortedCyclists.map(([ciclista, data]: any) => (
-                    <div key={ciclista} className="px-4 py-3 hover:bg-neutral-50 transition-colors">
+                    <div
+                      key={ciclista}
+                      className={cn(
+                        "px-4 py-3 transition-colors",
+                        isMyTeam
+                          ? "bg-amber-50/50 dark:bg-amber-400/8 hover:bg-amber-100/60 dark:hover:bg-amber-400/15"
+                          : "hover:bg-neutral-50"
+                      )}
+                    >
                       <div className="flex justify-between items-start mb-2">
                         <div className="font-semibold text-neutral-800 text-sm">
                           {ciclista} <span className="text-neutral-400 font-normal text-xs ml-1">&lt;{data.ronda}&gt;</span>

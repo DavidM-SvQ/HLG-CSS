@@ -10,6 +10,8 @@ export {
   isMonument,
   isRetiredPosition,
   RETIRED_POSITIONS,
+  isIgnoredCyclistName,
+  IGNORED_CYCLIST_NAMES,
 } from './cyclingDomain';
 
 export const normalizedKeyCache: Record<string, string> = {};

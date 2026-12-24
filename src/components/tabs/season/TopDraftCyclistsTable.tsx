@@ -11,6 +11,8 @@ import { useDataStore } from "../../../lib/stores/useDataStore";
 
 import { getCyclistAvatar } from "../../../lib/utils/teamColors";
 import { useTheme } from "../../../lib/theme/ThemeContext";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 export function TopDraftCyclistsTable(props: any) {
   const {
@@ -22,6 +24,7 @@ export function TopDraftCyclistsTable(props: any) {
   } = props;
 
   const { mobileTableView } = useTheme();
+  const isMyTeamFn = useIsMyTeam();
   const [isMobile, setIsMobile] = useState(false);
   const files = useDataStore((s) => s.files);
   const configuracionData = files.configuracion?.data || [];
@@ -283,6 +286,7 @@ export function TopDraftCyclistsTable(props: any) {
                       tableDensity={tableDensity}
                       animationsEnabled={animationsEnabled}
                       fantasyCardsEnabled={fantasyCardsEnabled}
+                      isMyTeam={isMyTeamFn(s.nombreEquipo, s.jugador)}
                     />
                   ))}
                 </AnimatePresence>
@@ -294,7 +298,7 @@ export function TopDraftCyclistsTable(props: any) {
                 scrollElementRef={topCyclistsDraftRefContainer}
                 colSpan={12}
                 estimateSize={isMobileCards ? 54 : (isCompact ? 36 : 46)}
-                className="divide-y md:divide-y md:divide-neutral-100 hover:[&>tr]:bg-neutral-50/50 block md:table-row-group pt-1 md:pt-0 pb-4 bg-white"
+                className="divide-y md:divide-y md:divide-neutral-100 block md:table-row-group pt-1 md:pt-0 pb-4 bg-white"
                 renderRow={(s, idx) => {
                   return (
                     <TopCyclistRow
@@ -317,6 +321,7 @@ export function TopDraftCyclistsTable(props: any) {
                       tableDensity={tableDensity}
                       animationsEnabled={animationsEnabled}
                       fantasyCardsEnabled={fantasyCardsEnabled}
+                      isMyTeam={isMyTeamFn(s.nombreEquipo, s.jugador)}
                     />
                   );
                 }}
@@ -329,7 +334,7 @@ export function TopDraftCyclistsTable(props: any) {
   );
 }
 
-function TopCyclistRow({ s, isHiddenVisual, maxVictorias, maxCarreras, minCarreras, maxDias, minDias, maxPpc, minPpc, maxPpd, minPpd, getFlagEmoji, getColorClass, getPuntosColor, formatNumberSpanish, isCopying, tableDensity, animationsEnabled, fantasyCardsEnabled }: any) {
+function TopCyclistRow({ s, isHiddenVisual, maxVictorias, maxCarreras, minCarreras, maxDias, minDias, maxPpc, minPpc, maxPpd, minPpd, getFlagEmoji, getColorClass, getPuntosColor, formatNumberSpanish, isCopying, tableDensity, animationsEnabled, fantasyCardsEnabled, isMyTeam }: any) {
   const { mobileTableView } = useTheme();
   const [expanded, setExpanded] = React.useState(false);
   const { ciclista, nombreEquipo, ronda, posRonda, orden, pais, victorias, dias, puntos, numCarreras, ppc, ppd, originalIndex } = s;
@@ -353,10 +358,11 @@ function TopCyclistRow({ s, isHiddenVisual, maxVictorias, maxCarreras, minCarrer
       <RowComponent
         {...rowProps as any}
         className={cn(
-          "hover:bg-neutral-50/80 transition-colors top-cyclists-row md:divide-x divide-neutral-100 flex flex-col md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-2 md:mb-0 shadow-xs md:shadow-none",
+          "transition-colors top-cyclists-row md:divide-x divide-neutral-100 flex flex-col md:table-row border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-2 md:mb-0 shadow-xs md:shadow-none",
+          isMyTeam ? MY_TEAM_ROW_CLASS : "bg-white hover:bg-neutral-50/80",
           allowMobileExpand ? "cursor-pointer md:cursor-auto" : "cursor-auto",
           isCompact ? "text-[11px]" : "text-xs",
-          allowMobileExpand && expanded ? "bg-neutral-50" : ""
+          !isMyTeam && allowMobileExpand && expanded ? "bg-neutral-50" : ""
         )}
         onClick={() => allowMobileExpand && window.innerWidth < 768 && setExpanded(!expanded)}
       >
@@ -497,8 +503,9 @@ function TopCyclistRow({ s, isHiddenVisual, maxVictorias, maxCarreras, minCarrer
 
         {/* Equipo */}
         <td className={cn(
-          "whitespace-nowrap md:table-cell bg-neutral-50/50 md:bg-transparent border-t border-neutral-100 md:border-t-0 text-neutral-600",
-          isCompact ? "px-2 py-1 max-w-[140px] truncate" : "px-3.5 py-2",
+          "whitespace-nowrap md:table-cell border-t border-neutral-100 md:border-t-0 text-neutral-600",
+          !isMyTeam && "bg-neutral-50/50 md:bg-transparent",
+          isCompact ? "px-2 py-1 max-w-[160px] truncate" : "px-3.5 py-2",
           expanded ? "block" : "hidden"
         )}>
           <div className="flex justify-between items-center md:contents">
@@ -506,8 +513,10 @@ function TopCyclistRow({ s, isHiddenVisual, maxVictorias, maxCarreras, minCarrer
             {nombreEquipo === "No draft" ? (
               <span className="text-neutral-500 italic text-[10px]">No elegido</span>
             ) : (
-              <span className="font-semibold text-neutral-900 truncate block">
-                {nombreEquipo} {orden && <span className="text-neutral-400 font-normal text-[9px]">[#{orden}]</span>}
+              <span className="font-semibold text-neutral-900 truncate inline-flex items-center gap-1 max-w-full">
+                {isMyTeam && <MyTeamBadge compact />}
+                <span className="truncate">{nombreEquipo}</span>{" "}
+                {orden && <span className="text-neutral-400 font-normal text-[9px] shrink-0">[#{orden}]</span>}
               </span>
             )}
           </div>

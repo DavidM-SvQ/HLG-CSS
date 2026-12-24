@@ -4,6 +4,12 @@ import { ReportCard } from "../../ui/ReportCard";
 import { cn } from "../../../lib/utils";
 import { Tooltip, TooltipTrigger, TooltipContent } from "../../ui/tooltip";
 import { useTheme } from "../../../lib/theme/ThemeContext";
+import {
+  useIsMyTeam,
+  MY_TEAM_ROW_CLASS,
+  MY_TEAM_STICKY_CELL_CLASS,
+} from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 interface PointsPerRoundReportProps {
   monthReportData: any;
@@ -15,6 +21,7 @@ export const PointsPerRoundReport: React.FC<PointsPerRoundReportProps> = ({
   monthsText,
 }) => {
   const { isDark } = useTheme();
+  const isMyTeamFn = useIsMyTeam();
   const ref5 = useRef<HTMLDivElement>(null);
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -101,19 +108,44 @@ export const PointsPerRoundReport: React.FC<PointsPerRoundReportProps> = ({
         );
       });
 
+      const isMyTeam = isMyTeamFn(team);
       return (
-        <tr key={team} className="hover:bg-neutral-50 transition-colors">
-          <td className="px-4 py-2 font-medium text-neutral-900 border-r border-neutral-200 bg-white sticky left-0 z-10" title={team}>
-            {team}
+        <tr
+          key={team}
+          className={cn(
+            "hover:bg-neutral-50 transition-colors group",
+            isMyTeam && MY_TEAM_ROW_CLASS
+          )}
+        >
+          <td
+            className={cn(
+              "px-4 py-2 font-medium text-neutral-900 border-r border-neutral-200 sticky left-0 z-10",
+              isMyTeam
+                ? cn(MY_TEAM_STICKY_CELL_CLASS, "font-bold shadow-[inset_3px_0_0_0_#f59e0b]")
+                : "bg-white"
+            )}
+            title={team}
+          >
+            <span className="inline-flex items-center gap-1.5">
+              {isMyTeam && <MyTeamBadge compact />}
+              <span>{team}</span>
+            </span>
           </td>
           {cells}
-          <td className="px-4 py-2 text-right font-bold text-blue-700 bg-blue-50/30">
+          <td
+            className={cn(
+              "px-4 py-2 text-right font-bold",
+              isMyTeam
+                ? "text-amber-900 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-400/20"
+                : "text-blue-700 bg-blue-50/30"
+            )}
+          >
             {teamTotal}
           </td>
         </tr>
       );
     });
-  }, [monthReportData, isDark]);
+  }, [monthReportData, isDark, isMyTeamFn]);
 
   if (!monthReportData) return null;
 

@@ -1,7 +1,17 @@
 import React from 'react';
-import { FileSpreadsheet, List, Flag, Clock, Trophy, Beaker, Cloud, Settings } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { PixelCrown } from './ui/PixelArtIcons';
+import {
+  PixelGear,
+  PixelCrown,
+  PixelCloudSync,
+  PixelClipboard,
+  PixelCheckeredFlag,
+  PixelCalendar,
+  PixelTrophy,
+  PixelFlask,
+  PixelBarChart,
+  PixelSpreadsheet,
+} from './ui/PixelArtIcons';
 
 type AdminTabId =
   | "configuracion"
@@ -21,16 +31,16 @@ interface AdminNavProps {
 }
 
 const ADMIN_TABS: { id: AdminTabId; label: string; icon: React.ComponentType<{ className?: string }>; accent?: "emerald" | "purple" }[] = [
-  { id: "configuracion", label: "Configuración", icon: Settings },
+  { id: "configuracion", label: "Configuración", icon: PixelGear },
   { id: "hall-of-fame", label: "Salón de la Fama", icon: PixelCrown },
-  { id: "datos-v2", label: "Datos v2 (Sheets)", icon: Cloud, accent: "emerald" },
-  { id: "gestion-startlists", label: "Gestor de startlist", icon: List },
-  { id: "reporte-carrera", label: "Reporte carrera", icon: Flag },
-  { id: "reporte-mes", label: "Reporte mes", icon: Clock },
-  { id: "reporte-temporada", label: "Reporte temporada", icon: Trophy },
-  { id: "pruebas", label: "Pruebas", icon: Beaker },
-  { id: "estadisticas", label: "Estadísticas", icon: FileSpreadsheet },
-  { id: "datos", label: "Datos v1", icon: FileSpreadsheet },
+  { id: "datos-v2", label: "Datos v2 (Sheets)", icon: PixelCloudSync, accent: "emerald" },
+  { id: "gestion-startlists", label: "Gestor de startlist", icon: PixelClipboard },
+  { id: "reporte-carrera", label: "Reporte carrera", icon: PixelCheckeredFlag },
+  { id: "reporte-mes", label: "Reporte mes", icon: PixelCalendar },
+  { id: "reporte-temporada", label: "Reporte temporada", icon: PixelTrophy },
+  { id: "pruebas", label: "Pruebas", icon: PixelFlask },
+  { id: "estadisticas", label: "Estadísticas", icon: PixelBarChart },
+  { id: "datos", label: "Datos v1", icon: PixelSpreadsheet },
 ];
 
 export function AdminNav({ adminTab, setAdminTab }: AdminNavProps) {
@@ -58,7 +68,7 @@ export function AdminNav({ adminTab, setAdminTab }: AdminNavProps) {
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/70",
             )}
           >
-            <tab.icon className="w-4 h-4 shrink-0" />
+            <tab.icon className={cn("w-4 h-4 shrink-0 transition-opacity", isActive ? "opacity-100" : "opacity-85")} />
             {tab.label}
           </button>
         );

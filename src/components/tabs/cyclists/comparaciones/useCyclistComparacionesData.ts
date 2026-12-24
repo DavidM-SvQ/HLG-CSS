@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { AppState, CyclistMetadata, PlayerScore } from "../../../../lib/types";
-import { getVal, normalizeRaceName } from "../../../../lib/data-processing";
+import { getVal, isIgnoredCyclistName, normalizeRaceName } from "../../../../lib/data-processing";
 import { useComputedStore } from "../../../../lib/stores/useComputedStore";
 import {
   CyclistComparisonInfo,
@@ -102,7 +102,7 @@ export function useCyclistComparacionesData({
 
     files?.resultados?.data?.forEach((r: any, idx: number) => {
       const ciclista = getVal(r, "Ciclista")?.toString().trim();
-      if (!ciclista) return;
+      if (!ciclista || isIgnoredCyclistName(ciclista)) return;
 
       const carrera = getVal(r, "Carrera")?.toString().trim() || "";
       const rawCat = getVal(r, "Categoría")?.toString().trim() || raceToCatMap[carrera] || "";
@@ -131,11 +131,15 @@ export function useCyclistComparacionesData({
   const availableCyclists = useMemo<CyclistComparisonInfo[]>(() => {
     const namesSet = new Set<string>();
 
-    Object.keys(cyclistMetadata).forEach((c) => namesSet.add(c));
-    Object.keys(cyclistResultsMap).forEach((c) => namesSet.add(c));
+    Object.keys(cyclistMetadata).forEach((c) => {
+      if (!isIgnoredCyclistName(c)) namesSet.add(c);
+    });
+    Object.keys(cyclistResultsMap).forEach((c) => {
+      if (!isIgnoredCyclistName(c)) namesSet.add(c);
+    });
     files?.ciclistas?.data?.forEach((r: any) => {
       const c = getVal(r, "Ciclista")?.toString().trim() || getVal(r, "Nombre")?.toString().trim();
-      if (c) namesSet.add(c);
+      if (c && !isIgnoredCyclistName(c)) namesSet.add(c);
     });
 
     const list = Array.from(namesSet).map((name) => {

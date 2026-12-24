@@ -4,6 +4,7 @@ import { AppState } from "../../lib/types";
 import { useUrlState } from "../../hooks/useUrlState";
 import { cn } from "../../lib/utils";
 import { getVal, normalizeRaceName } from "../../lib/data-processing";
+import { trackEvent } from "../../lib/analytics/trackEvent";
 import { useDebounce } from "../../lib/hooks/useDebounce";
 import { DRAFT_RANK_MAP } from "../../lib/constants";
 import { useTableScreenshot } from "../../hooks/useTableScreenshot";
@@ -84,12 +85,21 @@ export const CyclistDetailView: React.FC<CyclistDetailViewProps> = ({
   const [localPosFilter, setLocalPosFilter] = useState<NumericOpFilter>(cyclistDetailPosFilter);
   const [localPointsFilterAdv, setLocalPointsFilterAdv] = useState<NumericOpFilter>(cyclistDetailPointsFilterAdv);
 
+  const lastTrackedCyclistRef = useRef<string | null>(null);
+
   useEffect(() => {
     setLocalSearch(selectedCyclistDetail || "");
     setLocalPosFilter(DEFAULT_POS_FILTER);
     setLocalPointsFilterAdv(DEFAULT_PTS_FILTER);
     setCyclistDetailPosFilter(DEFAULT_POS_FILTER);
     setCyclistDetailPointsFilterAdv(DEFAULT_PTS_FILTER);
+    if (selectedCyclistDetail && selectedCyclistDetail !== lastTrackedCyclistRef.current) {
+      lastTrackedCyclistRef.current = selectedCyclistDetail;
+      trackEvent("entity_view", {
+        entityType: "cyclist",
+        entityName: selectedCyclistDetail,
+      });
+    }
   }, [selectedCyclistDetail]);
 
   const debouncedPosFilter = useDebounce(localPosFilter, 400);

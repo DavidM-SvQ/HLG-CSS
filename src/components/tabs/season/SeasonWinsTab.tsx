@@ -1,13 +1,14 @@
 import React, { Suspense } from "react";
 import { TableSkeleton } from "../../ui/Skeleton";
+import { lazyWithRetry } from "../../../lib/utils/lazyWithRetry";
 
-const TeamWinsRankingChart = React.lazy(() =>
+const TeamWinsRankingChart = lazyWithRetry(() =>
   import("./TeamWinsRankingChart").then((m) => ({ default: m.TeamWinsRankingChart }))
 );
-const MonthlyWinsEvolutionChart = React.lazy(() =>
+const MonthlyWinsEvolutionChart = lazyWithRetry(() =>
   import("./MonthlyWinsEvolutionChart").then((m) => ({ default: m.MonthlyWinsEvolutionChart }))
 );
-const WinsHistoryTable = React.lazy(() =>
+const WinsHistoryTable = lazyWithRetry(() =>
   import("./WinsHistoryTable").then((m) => ({ default: m.WinsHistoryTable }))
 );
 

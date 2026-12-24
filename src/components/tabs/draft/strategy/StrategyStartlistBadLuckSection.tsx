@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ClipboardCheck, AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
 import { ReportCard } from "../../../ui/ReportCard";
@@ -6,10 +6,14 @@ import { EmptyState } from "../../../ui/EmptyState";
 import { cn } from "../../../../lib/utils";
 import { MetricInfoHint } from "./MetricInfoHint";
 import { MetricExplanationBox } from "./MetricExplanationBox";
+import { SortableHeader } from "../../../ui/SortableHeader";
+import { useTableSort, compareNumbers, compareStrings } from "../../../../hooks/useTableSort";
 import type {
   TeamBadLuckRow,
   TeamStartlistConversionRow,
 } from "./useManagerStrategyData";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../../ui/MyTeamBadge";
 
 interface StrategyStartlistBadLuckSectionProps {
   season: string;
@@ -28,10 +32,94 @@ export const StrategyStartlistBadLuckSection: React.FC<StrategyStartlistBadLuckS
   teamBadLuck,
   totalLeagueRetirements,
 }) => {
+  const isMyTeamFn = useIsMyTeam();
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
   const [copyingKey, setCopyingKey] = useState<string | null>(null);
 
-  const activeStartlistRows = teamStartlistConversion.filter((r) => r.convocados > 0);
+  type ConversionSortKey =
+    | "equipo"
+    | "racesTracked"
+    | "convocados"
+    | "puntuaron"
+    | "conversionRate"
+    | "avgPtsPerStarter"
+    | "puntosGenerados";
+  const convSort = useTableSort<ConversionSortKey>("conversionRate", "desc", ["equipo"]);
+
+  type BadLuckSortKey =
+    | "equipo"
+    | "totalRetirements"
+    | "dnfCount"
+    | "earlyRetirements"
+    | "retirementRate"
+    | "estimatedLostDays";
+  const badLuckSort = useTableSort<BadLuckSortKey>("estimatedLostDays", "desc", ["equipo"]);
+
+  const activeStartlistRows = useMemo(
+    () => teamStartlistConversion.filter((r) => r.convocados > 0),
+    [teamStartlistConversion]
+  );
+
+  const sortedStartlistRows = useMemo(() => {
+    const dir = convSort.sortDir === "asc" ? 1 : -1;
+    return [...activeStartlistRows].sort((a, b) => {
+      let cmp = 0;
+      switch (convSort.sortKey) {
+        case "equipo":
+          cmp = compareStrings(a.nombreEquipo, b.nombreEquipo);
+          break;
+        case "racesTracked":
+          cmp = compareNumbers(a.racesTracked, b.racesTracked);
+          break;
+        case "convocados":
+          cmp = compareNumbers(a.convocados, b.convocados);
+          break;
+        case "puntuaron":
+          cmp = compareNumbers(a.puntuaron, b.puntuaron);
+          break;
+        case "conversionRate":
+          cmp = compareNumbers(a.conversionRate, b.conversionRate);
+          break;
+        case "avgPtsPerStarter":
+          cmp = compareNumbers(a.avgPtsPerStarter, b.avgPtsPerStarter);
+          break;
+        case "puntosGenerados":
+          cmp = compareNumbers(a.puntosGenerados, b.puntosGenerados);
+          break;
+      }
+      if (cmp !== 0) return cmp * dir;
+      return compareNumbers(b.conversionRate, a.conversionRate);
+    });
+  }, [activeStartlistRows, convSort.sortKey, convSort.sortDir]);
+
+  const sortedBadLuck = useMemo(() => {
+    const dir = badLuckSort.sortDir === "asc" ? 1 : -1;
+    return [...teamBadLuck].sort((a, b) => {
+      let cmp = 0;
+      switch (badLuckSort.sortKey) {
+        case "equipo":
+          cmp = compareStrings(a.nombreEquipo, b.nombreEquipo);
+          break;
+        case "totalRetirements":
+          cmp = compareNumbers(a.totalRetirements, b.totalRetirements);
+          break;
+        case "dnfCount":
+          cmp = compareNumbers(a.dnfCount, b.dnfCount) || compareNumbers(a.dnsCount, b.dnsCount);
+          break;
+        case "earlyRetirements":
+          cmp = compareNumbers(a.earlyRetirements, b.earlyRetirements);
+          break;
+        case "retirementRate":
+          cmp = compareNumbers(a.retirementRate, b.retirementRate);
+          break;
+        case "estimatedLostDays":
+          cmp = compareNumbers(a.estimatedLostDays, b.estimatedLostDays);
+          break;
+      }
+      if (cmp !== 0) return cmp * dir;
+      return compareNumbers(b.estimatedLostDays, a.estimatedLostDays);
+    });
+  }, [teamBadLuck, badLuckSort.sortKey, badLuckSort.sortDir]);
 
   const copyTextBlock = async (key: string, text: string) => {
     try {
@@ -50,7 +138,7 @@ export const StrategyStartlistBadLuckSection: React.FC<StrategyStartlistBadLuckS
       `🎯 TASA DE CONVERSIÓN DE STARTLIST — Temporada ${season}`,
       `Carreras con startlist y resultados: ${startlistRacesCompletedCount}`,
       "",
-      ...activeStartlistRows.map(
+      ...sortedStartlistRows.map(
         (r, i) =>
           `${i + 1}. ${r.nombreEquipo} — ${r.conversionRate.toFixed(1)}% (${r.puntuaron}/${r.convocados}) | ${r.avgPtsPerStarter.toFixed(1)} pts/convocado | ${r.puntosGenerados} pts`
       ),
@@ -63,7 +151,7 @@ export const StrategyStartlistBadLuckSection: React.FC<StrategyStartlistBadLuckS
       `🚑 ÍNDICE DE MALA SUERTE (ABANDONOS) — Temporada ${season}`,
       `Total bajas registradas en liga: ${totalLeagueRetirements}`,
       "",
-      ...teamBadLuck.map(
+      ...sortedBadLuck.map(
         (r, i) =>
           `${i + 1}. ${r.nombreEquipo} — ${r.totalRetirements} bajas (DNF: ${r.dnfCount}, DNS: ${r.dnsCount}${r.otherRetCount > 0 ? `, Otros: ${r.otherRetCount}` : ""}) | ~${r.estimatedLostDays} días perdidos | Tasa: ${r.retirementRate.toFixed(1)}%`
       ),
@@ -120,38 +208,103 @@ export const StrategyStartlistBadLuckSection: React.FC<StrategyStartlistBadLuckS
               <thead>
                 <tr className="border-b border-slate-200 dark:border-[#2f3644] bg-slate-50/80 dark:bg-[#21252f]/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   <th className="py-2.5 pl-4 pr-2 w-10">#</th>
-                  <th className="py-2.5 px-3">Equipo</th>
-                  <th className="py-2.5 px-3 text-right">Carreras</th>
-                  <th className="py-2.5 px-3 text-right">Convocados</th>
-                  <th className="py-2.5 px-3 text-right">Puntúan</th>
-                  <th className="py-2.5 px-3 text-right">
-                    <MetricInfoHint
-                      label="Conversión %"
-                      description="Porcentaje de corredores alineados en startlist que han sumado al menos 1 punto en esa carrera."
-                      align="right"
-                    />
-                  </th>
-                  <th className="py-2.5 px-3 text-right">
-                    <MetricInfoHint
-                      label="Pts / Salida"
-                      description="Puntos medios generados por cada ciclista alineado en la salida."
-                      align="right"
-                    />
-                  </th>
-                  <th className="py-2.5 pl-3 pr-4 text-right">Pts Totales</th>
+                  <SortableHeader
+                    label="Equipo"
+                    sortKey="equipo"
+                    activeSortKey={convSort.sortKey}
+                    sortDirection={convSort.sortDir}
+                    onSort={(k) => convSort.toggleSort(k as ConversionSortKey)}
+                    meaning="Equipo fantasy evaluado en sus carreras con startlist guardada."
+                    formula="Nombre oficial del equipo/mánager."
+                    className="py-2.5 px-3"
+                  />
+                  <SortableHeader
+                    label="Carreras"
+                    sortKey="racesTracked"
+                    activeSortKey={convSort.sortKey}
+                    sortDirection={convSort.sortDir}
+                    onSort={(k) => convSort.toggleSort(k as ConversionSortKey)}
+                    meaning="Número de carreras con startlist guardada y resultados ya cargados en las que participó el equipo."
+                    formula="Recuento de carreras disputadas donde el equipo tuvo al menos un corredor en startlist."
+                    align="right"
+                    className="py-2.5 px-3"
+                  />
+                  <SortableHeader
+                    label="Convocados"
+                    sortKey="convocados"
+                    activeSortKey={convSort.sortKey}
+                    sortDirection={convSort.sortDir}
+                    onSort={(k) => convSort.toggleSort(k as ConversionSortKey)}
+                    meaning="Total de salidas acumuladas por los ciclistas del equipo en las startlists analizadas."
+                    formula="Suma de corredores del equipo presentes en las listas de salida de carreras ya disputadas."
+                    align="right"
+                    className="py-2.5 px-3"
+                  />
+                  <SortableHeader
+                    label="Puntúan"
+                    sortKey="puntuaron"
+                    activeSortKey={convSort.sortKey}
+                    sortDirection={convSort.sortDir}
+                    onSort={(k) => convSort.toggleSort(k as ConversionSortKey)}
+                    meaning="Cuántos de esos ciclistas convocados lograron sumar al menos 1 punto."
+                    formula="Recuento de pares (carrera, ciclista) en startlist que obtuvieron > 0 puntos en dicha carrera."
+                    align="right"
+                    className="py-2.5 px-3"
+                  />
+                  <SortableHeader
+                    label="Conversión %"
+                    sortKey="conversionRate"
+                    activeSortKey={convSort.sortKey}
+                    sortDirection={convSort.sortDir}
+                    onSort={(k) => convSort.toggleSort(k as ConversionSortKey)}
+                    meaning="Porcentaje de efectividad de los corredores alineados en las listas de salida."
+                    formula="(Convocados que puntúan ÷ Total de convocados) × 100."
+                    align="right"
+                    className="py-2.5 px-3"
+                  />
+                  <SortableHeader
+                    label="Pts / Salida"
+                    sortKey="avgPtsPerStarter"
+                    activeSortKey={convSort.sortKey}
+                    sortDirection={convSort.sortDir}
+                    onSort={(k) => convSort.toggleSort(k as ConversionSortKey)}
+                    meaning="Rendimiento medio obtenido por cada corredor que toma la salida."
+                    formula="Puntos generados en las carreras cruzadas ÷ Total de convocados."
+                    align="right"
+                    className="py-2.5 px-3"
+                  />
+                  <SortableHeader
+                    label="Pts Totales"
+                    sortKey="puntosGenerados"
+                    activeSortKey={convSort.sortKey}
+                    sortDirection={convSort.sortDir}
+                    onSort={(k) => convSort.toggleSort(k as ConversionSortKey)}
+                    meaning="Volumen total de puntos logrados en las carreras con startlist cruzada."
+                    formula="Suma de puntos conseguidos por los convocados en esas pruebas."
+                    align="right"
+                    className="py-2.5 pl-3 pr-4"
+                  />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-[#262c38] text-sm">
-                {activeStartlistRows.map((row, idx) => (
+                {sortedStartlistRows.map((row, idx) => {
+                  const isMyTeam = isMyTeamFn(row.nombreEquipo, row.jugador);
+                  return (
                   <tr
                     key={row.jugador}
-                    className="hover:bg-slate-50/90 dark:hover:bg-[#21252f]/60 transition-colors"
+                    className={cn(
+                      "transition-colors",
+                      isMyTeam ? MY_TEAM_ROW_CLASS : "hover:bg-slate-50/90 dark:hover:bg-[#21252f]/60"
+                    )}
                   >
                     <td className="py-2.5 pl-4 pr-2 font-mono tabular-nums text-xs text-slate-400 dark:text-slate-500">
                       {idx + 1}
                     </td>
                     <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                      {row.nombreEquipo}
+                      <div className="inline-flex items-center gap-1.5">
+                        {isMyTeam && <MyTeamBadge compact />}
+                        <span>{row.nombreEquipo}</span>
+                      </div>
                     </td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400">
                       {row.racesTracked}
@@ -182,7 +335,8 @@ export const StrategyStartlistBadLuckSection: React.FC<StrategyStartlistBadLuckS
                       {row.puntosGenerados.toLocaleString()}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -228,34 +382,76 @@ export const StrategyStartlistBadLuckSection: React.FC<StrategyStartlistBadLuckS
               <thead>
                 <tr className="border-b border-slate-200 dark:border-[#2f3644] bg-slate-50/80 dark:bg-[#21252f]/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   <th className="py-2.5 pl-4 pr-2 w-10">#</th>
-                  <th className="py-2.5 px-3">Equipo</th>
-                  <th className="py-2.5 px-3 text-right">Bajas</th>
-                  <th className="py-2.5 px-3 text-right">DNF / DNS / Otros</th>
-                  <th className="py-2.5 px-3 text-right">
-                    <MetricInfoHint
-                      label="Tempranas"
-                      description="Abandonos producidos en la primera mitad de una vuelta por etapas o bajas antes de salir (DNS)."
-                      align="right"
-                    />
-                  </th>
-                  <th className="py-2.5 px-3 text-right">
-                    <MetricInfoHint
-                      label="Tasa %"
-                      description="Porcentaje de salidas que acabaron en abandono respecto al total de participaciones en carreras del equipo."
-                      align="right"
-                    />
-                  </th>
-                  <th className="py-2.5 pl-3 pr-4 text-right">
-                    <MetricInfoHint
-                      label="Días Perdidos (est.)"
-                      description="Estimación de jornadas de competición perdidas: en carreras por etapas se calculan las etapas restantes desde el abandono."
-                      align="right"
-                    />
-                  </th>
+                  <SortableHeader
+                    label="Equipo"
+                    sortKey="equipo"
+                    activeSortKey={badLuckSort.sortKey}
+                    sortDirection={badLuckSort.sortDir}
+                    onSort={(k) => badLuckSort.toggleSort(k as BadLuckSortKey)}
+                    meaning="Equipo fantasy afectado por abandonos. Pulsa en su fila para desplegar el detalle."
+                    formula="Nombre del equipo/mánager."
+                    className="py-2.5 px-3"
+                  />
+                  <SortableHeader
+                    label="Bajas"
+                    sortKey="totalRetirements"
+                    activeSortKey={badLuckSort.sortKey}
+                    sortDirection={badLuckSort.sortDir}
+                    onSort={(k) => badLuckSort.toggleSort(k as BadLuckSortKey)}
+                    meaning="Total de abandonos sufridos por los ciclistas drafteados del equipo."
+                    formula="Recuento de incidentes únicos (carrera, ciclista) con estado DNF, DNS, OTL, DSQ u OOT."
+                    align="right"
+                    className="py-2.5 px-3"
+                  />
+                  <SortableHeader
+                    label="DNF / DNS / Otros"
+                    sortKey="dnfCount"
+                    activeSortKey={badLuckSort.sortKey}
+                    sortDirection={badLuckSort.sortDir}
+                    onSort={(k) => badLuckSort.toggleSort(k as BadLuckSortKey)}
+                    meaning="Desglose de bajas entre abandonos en carrera (DNF), no salidas (DNS) y fuera de control/descalificaciones."
+                    formula="Conteo separado de DNF, DNS y resto de códigos (OTL, DSQ, OOT). Ordena por DNF."
+                    align="right"
+                    className="py-2.5 px-3"
+                  />
+                  <SortableHeader
+                    label="Tempranas"
+                    sortKey="earlyRetirements"
+                    activeSortKey={badLuckSort.sortKey}
+                    sortDirection={badLuckSort.sortDir}
+                    onSort={(k) => badLuckSort.toggleSort(k as BadLuckSortKey)}
+                    meaning="Bajas especialmente dolorosas ocurridas al inicio de la prueba o antes de salir."
+                    formula="Número de DNS o abandonos producidos en la primera mitad de una vuelta por etapas."
+                    align="right"
+                    className="py-2.5 px-3"
+                  />
+                  <SortableHeader
+                    label="Tasa %"
+                    sortKey="retirementRate"
+                    activeSortKey={badLuckSort.sortKey}
+                    sortDirection={badLuckSort.sortDir}
+                    onSort={(k) => badLuckSort.toggleSort(k as BadLuckSortKey)}
+                    meaning="Frecuencia con la que las participaciones del equipo acaban en abandono."
+                    formula="(Total de bajas ÷ Total de participaciones en carreras del equipo) × 100."
+                    align="right"
+                    className="py-2.5 px-3"
+                  />
+                  <SortableHeader
+                    label="Días Perdidos (est.)"
+                    sortKey="estimatedLostDays"
+                    activeSortKey={badLuckSort.sortKey}
+                    sortDirection={badLuckSort.sortDir}
+                    onSort={(k) => badLuckSort.toggleSort(k as BadLuckSortKey)}
+                    meaning="Estimación del impacto real en jornadas de competición perdidas por caídas o bajas."
+                    formula="Suma de etapas restantes tras cada abandono en vueltas por etapas (o 1 día en clásicas de 1 día)."
+                    align="right"
+                    className="py-2.5 pl-3 pr-4"
+                  />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-[#262c38] text-sm">
-                {teamBadLuck.map((row, idx) => {
+                {sortedBadLuck.map((row, idx) => {
+                  const isMyTeam = isMyTeamFn(row.nombreEquipo, row.jugador);
                   const isOpen = expandedTeam === row.jugador;
                   const canExpand = row.incidents.length > 0;
                   return (
@@ -267,8 +463,10 @@ export const StrategyStartlistBadLuckSection: React.FC<StrategyStartlistBadLuckS
                         }
                         className={cn(
                           "transition-colors",
-                          canExpand &&
-                            "cursor-pointer hover:bg-slate-50/90 dark:hover:bg-[#21252f]/60"
+                          canExpand && "cursor-pointer",
+                          isMyTeam
+                            ? MY_TEAM_ROW_CLASS
+                            : canExpand && "hover:bg-slate-50/90 dark:hover:bg-[#21252f]/60"
                         )}
                       >
                         <td className="py-2.5 pl-4 pr-2 font-mono tabular-nums text-xs text-slate-400 dark:text-slate-500">
@@ -285,6 +483,7 @@ export const StrategyStartlistBadLuckSection: React.FC<StrategyStartlistBadLuckS
                             ) : (
                               <span className="w-3.5 shrink-0" />
                             )}
+                            {isMyTeam && <MyTeamBadge compact />}
                             <span>{row.nombreEquipo}</span>
                           </div>
                         </td>

@@ -6,6 +6,12 @@ import { useTableScreenshot } from "../../../../hooks/useTableScreenshot";
 import { ReportCard } from "../../../ui/ReportCard";
 import { copyTextToClipboard } from "../../../../lib/clipboard";
 import { useTheme } from "../../../../lib/theme/ThemeContext";
+import {
+  useIsMyTeam,
+  MY_TEAM_ROW_CLASS,
+  MY_TEAM_STICKY_CELL_CLASS,
+} from "../../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../../ui/MyTeamBadge";
 
 interface RacePointsPerRoundProps {
   raceTeams: any[];
@@ -27,6 +33,7 @@ export const RacePointsPerRound: React.FC<RacePointsPerRoundProps> = ({
   tableRef: parentTableRef,
 }) => {
   const { isDark } = useTheme();
+  const isMyTeamFn = useIsMyTeam();
   const localTableRef = useRef<HTMLDivElement>(null);
   const cardRef = parentTableRef || localTableRef;
   const [isCopying, setIsCopying] = useState<string | boolean>(false);
@@ -443,13 +450,38 @@ export const RacePointsPerRound: React.FC<RacePointsPerRoundProps> = ({
                     </td>
                   );
                 });
+                const isMyTeam = isMyTeamFn(team);
                 return (
-                  <tr key={team} className="hover:bg-neutral-50 transition-colors">
-                    <td className="px-4 py-2 font-medium text-neutral-900 border-r border-neutral-200 bg-white sticky left-0 z-10" title={team}>
-                      {team}
+                  <tr
+                    key={team}
+                    className={cn(
+                      "hover:bg-neutral-50 transition-colors group",
+                      isMyTeam && MY_TEAM_ROW_CLASS
+                    )}
+                  >
+                    <td
+                      className={cn(
+                        "px-4 py-2 font-medium text-neutral-900 border-r border-neutral-200 sticky left-0 z-10",
+                        isMyTeam
+                          ? cn(MY_TEAM_STICKY_CELL_CLASS, "font-bold shadow-[inset_3px_0_0_0_#f59e0b]")
+                          : "bg-white"
+                      )}
+                      title={team}
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        {isMyTeam && <MyTeamBadge compact />}
+                        <span>{team}</span>
+                      </span>
                     </td>
                     {cells}
-                    <td className="px-4 py-2 text-right font-bold text-blue-700 bg-blue-50/30">
+                    <td
+                      className={cn(
+                        "px-4 py-2 text-right font-bold",
+                        isMyTeam
+                          ? "text-amber-900 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-400/20"
+                          : "text-blue-700 bg-blue-50/30"
+                      )}
+                    >
                       {teamTotal}
                     </td>
                   </tr>

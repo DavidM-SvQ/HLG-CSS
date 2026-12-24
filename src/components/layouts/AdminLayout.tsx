@@ -1,17 +1,18 @@
 import React, { Suspense, useState } from "react";
 import { AdminNav } from "../AdminNav";
 import { TableSkeleton } from "../ui/Skeleton";
+import { lazyWithRetry } from "../../lib/utils/lazyWithRetry";
 
-const AdminDatosTab = React.lazy(() => import("../tabs/admin/AdminDatosTab").then(m => ({ default: m.AdminDatosTab })));
-const AdminDatosV2Tab = React.lazy(() => import("../tabs/admin/AdminDatosV2Tab").then(m => ({ default: m.AdminDatosV2Tab })));
-const GestionStartlists = React.lazy(() => import("../tabs/admin/GestionStartlists").then(m => ({ default: m.GestionStartlists })));
-const ConfiguracionView = React.lazy(() => import("../tabs/admin/ConfiguracionView").then(m => ({ default: m.ConfiguracionView })));
-const AdminHallOfFameView = React.lazy(() => import("../tabs/admin/AdminHallOfFameView").then(m => ({ default: m.AdminHallOfFameView })));
-const RaceView = React.lazy(() => import("../tabs/RaceView").then(m => ({ default: m.RaceView })));
-const MonthlyReportView = React.lazy(() => import("../tabs/MonthlyReportView").then(m => ({ default: m.MonthlyReportView })));
-const SeasonReportView = React.lazy(() => import("../tabs/SeasonReportView").then(m => ({ default: m.SeasonReportView })));
-const TestsView = React.lazy(() => import("../tabs/TestsView").then(m => ({ default: m.TestsView })));
-const AdminAnalyticsView = React.lazy(() => import("../tabs/AdminAnalyticsView").then(m => ({ default: m.AdminAnalyticsView })));
+const AdminDatosTab = lazyWithRetry(() => import("../tabs/admin/AdminDatosTab").then(m => ({ default: m.AdminDatosTab })));
+const AdminDatosV2Tab = lazyWithRetry(() => import("../tabs/admin/AdminDatosV2Tab").then(m => ({ default: m.AdminDatosV2Tab })));
+const GestionStartlists = lazyWithRetry(() => import("../tabs/admin/GestionStartlists").then(m => ({ default: m.GestionStartlists })));
+const ConfiguracionView = lazyWithRetry(() => import("../tabs/admin/ConfiguracionView").then(m => ({ default: m.ConfiguracionView })));
+const AdminHallOfFameView = lazyWithRetry(() => import("../tabs/admin/AdminHallOfFameView").then(m => ({ default: m.AdminHallOfFameView })));
+const RaceView = lazyWithRetry(() => import("../tabs/RaceView").then(m => ({ default: m.RaceView })));
+const MonthlyReportView = lazyWithRetry(() => import("../tabs/MonthlyReportView").then(m => ({ default: m.MonthlyReportView })));
+const SeasonReportView = lazyWithRetry(() => import("../tabs/SeasonReportView").then(m => ({ default: m.SeasonReportView })));
+const TestsView = lazyWithRetry(() => import("../tabs/TestsView").then(m => ({ default: m.TestsView })));
+const AdminAnalyticsView = lazyWithRetry(() => import("../tabs/AdminAnalyticsView").then(m => ({ default: m.AdminAnalyticsView })));
 
 export function AdminLayout() {
   const [adminTab, setAdminTab] = useState<

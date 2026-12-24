@@ -1,11 +1,12 @@
 import { AppState, PlayerScore, CyclistMetadata } from '../../../lib/types';
-import React, { useMemo, lazy } from "react";
+import React, { useMemo } from "react";
 import { SeasonViewContext } from "./SeasonViewContext";
 import { useUIState } from "./hooks/useUIState";
 import { useFiltersState } from "./hooks/useFiltersState";
 import { useUrlState } from "../../../hooks/useUrlState";
 import { cn } from "../../../lib/utils";
 import { getVal, formatNumberSpanish } from "../../../lib/data-processing";
+import { lazyWithRetry } from "../../../lib/utils/lazyWithRetry";
 
 export interface SeasonViewProviderProps {
   files: AppState;
@@ -21,7 +22,7 @@ export interface SeasonViewProviderProps {
   playerOrderMap: Record<string, string>;
 }
 
-const CyclistDetailView = lazy(() => import("../../modals/CyclistDetailView").then((m) => ({ default: m.CyclistDetailView })));
+const CyclistDetailView = lazyWithRetry(() => import("../../modals/CyclistDetailView").then((m) => ({ default: m.CyclistDetailView })));
 
 const LINE_COLORS = [
   "#2563eb", "#16a34a", "#dc2626", "#d97706", "#7c3aed", "#0284c7",

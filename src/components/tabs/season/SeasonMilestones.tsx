@@ -1,7 +1,8 @@
 import { AppState, PlayerScore, CyclistMetadata } from '../../../lib/types';
 import { useSeasonMilestonesLogic, MilestoneItem } from "./hooks/useSeasonMilestonesLogic";
 import React, { useRef, useState } from "react";
-import { Flag, Users, Medal, Info, BookOpen, CheckCircle2 } from "lucide-react";
+import { Info, BookOpen, CheckCircle2 } from "lucide-react";
+import { PixelCheckeredFlag, PixelTeamUsers, PixelMedal } from "../../ui/PixelArtIcons";
 import { cn } from "../../../lib/utils";
 import { motion, AnimatePresence } from "motion/react";
 import { ExportToolbar } from "../../ui/ExportToolbar";
@@ -174,8 +175,8 @@ export const SeasonMilestones = React.memo(({ leaderboard, files, cyclistMetadat
       <div className="bg-white dark:bg-[#1a1d24] border flex flex-col border-slate-200 dark:border-[#2f3644] rounded-3xl overflow-hidden shadow-2xs relative z-0" ref={containerRef}>
         <div className="flex items-center justify-between p-4 sm:p-6 border-b border-slate-100 dark:border-[#2f3644] bg-slate-50/70 dark:bg-[#21252f]">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-amber-100 dark:bg-amber-400/15 border border-amber-300/70 dark:border-amber-400/30 flex items-center justify-center hide-on-copy shadow-2xs text-amber-700 dark:text-amber-400 shrink-0">
-              <Flag className="w-5 h-5" />
+            <div className="w-11 h-11 rounded-2xl bg-amber-100 dark:bg-amber-400/15 border border-amber-300/70 dark:border-amber-400/30 flex items-center justify-center hide-on-copy shadow-2xs shrink-0">
+              <PixelCheckeredFlag className="w-6 h-6" />
             </div>
             <div>
               <h3 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-slate-50">Hitos de la Temporada</h3>
@@ -197,7 +198,7 @@ export const SeasonMilestones = React.memo(({ leaderboard, files, cyclistMetadat
             {/* Team Milestones */}
             <div className="flex flex-col">
               <h4 className="font-black text-slate-400 uppercase tracking-[0.2em] text-xs mb-5 flex items-center gap-2 pl-2">
-                <Users className="w-4 h-4 text-indigo-500 dark:text-indigo-400" /> Equipos
+                <PixelTeamUsers className="w-4 h-4" /> Equipos
               </h4>
               <motion.div 
                 variants={containerVariants}
@@ -219,7 +220,7 @@ export const SeasonMilestones = React.memo(({ leaderboard, files, cyclistMetadat
             {/* Cyclist Milestones */}
             <div className="flex flex-col">
               <h4 className="font-black text-slate-400 uppercase tracking-[0.2em] text-xs mb-5 flex items-center gap-2 pl-2">
-                <Medal className="w-4 h-4 text-rose-500 dark:text-rose-400" /> Ciclistas
+                <PixelMedal place={1} className="w-4 h-4" /> Ciclistas
               </h4>
               <motion.div 
                  variants={containerVariants}

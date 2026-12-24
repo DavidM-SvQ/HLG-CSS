@@ -3,6 +3,8 @@ import { cn } from "../../../lib/utils";
 import { ChevronUp, ChevronDown } from "lucide-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useTheme } from "../../../lib/theme/ThemeContext";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 interface UnscoredTableProps {
   tableRef: React.RefObject<HTMLDivElement | null>;
@@ -28,6 +30,7 @@ export function UnscoredTable({
   isUnscoredCopying
 }: UnscoredTableProps) {
   const { mobileTableView } = useTheme();
+  const isMyTeamFn = useIsMyTeam();
   const [isMobile, setIsMobile] = useState(false);
   
   useEffect(() => {
@@ -105,7 +108,7 @@ export function UnscoredTable({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y md:divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 block md:table-row-group">
+          <tbody className="divide-y md:divide-neutral-50/50 block md:table-row-group">
             {filteredAndSortedData.length === 0 ? (
               <tr className="block">
                 <td colSpan={5} className="px-6 py-10 text-center text-neutral-400 italic text-[11px] block w-full">
@@ -114,15 +117,21 @@ export function UnscoredTable({
               </tr>
             ) : isUnscoredCopying ? (
               // BYPASS VIRTUALIZER PARA LA CAPTURA DE IMAGEN
-              (isUnscoredCopying === "full" ? filteredAndSortedData : typeof isUnscoredCopying === 'string' && isUnscoredCopying.startsWith('p') ? filteredAndSortedData.slice((parseInt(isUnscoredCopying.substring(1)) - 1) * 50, parseInt(isUnscoredCopying.substring(1)) * 50) : filteredAndSortedData).map((c, idx) => (
+              (isUnscoredCopying === "full" ? filteredAndSortedData : typeof isUnscoredCopying === 'string' && isUnscoredCopying.startsWith('p') ? filteredAndSortedData.slice((parseInt(isUnscoredCopying.substring(1)) - 1) * 50, parseInt(isUnscoredCopying.substring(1)) * 50) : filteredAndSortedData).map((c, idx) => {
+                const isMyTeam = isMyTeamFn(c.nombreEquipo, c.jugador);
+                return (
                     <tr 
                       key={idx} 
                       data-index={idx}
-                      className="hover:bg-neutral-50 transition-colors text-[11px] md:divide-x md:divide-neutral-100 flex flex-col md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100"
+                      className={cn(
+                        "transition-colors text-[11px] md:divide-x md:divide-neutral-100 flex flex-col md:table-row border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100",
+                        isMyTeam ? MY_TEAM_ROW_CLASS : "bg-white hover:bg-neutral-50"
+                      )}
                     >
-                      <td className="px-4 py-3 md:py-1 flex flex-col md:table-cell gap-1 bg-neutral-50/50 md:bg-transparent rounded-t-xl md:rounded-none">
+                      <td className={cn("px-4 py-3 md:py-1 flex flex-col md:table-cell gap-1 rounded-t-xl md:rounded-none", !isMyTeam && "bg-neutral-50/50 md:bg-transparent")}>
                         <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Jugador</span>
-                        <div className="flex items-baseline gap-1">
+                        <div className="flex items-center gap-1">
+                          {isMyTeam && <MyTeamBadge compact />}
                           <span className="font-semibold md:font-medium text-neutral-800 md:text-neutral-600 truncate">{c.nombreEquipo}</span>{" "}
                           <span className="text-neutral-400 font-normal text-[9px]">[<span className="font-mono tabular-nums opacity-60">#{}</span>]</span>
                         </div>
@@ -175,7 +184,8 @@ export function UnscoredTable({
                         </span>
                       </td>
                     </tr>
-              ))
+                );
+              })
             ) : (
               <>
                 {paddingTop > 0 && <tr className="hidden md:table-row"><td style={{height: `${paddingTop}px`}} colSpan={5} /></tr>}
@@ -195,16 +205,22 @@ export function UnscoredTable({
 
                   if (isHiddenVisual && isUnscoredCopying) return null;
 
+                  const isMyTeam = isMyTeamFn(c.nombreEquipo, c.jugador);
+
                   return (
                     <tr 
                       key={virtualRow.key} 
                       data-index={virtualRow.index}
                       ref={rowVirtualizer.measureElement}
-                      className="hover:bg-neutral-50 transition-colors text-[11px] md:divide-x md:divide-neutral-100 flex flex-col md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100"
+                      className={cn(
+                        "transition-colors text-[11px] md:divide-x md:divide-neutral-100 flex flex-col md:table-row border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100",
+                        isMyTeam ? MY_TEAM_ROW_CLASS : "bg-white hover:bg-neutral-50"
+                      )}
                     >
-                      <td className="px-4 py-3 md:py-1 flex flex-col md:table-cell gap-1 bg-neutral-50/50 md:bg-transparent rounded-t-xl md:rounded-none">
+                      <td className={cn("px-4 py-3 md:py-1 flex flex-col md:table-cell gap-1 rounded-t-xl md:rounded-none", !isMyTeam && "bg-neutral-50/50 md:bg-transparent")}>
                         <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Jugador</span>
-                        <div className="flex items-baseline gap-1">
+                        <div className="flex items-center gap-1">
+                          {isMyTeam && <MyTeamBadge compact />}
                           <span className="font-semibold md:font-medium text-neutral-800 md:text-neutral-600 truncate">{c.nombreEquipo}</span>{" "}
                           <span className="text-neutral-400 font-normal text-[9px]">[<span className="font-mono tabular-nums opacity-60">#{}</span>]</span>
                         </div>

@@ -4,6 +4,8 @@ import { ReportCard } from "../../ui/ReportCard";
 import { cn } from "../../../lib/utils";
 import { Tooltip, TooltipTrigger, TooltipContent } from "../../ui/tooltip";
 import { useTheme } from "../../../lib/theme/ThemeContext";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 interface MinMaxReportProps {
   monthReportData: any;
@@ -15,6 +17,7 @@ export const MinMaxReport: React.FC<MinMaxReportProps> = ({
   monthsText,
 }) => {
   const { isDark } = useTheme();
+  const isMyTeamFn = useIsMyTeam();
   const ref6 = useRef<HTMLDivElement>(null);
   const ref7 = useRef<HTMLDivElement>(null);
   const [isTeamExpanded, setIsTeamExpanded] = useState(false);
@@ -64,13 +67,24 @@ export const MinMaxReport: React.FC<MinMaxReportProps> = ({
                   hue = Math.round(120 * ((maxZeros - t.zeroPoints) / (maxZeros - minZeros)));
                 }
 
+                const isMyTeam = isMyTeamFn(t.team);
+
                 return (
-                <tr key={idx} className="border-b last:border-0 hover:bg-neutral-50">
+                <tr
+                  key={idx}
+                  className={cn(
+                    "border-b last:border-0 transition-colors",
+                    isMyTeam ? MY_TEAM_ROW_CLASS : "hover:bg-neutral-50"
+                  )}
+                >
                   <td
-                    className="py-2.5 pl-4 font-bold truncate max-w-[120px]"
+                    className="py-2.5 pl-4 font-bold truncate max-w-[140px]"
                     title={t.team?.toString()}
                   >
-                    {t.team}
+                    <span className="inline-flex items-center gap-1.5 max-w-full">
+                      {isMyTeam && <MyTeamBadge compact />}
+                      <span className="truncate">{t.team}</span>
+                    </span>
                   </td>
                   <td className="py-2.5 text-green-700 truncate max-w-[150px]">
                     {t.best ? (

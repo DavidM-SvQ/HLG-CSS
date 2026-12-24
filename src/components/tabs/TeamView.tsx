@@ -1,18 +1,23 @@
-import React, { Suspense } from "react";
-import { CheckCircle2, Camera, CloudDownload } from "lucide-react";
+import React, { Suspense, useEffect } from "react";
+import { CheckCircle2, Camera, CloudDownload, Star } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "../../lib/utils";
 import { useTableScreenshot } from "../../hooks/useTableScreenshot";
 import { useTeamData } from "./team/hooks/useTeamData";
 import { useFormattedTeams } from "./team/hooks/useFormattedTeams";
 import { TableSkeleton } from "../ui/Skeleton";
+import { lazyWithRetry } from "../../lib/utils/lazyWithRetry";
 
-const TeamKPIs = React.lazy(() => import("./team/TeamKPIs").then(m => ({ default: m.TeamKPIs })));
-const TeamTrophyRoom = React.lazy(() => import("./team/TeamTrophyRoom").then(m => ({ default: m.TeamTrophyRoom })));
-const TeamCyclistsTable = React.lazy(() => import("./team/TeamCyclistsTable").then(m => ({ default: m.TeamCyclistsTable })));
+const TeamKPIs = lazyWithRetry(() => import("./team/TeamKPIs").then(m => ({ default: m.TeamKPIs })));
+const TeamTrophyRoom = lazyWithRetry(() => import("./team/TeamTrophyRoom").then(m => ({ default: m.TeamTrophyRoom })));
+const TeamCyclistsTable = lazyWithRetry(() => import("./team/TeamCyclistsTable").then(m => ({ default: m.TeamCyclistsTable })));
+import { TeamAchievementsStrip } from "../achievements/TeamAchievementsStrip";
 import { TeamSelector } from "./team/TeamSelector";
 import { Button } from "../ui/button";
 import { useUrlState } from "../../hooks/useUrlState";
 import { useDataStore } from "../../lib/stores/useDataStore";
 import { useComputedStore } from "../../lib/stores/useComputedStore";
+import { useMyTeamStore, isFavoriteTeamMatch } from "../../lib/stores/useMyTeamStore";
 import { useShallow } from "zustand/react/shallow";
 
 export const TeamView = () => {
@@ -30,10 +35,33 @@ export const TeamView = () => {
   })));
 
   const [selectedTeam, setSelectedTeam] = useUrlState<string>("selected_team", "");
+  const { favoriteTeamName, setFavoriteTeam, clearFavoriteTeam } = useMyTeamStore(
+    useShallow((s) => ({
+      favoriteTeamName: s.favoriteTeamName,
+      setFavoriteTeam: s.setFavoriteTeam,
+      clearFavoriteTeam: s.clearFavoriteTeam,
+    }))
+  );
 
   const { ref: teamGlobalRef, isCopying: isTeamGlobalCopying, handleCopyImage, handleDownloadImage } = useTableScreenshot<HTMLDivElement>();
 
   const formattedTeams = useFormattedTeams(files);
+
+  // Auto-select user's favorite team when opening Equipos tab with no team selected
+  useEffect(() => {
+    if (!selectedTeam && favoriteTeamName && formattedTeams.length > 0) {
+      const match = formattedTeams.find((t) =>
+        isFavoriteTeamMatch(favoriteTeamName, t.value, t.label)
+      );
+      if (match) {
+        setSelectedTeam(match.value);
+      }
+    }
+  }, [selectedTeam, favoriteTeamName, formattedTeams, setSelectedTeam]);
+
+  const isSelectedMyTeam = Boolean(
+    selectedTeam && isFavoriteTeamMatch(favoriteTeamName, selectedTeam)
+  );
 
   const teamComputedData = useTeamData({
     selectedTeam,
@@ -55,7 +83,38 @@ export const TeamView = () => {
 
       {selectedTeam && teamComputedData ? (
         <div className="space-y-4">
-          <div className="flex justify-end mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                if (isSelectedMyTeam) {
+                  clearFavoriteTeam();
+                  toast.info("Seguimiento de Mi Equipo desactivado");
+                } else {
+                  setFavoriteTeam(selectedTeam);
+                  toast.success(`"${selectedTeam}" marcado como Mi Equipo`);
+                }
+              }}
+              className={cn(
+                "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold border transition-colors",
+                isSelectedMyTeam
+                  ? "bg-amber-50 dark:bg-amber-400/15 border-amber-300 dark:border-amber-500/40 text-amber-900 dark:text-amber-300 hover:bg-amber-100"
+                  : "bg-neutral-50 dark:bg-[#242934] border-neutral-200 dark:border-[#343b4a] text-neutral-700 dark:text-slate-200 hover:bg-neutral-100"
+              )}
+              title="Marca este equipo como tu favorito para resaltarlo en toda la web y ver su resumen rápido"
+            >
+              <Star
+                className={cn(
+                  "w-4 h-4",
+                  isSelectedMyTeam
+                    ? "fill-amber-500 text-amber-500"
+                    : "text-neutral-400"
+                )}
+              />
+              {isSelectedMyTeam ? "Mi Equipo (activo)" : "Marcar como Mi Equipo"}
+            </Button>
+
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="sm"
                 onClick={() => handleCopyImage()}
@@ -116,6 +175,8 @@ export const TeamView = () => {
                   files={files}
                 />
               </Suspense>
+
+              <TeamAchievementsStrip selectedTeam={selectedTeam} />
 
               <h3 className="font-semibold text-xl text-neutral-900 border-b pb-3 mb-4 flex items-center gap-2">
                 Plantilla del Equipo

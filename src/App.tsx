@@ -20,10 +20,13 @@ import { Dialog, DialogContent, DialogTitle } from "./components/ui/dialog";
 
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { useTheme } from "./lib/theme/ThemeContext";
+import { lazyWithRetry } from "./lib/utils/lazyWithRetry";
 
-const PublicLayout = React.lazy(() => import("./components/layouts/PublicLayout").then(m => ({ default: m.PublicLayout })));
-const AdminLayout = React.lazy(() => import("./components/layouts/AdminLayout").then(m => ({ default: m.AdminLayout })));
-const MilestoneNotifier = React.lazy(() => import("./components/MilestoneNotifier").then(m => ({ default: m.MilestoneNotifier })));
+const PublicLayout = lazyWithRetry(() => import("./components/layouts/PublicLayout").then(m => ({ default: m.PublicLayout })));
+const AdminLayout = lazyWithRetry(() => import("./components/layouts/AdminLayout").then(m => ({ default: m.AdminLayout })));
+const MilestoneNotifier = lazyWithRetry(() => import("./components/MilestoneNotifier").then(m => ({ default: m.MilestoneNotifier })));
+const RecapNotifier = lazyWithRetry(() => import("./components/recap/RecapNotifier").then(m => ({ default: m.RecapNotifier })));
+const GlobalCommandPalette = lazyWithRetry(() => import("./components/search/GlobalCommandPalette").then(m => ({ default: m.GlobalCommandPalette })));
 
 export default function App() {
   const location = useLocation();
@@ -45,6 +48,40 @@ export default function App() {
   } = useAuth();
   
   const [view, setView] = useState<"public" | "admin">("public");
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [mountNotifier, setMountNotifier] = useState(false);
+
+  // Defer secondary MilestoneNotifier chunk slightly to smooth initial dev request burst
+  useEffect(() => {
+    const timer = window.setTimeout(() => setMountNotifier(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // Global keyboard shortcut to open lazy Command Palette (Cmd+K / Ctrl+K / "/")
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+        return;
+      }
+      if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName?.toLowerCase();
+        const isEditable =
+          tag === "input" ||
+          tag === "textarea" ||
+          tag === "select" ||
+          target?.isContentEditable;
+        if (!isEditable) {
+          e.preventDefault();
+          setCommandPaletteOpen(true);
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
   
   
   
@@ -100,13 +137,20 @@ export default function App() {
   // Extract URL parameters for analytics
   const searchParams = new window.URLSearchParams(location.search);
   const selectedTeam = searchParams.get("selected_team");
-  const selectedRace = searchParams.get("selected_race");
+  const selectedRace = searchParams.get("race") || searchParams.get("selected_race");
+  const selectedCyclist = searchParams.get("selected_cyclist");
+  const activeSubTab =
+    searchParams.get("seasonSubTab") ||
+    searchParams.get("draftSubTab") ||
+    searchParams.get("cyclistsSubTab");
 
-  usePageView("app_navigation", { 
-    publicTab: currentTabName, 
+  usePageView("app_navigation", {
+    publicTab: activeSubTab ? `${currentTabName}-${activeSubTab}` : currentTabName,
+    baseTab: currentTabName,
     view,
     ...(selectedTeam && { selectedTeam }),
-    ...(selectedRace && { selectedRace })
+    ...(selectedRace && { selectedRace }),
+    ...(selectedCyclist && { selectedCyclist }),
   });
 
   // Removed isAdmin and isSupabaseConfigured (handled by AuthProvider)
@@ -230,9 +274,12 @@ export default function App() {
       
       <div className="relative z-10 flex-1 flex flex-col">
         <Toaster position="top-center" richColors theme={theme} />
-        <Suspense fallback={null}>
-          <MilestoneNotifier />
-        </Suspense>
+        {mountNotifier && (
+          <Suspense fallback={null}>
+            <MilestoneNotifier />
+            <RecapNotifier />
+          </Suspense>
+        )}
         <OfflineIndicator />
           
           <Dialog open={showFrameWarning} onOpenChange={setShowFrameWarning}>
@@ -276,7 +323,18 @@ export default function App() {
           view={view}
           setView={setView}
           lastUpdated={lastUpdated}
+          onOpenSearch={() => setCommandPaletteOpen(true)}
         />
+
+        {commandPaletteOpen && (
+          <Suspense fallback={null}>
+            <GlobalCommandPalette
+              open={commandPaletteOpen}
+              onOpenChange={setCommandPaletteOpen}
+              setView={setView}
+            />
+          </Suspense>
+        )}
 
         <main className="max-w-7xl mx-auto w-full px-4 md:px-6 py-4 md:py-7 flex-1">
           {!isSupabaseConfigured && (

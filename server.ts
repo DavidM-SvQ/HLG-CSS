@@ -58,6 +58,26 @@ async function startServer() {
   const proxySheetRateLimit = createRateLimiter({ windowMs: 60_000, maxRequests: 40 });
   const scraperRateLimit = createRateLimiter({ windowMs: 60_000, maxRequests: 20 });
 
+const ALLOWED_NARRATIVE_TONES = new Set(["periodistica", "epica", "analitica"]);
+
+function normalizeTone(raw: unknown): "periodistica" | "epica" | "analitica" {
+  if (typeof raw === "string" && ALLOWED_NARRATIVE_TONES.has(raw.trim().toLowerCase())) {
+    return raw.trim().toLowerCase() as "periodistica" | "epica" | "analitica";
+  }
+  return "periodistica";
+}
+
+function getToneDirective(tone: "periodistica" | "epica" | "analitica"): string {
+  switch (tone) {
+    case "epica":
+      return "Estilo épico y literario de gran clásica ciclista, vibrante, con metáforas del pelotón, tensión dramática y ritmo narrativo apasionante.";
+    case "analitica":
+      return "Estilo analítico y técnico de director deportivo: preciso con cifras, porcentajes, márgenes, tendencias del draft y decisiones tácticas clave.";
+    default:
+      return "Estilo crónica periodística deportiva profesional (estilo Marca o El País): ágil, ameno, riguroso con los datos e ingenioso.";
+  }
+}
+
   // AI narrative generation endpoint (admin-only, rate-limited)
   app.post(
     "/api/generate-narrative",
@@ -66,6 +86,8 @@ async function startServer() {
     async (req, res) => {
       const {
         raceName,
+        season,
+        tone: rawTone,
         teamsData,
         stagesData,
         retiredData,
@@ -86,13 +108,19 @@ async function startServer() {
       }
 
       const cleanRaceName = raceName.trim();
+      const cleanSeason =
+        typeof season === "string" && season.trim().length > 0 && season.trim().length <= 20
+          ? season.trim()
+          : "";
+      const tone = normalizeTone(rawTone);
+      const modelId = "gemini-helium";
 
       try {
-        console.log(`[AI Narrative] Generating summary for race: ${cleanRaceName}`);
+        console.log(`[AI Narrative] Generating chronicle for race: ${cleanRaceName} (${tone})`);
 
-        const promptString = `Redacta una crónica periodística deportiva de ciclismo muy emocionante, completa, analítica y profesional en español para la carrera "${cleanRaceName}".
+        const promptString = `Redacta una crónica periodística deportiva de ciclismo completa, emocionante y rigurosa en español para la carrera "${cleanRaceName}"${cleanSeason ? ` (Temporada ${cleanSeason})` : ""}.
 
-Aquí tienes los datos reales de la carrera del juego fantasy para que los analices estructuradamente con lujo de detalle:
+Aquí tienes los datos reales de la carrera en el juego Fantasy Ciclismo HLG para analizarlos con precisión:
 
 1. CLASIFICACIÓN DE EQUIPOS (Márgenes de puntos y posiciones):
 ${safeJsonSection(teamsData, 25_000)}
@@ -100,46 +128,184 @@ ${safeJsonSection(teamsData, 25_000)}
 2. DESGLOSE DE ETAPAS / CLASIFICACIONES CLAVE (Rendimiento destacado):
 ${safeJsonSection(stagesData, 25_000)}
 
-3. ESTADÍSTICAS AVANZADAS Y RACHAS DE MANAGERS:
+3. ESTADÍSTICAS AVANZADAS Y RACHAS DE MÁNAGERS:
 ${safeJsonSection(streaksAndStatsData, 20_000)}
 
-4. RENDIMIENTO DEL DRAFT (Éxitos rotundos vs. Desilusiones del presupuesto):
+4. RENDIMIENTO DEL DRAFT (Chollos de rondas bajas vs. Decepciones de rondas altas):
 ${safeJsonSection(draftPicksData, 20_000)}
 
-5. CICLISTAS RETIRADOS (Abandonos dolorosos que han perjudicado a los managers):
+5. CICLISTAS RETIRADOS (Abandonos dolorosos que perjudicaron a los mánagers):
 ${safeJsonSection(retiredData, 15_000)}
 
-Instrucciones de formato e identidad:
-- IMPORTANTE: En toda tu redacción, los nombres de los equipos/mánagers deben indicarse siempre exactamente en el formato "Equipo [#Orden]" (ej: El Gallo [#05]), y los ciclistas deben indicarse exactamente como "Ciclista <Ronda> (Equipo)" (ej: Tadej Pogacar <01> (El Gallo [#05])). No los abrevies ni alteres este formato en ningún sitio.
-- Usa un lenguaje periodístico deportivo vibrante, ameno, ingenioso y de gran calidad literaria (estilo crónica de Marca o El País).
-- Comienza con un TÍTULO llamativo e inspirador destacado en negrita o encabezado de Markdown (ej: "# Épica en las carreteras: El reinado de...").
-- Organiza el artículo en secciones lógicas utilizando subtítulos en Markdown:
-  - "## Batalla de managers en el Fantasy" (comenta el podio y la lucha cerrada)
-  - "## Consistencia, Rachas y Sequías" (analiza detalladamente quién puntuó en todas las etapas, rachas, y quién sufre sequías de puntos según los datos facilitados)
-  - "## El Mercado del Draft: Chollos y Decepciones" (menciona con nombres y apellidos a los ciclistas que fueron "chollos" tardíos y a las grandes desilusiones de rondas altas)
-  - "## El Drama de los Abandonos" (destaca cómo impactaron las bajas en las filas de los mánagers)
-- Destaca cómo los abandonos y las elecciones del draft impactaron las posibilidades de los mánagers.
-- No inventes datos que contradigan los proporcionados. Céntrate en dar narrativa, carácter y alma a estas estadísticas detalladas para que parezca escrito por un analista técnico de primer nivel.`;
+Instrucciones obligatorias de formato e identidad:
+- Mantén siempre los nombres de equipos y ciclistas exactamente tal como aparecen en los datos facilitados (sin inventar nombres ni alterar cifras).
+- ${getToneDirective(tone)}
+- Extensión recomendada: entre 450 y 750 palabras, bien estructurado y fácil de leer.
+- Comienza con un TÍTULO llamativo en Markdown: "# ..."
+- Organiza el artículo exactamente en estas secciones usando "##":
+  - "## Batalla de Mánagers en el Fantasy" (podio, diferencias y lucha por el triunfo)
+  - "## Consistencia, Rachas y Sequías" (quién puntuó en todas las jornadas, rachas destacadas y sequías según los datos)
+  - "## El Mercado del Draft: Chollos y Decepciones" (corredores destacados de rondas tardías y decepciones de rondas altas)
+  - "## El Drama de los Abandonos y Claves Finales" (cómo afectaron las retiradas y balance final)
+- Si algún bloque no tiene datos (por ejemplo, una carrera sin retirados o de un solo día sin etapas), indícalo brevemente de forma natural sin inventar hechos.
+- Devuelve únicamente Markdown limpio (sin bloques \`\`\`markdown).`;
 
-        const response = await ai.models.generateContent({
-          model: "gemini-4-hydrogen",
-          contents: promptString,
-          config: {
-            systemInstruction:
-              "Eres un redactor deportivo experto en ciclismo profesional, especialista en análisis estadístico y cronista oficial del Fantasy Ciclismo HLG. Redactas crónicas espectaculares, rigurosas con los datos de rachas, draft y abandonos proporcionados, pero con un estilo literario apasionante, agudo y lleno de metáforas del pelotón. Tu respuesta debe ser exclusivamente en formato Markdown.",
+        const interaction = await ai.interactions.create({
+          model: modelId,
+          input: promptString,
+          system_instruction:
+            "Eres el cronista oficial del Fantasy Ciclismo HLG, redactor deportivo experto en ciclismo profesional y analista estadístico. Escribes crónicas apasionantes en español, 100% fieles a los datos proporcionados, usando exclusivamente Markdown limpio.",
+          generation_config: {
+            thinking_level: "low",
           },
+          store: false,
         });
 
-        const text = response.text;
+        const text = interaction.output_text?.trim();
         if (!text) {
           throw new Error("El modelo no devolvió contenido.");
         }
 
-        return res.json({ narrative: text });
+        return res.json({
+          narrative: text,
+          model: modelId,
+          tone,
+          generatedAt: new Date().toISOString(),
+        });
       } catch (error: any) {
         console.error("[AI Narrative] Error generating narrative:", error);
+        const statusCode = Number(error?.status || error?.code);
+        if (statusCode === 429) {
+          return res.status(429).json({
+            error: "Cuota de Gemini alcanzada temporalmente. Espera unos instantes o revisa tu plan en Settings > Secrets.",
+          });
+        }
+        if (statusCode === 401 || statusCode === 403) {
+          return res.status(502).json({
+            error: "La clave GEMINI_API_KEY fue rechazada por la API. Revisa tu configuración en Settings > Secrets.",
+          });
+        }
         return res.status(500).json({
-          error: "Hubo un error al generar la narrativa con IA. Revisa la configuración e inténtalo de nuevo.",
+          error: "Hubo un error al generar la crónica con IA. Inténtalo de nuevo en unos segundos.",
+        });
+      }
+    }
+  );
+
+  // AI race preview generation endpoint based on startlist + xPts predictor (admin-only, rate-limited)
+  app.post(
+    "/api/generate-preview",
+    narrativeRateLimit,
+    requireAdminAuth,
+    async (req, res) => {
+      const {
+        raceName,
+        season,
+        raceCategory,
+        isStageRace,
+        tone: rawTone,
+        baremoPool,
+        totalStarters,
+        historicalCoveragePct,
+        teamsData,
+        topCyclistsData,
+        debutantesData,
+      } = req.body ?? {};
+
+      if (typeof raceName !== "string" || raceName.trim().length === 0 || raceName.length > 200) {
+        return res.status(400).json({ error: "El parámetro 'raceName' es obligatorio y debe ser un texto válido." });
+      }
+
+      const ai = getGeminiClient();
+      if (!ai) {
+        return res.status(503).json({
+          error:
+            "GEMINI_API_KEY no está configurado en las variables de entorno del servidor. Añádelo en Settings > Secrets para generar previas con IA.",
+        });
+      }
+
+      const cleanRaceName = raceName.trim();
+      const cleanSeason =
+        typeof season === "string" && season.trim().length > 0 && season.trim().length <= 20
+          ? season.trim()
+          : "";
+      const cleanCategory =
+        typeof raceCategory === "string" && raceCategory.trim().length <= 80
+          ? raceCategory.trim()
+          : "Sin categoría";
+      const tone = normalizeTone(rawTone);
+      const modelId = "gemini-helium";
+
+      try {
+        console.log(`[AI Preview] Generating race preview for: ${cleanRaceName} (${tone})`);
+
+        const promptString = `Redacta una PREVIA PERIODÍSTICA pre-carrera de ciclismo en español para "${cleanRaceName}"${cleanSeason ? ` (Temporada ${cleanSeason})` : ""}, combinando la lista de salida (startlist), el modelo estadístico Predictor xPts y el historial reciente de los corredores convocados en Fantasy Ciclismo HLG.
+
+CONTEXTO DE LA PRUEBA:
+- Categoría: ${cleanCategory}
+- Formato: ${isStageRace ? "Vuelta por etapas" : "Clásica / Prueba de un día"}
+- Corredores en lista de salida (drafteados): ${Number(totalStarters) || 0}
+- Bolsa estimada del baremo: ${Number(baremoPool) || 0} pts
+- Cobertura histórica del modelo: ${Number(historicalCoveragePct) || 0}%
+
+1. RANKING DE EQUIPOS FAVORITOS (xPts proyectados, horquilla P25-P75, % probabilidad de victoria, corredores convocados y líder):
+${safeJsonSection(teamsData, 22_000)}
+
+2. TOP CICLISTAS PROYECTADOS (xPts, equipo fantasy, ronda del draft, media histórica, forma reciente y puntos acumulados):
+${safeJsonSection(topCyclistsData, 22_000)}
+
+3. DEBUTANTES / TAPADOS CON POTENCIAL O INCERTIDUMBRE:
+${safeJsonSection(debutantesData, 12_000)}
+
+Instrucciones obligatorias:
+- Mantén fielmente los nombres de equipos, ciclistas, xPts y probabilidades proporcionados. Nunca inventes resultados que aún no se hayan corrido.
+- ${getToneDirective(tone)}
+- Extensión recomendada: entre 400 y 650 palabras, ágil y listo para compartir con la liga antes de la salida.
+- Comienza con un TÍTULO llamativo en Markdown: "# Previa: ..."
+- Organiza la previa exactamente en estas secciones usando "##":
+  - "## Favoritos de la Liga y Batalla por el Triunfo" (analiza el Top-3 de equipos en xPts, probabilidades de victoria y duelos cerrados)
+  - "## Estrellas y Hombres en Forma a Seguir" (destaca a los corredores con mayor xPts y mejor estado de forma reciente)
+  - "## Tapados, Debutantes y Factores X" (menciona rondas tardías, debutantes o corredores capaces de romper los pronósticos)
+  - "## Claves Tácticas y Veredicto Antes de la Salida" (resumen del baremo, riesgo/varianza y pronóstico final)
+- Devuelve únicamente Markdown limpio (sin bloques \`\`\`markdown).`;
+
+        const interaction = await ai.interactions.create({
+          model: modelId,
+          input: promptString,
+          system_instruction:
+            "Eres el analista y cronista previo oficial del Fantasy Ciclismo HLG. Redactas previas apasionantes antes de la salida basadas exclusivamente en los datos reales de startlist y proyecciones xPts facilitados, en español y en Markdown limpio.",
+          generation_config: {
+            thinking_level: "low",
+          },
+          store: false,
+        });
+
+        const text = interaction.output_text?.trim();
+        if (!text) {
+          throw new Error("El modelo no devolvió contenido.");
+        }
+
+        return res.json({
+          preview: text,
+          model: modelId,
+          tone,
+          generatedAt: new Date().toISOString(),
+        });
+      } catch (error: any) {
+        console.error("[AI Preview] Error generating preview:", error);
+        const statusCode = Number(error?.status || error?.code);
+        if (statusCode === 429) {
+          return res.status(429).json({
+            error: "Cuota de Gemini alcanzada temporalmente. Espera unos instantes o revisa tu plan en Settings > Secrets.",
+          });
+        }
+        if (statusCode === 401 || statusCode === 403) {
+          return res.status(502).json({
+            error: "La clave GEMINI_API_KEY fue rechazada por la API. Revisa tu configuración en Settings > Secrets.",
+          });
+        }
+        return res.status(500).json({
+          error: "Hubo un error al generar la previa con IA. Inténtalo de nuevo en unos segundos.",
         });
       }
     }

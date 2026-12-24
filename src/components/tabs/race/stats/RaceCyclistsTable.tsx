@@ -7,6 +7,12 @@ import { useDataStore } from "../../../../lib/stores/useDataStore";
 import { useComputedStore } from "../../../../lib/stores/useComputedStore";
 import { getCyclistAvatar } from "../../../../lib/utils/teamColors";
 import { User } from "lucide-react";
+import {
+  useIsMyTeam,
+  MY_TEAM_ROW_CLASS,
+  MY_TEAM_STICKY_CELL_CLASS,
+} from "../../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../../ui/MyTeamBadge";
 
 export const RaceCyclistsTable = ({
   raceCyclists,
@@ -23,6 +29,7 @@ export const RaceCyclistsTable = ({
 }: any) => {
   const files = useDataStore((s) => s.files);
   const cyclistMetadata = useComputedStore((s) => s.cyclistMetadata);
+  const isMyTeamFn = useIsMyTeam();
   const configuracionData = files.configuracion?.data || [];
   
   const getValue = (key: string, defaultValue: any) => {
@@ -117,12 +124,23 @@ export const RaceCyclistsTable = ({
   const scrollRef = React.useRef<HTMLDivElement>(null);
 
   const renderRow = (c: any, index: number) => {
+    const isMyTeam = isMyTeamFn(c.jugador, c.nombreEquipo, c.equipo);
     return (
       <tr
         key={c.ciclista}
-        className="hover:bg-blue-50/30 transition-colors group"
+        className={cn(
+          "hover:bg-blue-50/30 transition-colors group",
+          isMyTeam && MY_TEAM_ROW_CLASS
+        )}
       >
-        <td className="px-4 py-3 sticky left-0 bg-white group-hover:bg-blue-50 border-r border-neutral-100 z-10 min-w-[140px]">
+        <td
+          className={cn(
+            "px-4 py-3 sticky left-0 border-r border-neutral-100 z-10 min-w-[140px]",
+            isMyTeam
+              ? cn(MY_TEAM_STICKY_CELL_CLASS, "shadow-[inset_3px_0_0_0_#f59e0b]")
+              : "bg-white group-hover:bg-blue-50"
+          )}
+        >
           <div className="flex items-center gap-2">
             {fantasyCardsEnabled && (
               <img 
@@ -142,9 +160,15 @@ export const RaceCyclistsTable = ({
             </div>
           </div>
         </td>
-        <td className="px-4 py-3 pr-8 sticky left-[140px] shadow-[4px_0_12px_rgba(0,0,0,0.02)] bg-white group-hover:bg-blue-50 border-r border-neutral-100 z-10 text-[11px] w-48 truncate">
+        <td
+          className={cn(
+            "px-4 py-3 pr-8 sticky left-[140px] shadow-[4px_0_12px_rgba(0,0,0,0.02)] border-r border-neutral-100 z-10 text-[11px] w-48 truncate",
+            isMyTeam ? MY_TEAM_STICKY_CELL_CLASS : "bg-white group-hover:bg-blue-50"
+          )}
+        >
           <div className="flex flex-col">
-            <span className="text-neutral-700 font-bold leading-tight flex items-center gap-2">
+            <span className="text-neutral-700 font-bold leading-tight flex items-center gap-1.5">
+              {isMyTeam && <MyTeamBadge compact />}
               <span>{c.jugador} [<span className="font-mono tabular-nums opacity-60">#{c.orden}</span>]</span>
             </span>
           </div>

@@ -18,11 +18,15 @@ import { useTheme } from "../../../../lib/theme/ThemeContext";
 import { cn } from "../../../../lib/utils";
 import { MetricInfoHint } from "./MetricInfoHint";
 import { MetricExplanationBox } from "./MetricExplanationBox";
+import { SortableHeader } from "../../../ui/SortableHeader";
+import { useTableSort, compareNumbers, compareStrings } from "../../../../hooks/useTableSort";
 import type {
   TeamConcentrationRow,
   TeamConsistencyRow,
   TeamDnaBreakdown,
 } from "./useManagerStrategyData";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../../ui/MyTeamBadge";
 
 interface StrategyDnaConsistencySectionProps {
   season: string;
@@ -41,15 +45,48 @@ export const StrategyDnaConsistencySection: React.FC<StrategyDnaConsistencySecti
   teamConsistency,
   leagueMedianCv,
 }) => {
+  const isMyTeamFn = useIsMyTeam();
   const { isDark } = useTheme();
   const [dnaMode, setDnaMode] = useState<"specialty" | "scoring">("specialty");
   const [primaryTeamKey, setPrimaryTeamKey] = useState<string>(
     teamDnaList[0]?.jugador || ""
   );
   const [compareTeamKey, setCompareTeamKey] = useState<string>("__LEAGUE_AVG__");
-  const [concSort, setConcSort] = useState<"hhi" | "top1Pct" | "top3Pct" | "totalPoints">("hhi");
-  const [consSort, setConsSort] = useState<"cv" | "meanPerRace" | "scoringRate" | "bestRaceSharePct">("cv");
   const [copyingKey, setCopyingKey] = useState<string | null>(null);
+
+  type DnaSortKey = "axis" | "primary" | "compare" | "diff";
+  const dnaSort = useTableSort<DnaSortKey>("primary", "desc", ["axis"]);
+
+  type ConcSortKey =
+    | "equipo"
+    | "top1Name"
+    | "top1Pct"
+    | "top3Pct"
+    | "hhi"
+    | "effectiveLeaders"
+    | "profile"
+    | "totalPoints";
+  const concSort = useTableSort<ConcSortKey>("hhi", "asc", [
+    "equipo",
+    "top1Name",
+    "hhi",
+    "profile",
+  ]);
+
+  type ConsSortKey =
+    | "equipo"
+    | "meanPerRace"
+    | "stdDev"
+    | "cv"
+    | "scoringRate"
+    | "maxRacePoints"
+    | "bestRaceSharePct"
+    | "profile";
+  const consSort = useTableSort<ConsSortKey>("cv", "asc", [
+    "equipo",
+    "cv",
+    "profile",
+  ]);
 
   const effectivePrimaryKey = useMemo(() => {
     if (teamDnaList.some((t) => t.jugador === primaryTeamKey)) return primaryTeamKey;
@@ -132,25 +169,101 @@ export const StrategyDnaConsistencySection: React.FC<StrategyDnaConsistencySecti
     ];
   }, [primaryTeam, compareTeam, dnaMode]);
 
-  const sortedConcentration = useMemo(() => {
-    return [...teamConcentration].sort((a, b) => {
-      if (concSort === "hhi") return a.hhi - b.hhi;
-      if (concSort === "top1Pct") return b.top1Pct - a.top1Pct;
-      if (concSort === "top3Pct") return b.top3Pct - a.top3Pct;
-      return b.totalPoints - a.totalPoints;
+  const sortedRadarRows = useMemo(() => {
+    const dir = dnaSort.sortDir === "asc" ? 1 : -1;
+    return [...radarData].sort((a, b) => {
+      let cmp = 0;
+      switch (dnaSort.sortKey) {
+        case "axis":
+          cmp = compareStrings(a.axis, b.axis);
+          break;
+        case "primary":
+          cmp = compareNumbers(a.primary, b.primary);
+          break;
+        case "compare":
+          cmp = compareNumbers(a.compare, b.compare);
+          break;
+        case "diff":
+          cmp = compareNumbers(a.primary - a.compare, b.primary - b.compare);
+          break;
+      }
+      return cmp * dir;
     });
-  }, [teamConcentration, concSort]);
+  }, [radarData, dnaSort.sortKey, dnaSort.sortDir]);
+
+  const sortedConcentration = useMemo(() => {
+    const dir = concSort.sortDir === "asc" ? 1 : -1;
+    return [...teamConcentration].sort((a, b) => {
+      let cmp = 0;
+      switch (concSort.sortKey) {
+        case "equipo":
+          cmp = compareStrings(a.nombreEquipo, b.nombreEquipo);
+          break;
+        case "top1Name":
+          cmp = compareStrings(a.top1Name, b.top1Name);
+          break;
+        case "top1Pct":
+          cmp = compareNumbers(a.top1Pct, b.top1Pct);
+          break;
+        case "top3Pct":
+          cmp = compareNumbers(a.top3Pct, b.top3Pct);
+          break;
+        case "hhi":
+          cmp = compareNumbers(a.hhi, b.hhi);
+          break;
+        case "effectiveLeaders":
+          cmp = compareNumbers(a.effectiveLeaders, b.effectiveLeaders);
+          break;
+        case "profile":
+          cmp = compareStrings(a.profile, b.profile);
+          break;
+        case "totalPoints":
+          cmp = compareNumbers(a.totalPoints, b.totalPoints);
+          break;
+      }
+      if (cmp !== 0) return cmp * dir;
+      return compareNumbers(a.hhi, b.hhi);
+    });
+  }, [teamConcentration, concSort.sortKey, concSort.sortDir]);
 
   const sortedConsistency = useMemo(() => {
+    const dir = consSort.sortDir === "asc" ? 1 : -1;
     return [...teamConsistency].sort((a, b) => {
-      if (a.totalPoints === 0 && b.totalPoints > 0) return 1;
-      if (b.totalPoints === 0 && a.totalPoints > 0) return -1;
-      if (consSort === "cv") return a.cv - b.cv;
-      if (consSort === "meanPerRace") return b.meanPerRace - a.meanPerRace;
-      if (consSort === "scoringRate") return b.scoringRate - a.scoringRate;
-      return b.bestRaceSharePct - a.bestRaceSharePct;
+      if (consSort.sortKey === "cv") {
+        if (a.totalPoints === 0 && b.totalPoints > 0) return 1;
+        if (b.totalPoints === 0 && a.totalPoints > 0) return -1;
+      }
+      let cmp = 0;
+      switch (consSort.sortKey) {
+        case "equipo":
+          cmp = compareStrings(a.nombreEquipo, b.nombreEquipo);
+          break;
+        case "meanPerRace":
+          cmp = compareNumbers(a.meanPerRace, b.meanPerRace);
+          break;
+        case "stdDev":
+          cmp = compareNumbers(a.stdDev, b.stdDev);
+          break;
+        case "cv":
+          cmp = compareNumbers(a.cv, b.cv);
+          break;
+        case "scoringRate":
+          cmp = compareNumbers(a.scoringRate, b.scoringRate) || compareNumbers(a.scoringRaces, b.scoringRaces);
+          break;
+        case "maxRacePoints":
+          cmp = compareNumbers(a.maxRacePoints, b.maxRacePoints);
+          break;
+        case "bestRaceSharePct":
+          cmp = compareNumbers(a.bestRaceSharePct, b.bestRaceSharePct);
+          break;
+        case "profile":
+          cmp = compareStrings(a.profile, b.profile);
+          break;
+      }
+      if (cmp !== 0) return cmp * dir;
+      return compareNumbers(b.meanPerRace, a.meanPerRace);
     });
-  }, [teamConsistency, consSort]);
+  }, [teamConsistency, consSort.sortKey, consSort.sortDir]);
 
   const copyTextBlock = async (key: string, text: string) => {
     try {
@@ -362,18 +475,53 @@ export const StrategyDnaConsistencySection: React.FC<StrategyDnaConsistencySecti
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-[#21252f] border-b border-slate-200 dark:border-[#2f3644] text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    <th className="py-2.5 px-3">Eje</th>
-                    <th className="py-2.5 px-3 text-right truncate max-w-[110px]">
-                      {primaryTeam?.nombreEquipo}
-                    </th>
-                    <th className="py-2.5 px-3 text-right truncate max-w-[110px]">
-                      {compareTeamKey === "__LEAGUE_AVG__" ? "Liga" : compareTeam.nombreEquipo}
-                    </th>
-                    <th className="py-2.5 px-3 text-right">Dif.</th>
+                    <SortableHeader
+                      label="Eje"
+                      sortKey="axis"
+                      activeSortKey={dnaSort.sortKey}
+                      sortDirection={dnaSort.sortDir}
+                      onSort={(k) => dnaSort.toggleSort(k as DnaSortKey)}
+                      meaning="Categoría táctica analizada en el gráfico radar (tipo de carrera o tipo de puntuación)."
+                      formula="Agrupa los puntos del equipo en los 4 ejes seleccionados."
+                      className="py-2.5 px-3"
+                    />
+                    <SortableHeader
+                      label={primaryTeam?.nombreEquipo || "Equipo"}
+                      sortKey="primary"
+                      activeSortKey={dnaSort.sortKey}
+                      sortDirection={dnaSort.sortDir}
+                      onSort={(k) => dnaSort.toggleSort(k as DnaSortKey)}
+                      meaning="Porcentaje y volumen de puntos que el equipo principal obtiene en este eje."
+                      formula="(Puntos del equipo en este eje ÷ Puntos totales del equipo) × 100."
+                      align="right"
+                      className="py-2.5 px-3 max-w-[130px]"
+                    />
+                    <SortableHeader
+                      label={compareTeamKey === "__LEAGUE_AVG__" ? "Liga" : compareTeam.nombreEquipo}
+                      sortKey="compare"
+                      activeSortKey={dnaSort.sortKey}
+                      sortDirection={dnaSort.sortDir}
+                      onSort={(k) => dnaSort.toggleSort(k as DnaSortKey)}
+                      meaning="Porcentaje de referencia de la Media de la Liga o del rival elegido."
+                      formula="(Puntos de referencia en este eje ÷ Puntos totales de referencia) × 100."
+                      align="right"
+                      className="py-2.5 px-3 max-w-[130px]"
+                    />
+                    <SortableHeader
+                      label="Dif."
+                      sortKey="diff"
+                      activeSortKey={dnaSort.sortKey}
+                      sortDirection={dnaSort.sortDir}
+                      onSort={(k) => dnaSort.toggleSort(k as DnaSortKey)}
+                      meaning="Ventaja o déficit porcentual del equipo principal frente a la referencia."
+                      formula="% del equipo principal − % de la referencia (en puntos porcentuales)."
+                      align="right"
+                      className="py-2.5 px-3"
+                    />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-[#262c38]">
-                  {radarData.map((row) => {
+                  {sortedRadarRows.map((row) => {
                     const diff = row.primary - row.compare;
                     return (
                       <tr key={row.axis} className="hover:bg-slate-50/80 dark:hover:bg-[#21252f]/50">
@@ -438,8 +586,16 @@ export const StrategyDnaConsistencySection: React.FC<StrategyDnaConsistencySecti
         }}
         headerExtra={
           <select
-            value={concSort}
-            onChange={(e) => setConcSort(e.target.value as any)}
+            value={
+              ["hhi", "top1Pct", "top3Pct", "totalPoints"].includes(concSort.sortKey)
+                ? concSort.sortKey
+                : "__custom__"
+            }
+            onChange={(e) => {
+              const val = e.target.value as "hhi" | "top1Pct" | "top3Pct" | "totalPoints";
+              concSort.setSortKey(val);
+              concSort.setSortDir(val === "hhi" ? "asc" : "desc");
+            }}
             aria-label="Ordenar concentración"
             className="h-8 rounded-lg border border-slate-200 dark:border-[#2f3644] bg-white dark:bg-[#15181e] px-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 copy-button-ignore"
           >
@@ -447,6 +603,11 @@ export const StrategyDnaConsistencySection: React.FC<StrategyDnaConsistencySecti
             <option value="top1Pct">Ordenar: Mayor Top-1 %</option>
             <option value="top3Pct">Ordenar: Mayor Top-3 %</option>
             <option value="totalPoints">Ordenar: Puntos totales</option>
+            {!["hhi", "top1Pct", "top3Pct", "totalPoints"].includes(concSort.sortKey) && (
+              <option value="__custom__" disabled>
+                Orden por cabecera
+              </option>
+            )}
           </select>
         }
         bodyClassName="p-0"
@@ -460,51 +621,100 @@ export const StrategyDnaConsistencySection: React.FC<StrategyDnaConsistencySecti
             <thead>
               <tr className="border-b border-slate-200 dark:border-[#2f3644] bg-slate-50/80 dark:bg-[#21252f]/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <th className="py-2.5 pl-4 pr-2 w-10">#</th>
-                <th className="py-2.5 px-3">Equipo</th>
-                <th className="py-2.5 px-3">Líder (Top-1)</th>
-                <th className="py-2.5 px-3 text-right">
-                  <MetricInfoHint
-                    label="Top-1 %"
-                    description="Porcentaje de los puntos totales del equipo aportados únicamente por su mejor ciclista."
-                    align="right"
-                  />
-                </th>
-                <th className="py-2.5 px-3 text-right">
-                  <MetricInfoHint
-                    label="Top-3 %"
-                    description="Porcentaje de los puntos totales del equipo concentrados en sus 3 mejores corredores."
-                    align="right"
-                  />
-                </th>
-                <th className="py-2.5 px-3 text-right">
-                  <MetricInfoHint
-                    label="HHI"
-                    description="Índice Herfindahl-Hirschman (suma de cuotas porcentuales al cuadrado). <1050 = Bloque sólido; >1650 = Alta dependencia."
-                    align="right"
-                  />
-                </th>
-                <th className="py-2.5 px-3 text-right">
-                  <MetricInfoHint
-                    label="Núcleo Ef."
-                    description="Número efectivo de anotadores (10.000 / HHI). Cuanto mayor sea el número, más profunda y repartida es la plantilla."
-                    align="right"
-                  />
-                </th>
-                <th className="py-2.5 pl-3 pr-4">Perfil</th>
+                <SortableHeader
+                  label="Equipo"
+                  sortKey="equipo"
+                  activeSortKey={concSort.sortKey}
+                  sortDirection={concSort.sortDir}
+                  onSort={(k) => concSort.toggleSort(k as ConcSortKey)}
+                  meaning="Equipo fantasy junto a cuántos ciclistas de su plantilla han puntuado y su total de puntos."
+                  formula="Nombre del equipo, anotadores activos sobre plantilla total y suma de puntos."
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="Líder (Top-1)"
+                  sortKey="top1Name"
+                  activeSortKey={concSort.sortKey}
+                  sortDirection={concSort.sortDir}
+                  onSort={(k) => concSort.toggleSort(k as ConcSortKey)}
+                  meaning="Ciclista que más puntos aporta individualmente a este equipo."
+                  formula="Corredor de la plantilla con el mayor total de puntos en la temporada."
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="Top-1 %"
+                  sortKey="top1Pct"
+                  activeSortKey={concSort.sortKey}
+                  sortDirection={concSort.sortDir}
+                  onSort={(k) => concSort.toggleSort(k as ConcSortKey)}
+                  meaning="Peso que tiene el mejor ciclista sobre toda la puntuación del equipo."
+                  formula="(Puntos del mejor ciclista ÷ Puntos totales del equipo) × 100."
+                  align="right"
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="Top-3 %"
+                  sortKey="top3Pct"
+                  activeSortKey={concSort.sortKey}
+                  sortDirection={concSort.sortDir}
+                  onSort={(k) => concSort.toggleSort(k as ConcSortKey)}
+                  meaning="Concentración de puntos en el tridente principal del equipo."
+                  formula="(Suma de puntos de los 3 mejores ciclistas ÷ Puntos totales del equipo) × 100."
+                  align="right"
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="HHI"
+                  sortKey="hhi"
+                  activeSortKey={concSort.sortKey}
+                  sortDirection={concSort.sortDir}
+                  onSort={(k) => concSort.toggleSort(k as ConcSortKey)}
+                  meaning="Índice Herfindahl-Hirschman de concentración (0–10.000). Cuanto más bajo, más repartido es el bloque."
+                  formula="HHI = Σ (% de cuota de cada ciclista)². <1.050 Bloque Sólido; >1.650 Dependiente de Líder."
+                  align="right"
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="Núcleo Ef."
+                  sortKey="effectiveLeaders"
+                  activeSortKey={concSort.sortKey}
+                  sortDirection={concSort.sortDir}
+                  onSort={(k) => concSort.toggleSort(k as ConcSortKey)}
+                  meaning="Número efectivo de corredores que sostienen la puntuación del equipo."
+                  formula="10.000 ÷ HHI. Cuanto mayor sea el valor, mayor profundidad de plantilla."
+                  align="right"
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="Perfil"
+                  sortKey="profile"
+                  activeSortKey={concSort.sortKey}
+                  sortDirection={concSort.sortDir}
+                  onSort={(k) => concSort.toggleSort(k as ConcSortKey)}
+                  meaning="Clasificación táctica según el grado de concentración de puntos."
+                  formula="Bloque Sólido (HHI < 1.050), Equilibrado (1.050–1.650) o Dependiente de Líder (> 1.650)."
+                  className="py-2.5 pl-3 pr-4"
+                />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-[#262c38] text-sm">
-              {sortedConcentration.map((row, idx) => (
+              {sortedConcentration.map((row, idx) => {
+                const isMyTeam = isMyTeamFn(row.nombreEquipo, row.jugador);
+                return (
                 <tr
                   key={row.jugador}
-                  className="hover:bg-slate-50/90 dark:hover:bg-[#21252f]/60 transition-colors"
+                  className={cn(
+                    "transition-colors",
+                    isMyTeam ? MY_TEAM_ROW_CLASS : "hover:bg-slate-50/90 dark:hover:bg-[#21252f]/60"
+                  )}
                 >
                   <td className="py-2.5 pl-4 pr-2 font-mono tabular-nums text-xs text-slate-400 dark:text-slate-500">
                     {idx + 1}
                   </td>
                   <td className="py-2.5 px-3">
-                    <div className="font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                      {row.nombreEquipo}
+                    <div className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                      {isMyTeam && <MyTeamBadge compact />}
+                      <span>{row.nombreEquipo}</span>
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                       {row.scoringCyclists}/{row.rosterSize} anotan · {row.totalPoints.toLocaleString()} pts
@@ -543,7 +753,8 @@ export const StrategyDnaConsistencySection: React.FC<StrategyDnaConsistencySecti
                     {row.profile}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -566,8 +777,16 @@ export const StrategyDnaConsistencySection: React.FC<StrategyDnaConsistencySecti
         }}
         headerExtra={
           <select
-            value={consSort}
-            onChange={(e) => setConsSort(e.target.value as any)}
+            value={
+              ["cv", "meanPerRace", "scoringRate", "bestRaceSharePct"].includes(consSort.sortKey)
+                ? consSort.sortKey
+                : "__custom__"
+            }
+            onChange={(e) => {
+              const val = e.target.value as "cv" | "meanPerRace" | "scoringRate" | "bestRaceSharePct";
+              consSort.setSortKey(val);
+              consSort.setSortDir(val === "cv" ? "asc" : "desc");
+            }}
             aria-label="Ordenar regularidad"
             className="h-8 rounded-lg border border-slate-200 dark:border-[#2f3644] bg-white dark:bg-[#15181e] px-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 copy-button-ignore"
           >
@@ -575,6 +794,11 @@ export const StrategyDnaConsistencySection: React.FC<StrategyDnaConsistencySecti
             <option value="meanPerRace">Ordenar: Media pts/carrera</option>
             <option value="scoringRate">Ordenar: % Carreras puntuando</option>
             <option value="bestRaceSharePct">Ordenar: Peso mejor carrera</option>
+            {!["cv", "meanPerRace", "scoringRate", "bestRaceSharePct"].includes(consSort.sortKey) && (
+              <option value="__custom__" disabled>
+                Orden por cabecera
+              </option>
+            )}
           </select>
         }
         bodyClassName="p-0"
@@ -588,38 +812,101 @@ export const StrategyDnaConsistencySection: React.FC<StrategyDnaConsistencySecti
             <thead>
               <tr className="border-b border-slate-200 dark:border-[#2f3644] bg-slate-50/80 dark:bg-[#21252f]/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <th className="py-2.5 pl-4 pr-2 w-10">#</th>
-                <th className="py-2.5 px-3">Equipo</th>
-                <th className="py-2.5 px-3 text-right">Media / Carr.</th>
-                <th className="py-2.5 px-3 text-right">
-                  <MetricInfoHint
-                    label="Desv. (σ)"
-                    description="Desviación estándar de puntos por carrera disputada en la temporada."
-                    align="right"
-                  />
-                </th>
-                <th className="py-2.5 px-3 text-right">
-                  <MetricInfoHint
-                    label="CV %"
-                    description="Coeficiente de Variación (σ / Media × 100). Menor valor = equipo más regular ('Diésel'); mayor valor = más volátil y explosivo ('Francotirador')."
-                    align="right"
-                  />
-                </th>
-                <th className="py-2.5 px-3 text-right">Carr. Punt.</th>
-                <th className="py-2.5 px-3">Pico Máximo</th>
-                <th className="py-2.5 pl-3 pr-4">Estilo</th>
+                <SortableHeader
+                  label="Equipo"
+                  sortKey="equipo"
+                  activeSortKey={consSort.sortKey}
+                  sortDirection={consSort.sortDir}
+                  onSort={(k) => consSort.toggleSort(k as ConsSortKey)}
+                  meaning="Equipo fantasy analizado por su consistencia carrera a carrera."
+                  formula="Nombre oficial del equipo en la temporada."
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="Media / Carr."
+                  sortKey="meanPerRace"
+                  activeSortKey={consSort.sortKey}
+                  sortDirection={consSort.sortDir}
+                  onSort={(k) => consSort.toggleSort(k as ConsSortKey)}
+                  meaning="Promedio de puntos obtenidos por carrera disputada del calendario."
+                  formula="Puntos totales del equipo ÷ Total de carreras disputadas (incluyendo carreras con 0 pts)."
+                  align="right"
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="Desv. (σ)"
+                  sortKey="stdDev"
+                  activeSortKey={consSort.sortKey}
+                  sortDirection={consSort.sortDir}
+                  onSort={(k) => consSort.toggleSort(k as ConsSortKey)}
+                  meaning="Dispersión absoluta de la puntuación entre una carrera y otra."
+                  formula="Desviación estándar poblacional de los puntos conseguidos en cada carrera de la temporada."
+                  align="right"
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="CV %"
+                  sortKey="cv"
+                  activeSortKey={consSort.sortKey}
+                  sortDirection={consSort.sortDir}
+                  onSort={(k) => consSort.toggleSort(k as ConsSortKey)}
+                  meaning="Coeficiente de Variación: mide la volatilidad relativa. Menor CV = más regular ('Diésel'); mayor CV = más explosivo ('Francotirador')."
+                  formula="(Desviación estándar σ ÷ Media por carrera) × 100."
+                  align="right"
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="Carr. Punt."
+                  sortKey="scoringRate"
+                  activeSortKey={consSort.sortKey}
+                  sortDirection={consSort.sortDir}
+                  onSort={(k) => consSort.toggleSort(k as ConsSortKey)}
+                  meaning="Frecuencia con la que el equipo consigue sumar puntos a lo largo del calendario."
+                  formula="Carreras con al menos 1 punto ÷ Total de carreras disputadas (% entre paréntesis)."
+                  align="right"
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="Pico Máximo"
+                  sortKey="maxRacePoints"
+                  activeSortKey={consSort.sortKey}
+                  sortDirection={consSort.sortDir}
+                  onSort={(k) => consSort.toggleSort(k as ConsSortKey)}
+                  meaning="Mejor actuación del equipo en una sola carrera y qué peso supone sobre su total."
+                  formula="Máximo de puntos en una prueba individual junto al % que representa sobre el total del equipo."
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="Estilo"
+                  sortKey="profile"
+                  activeSortKey={consSort.sortKey}
+                  sortDirection={consSort.sortDir}
+                  onSort={(k) => consSort.toggleSort(k as ConsSortKey)}
+                  meaning="Etiqueta de perfil de regularidad comparada con la mediana de la liga."
+                  formula="Diésel (CV ≤ 90% mediana), Equilibrado (90–110%) o Francotirador (CV ≥ 110% mediana)."
+                  className="py-2.5 pl-3 pr-4"
+                />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-[#262c38] text-sm">
-              {sortedConsistency.map((row, idx) => (
+              {sortedConsistency.map((row, idx) => {
+                const isMyTeam = isMyTeamFn(row.nombreEquipo, row.jugador);
+                return (
                 <tr
                   key={row.jugador}
-                  className="hover:bg-slate-50/90 dark:hover:bg-[#21252f]/60 transition-colors"
+                  className={cn(
+                    "transition-colors",
+                    isMyTeam ? MY_TEAM_ROW_CLASS : "hover:bg-slate-50/90 dark:hover:bg-[#21252f]/60"
+                  )}
                 >
                   <td className="py-2.5 pl-4 pr-2 font-mono tabular-nums text-xs text-slate-400 dark:text-slate-500">
                     {idx + 1}
                   </td>
                   <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                    {row.nombreEquipo}
+                    <div className="inline-flex items-center gap-1.5">
+                      {isMyTeam && <MyTeamBadge compact />}
+                      <span>{row.nombreEquipo}</span>
+                    </div>
                   </td>
                   <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
                     {row.meanPerRace.toFixed(1)}
@@ -663,7 +950,8 @@ export const StrategyDnaConsistencySection: React.FC<StrategyDnaConsistencySecti
                     {row.profile}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -4,6 +4,8 @@ import { cn } from "../../../../lib/utils";
 import { formatNumberSpanish } from "../../../../lib/data-processing";
 import { getTeamOrderFormatted } from "../../../../lib/formatters";
 import { TeamDailyStat } from "../hooks/useDailyEvolutionData";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../../ui/MyTeamBadge";
 
 interface DailyPointsRowProps {
   team: TeamDailyStat;
@@ -24,6 +26,8 @@ export const DailyPointsRow = React.memo(function DailyPointsRow({
   formattedSelectedDate,
   onToggleExpand,
 }: DailyPointsRowProps) {
+  const isMyTeamFn = useIsMyTeam();
+  const isMyTeam = isMyTeamFn(team.nombreEquipo, team.jugador);
   const hasPoints = team.puntosDia > 0;
   const { cleanName, order, fullName } = getTeamOrderFormatted(team.nombreEquipo, team.orden);
 
@@ -31,8 +35,12 @@ export const DailyPointsRow = React.memo(function DailyPointsRow({
     <React.Fragment>
       <tr
         className={cn(
-          "transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/70",
-          index % 2 === 1 ? "bg-slate-50/35 dark:bg-slate-800/30" : "bg-white dark:bg-slate-900",
+          "transition-colors",
+          isMyTeam
+            ? MY_TEAM_ROW_CLASS
+            : index % 2 === 1
+            ? "bg-slate-50/35 dark:bg-slate-800/30 hover:bg-slate-50/80 dark:hover:bg-slate-800/70"
+            : "bg-white dark:bg-slate-900 hover:bg-slate-50/80 dark:hover:bg-slate-800/70",
           hasPoints && "font-medium"
         )}
       >
@@ -64,6 +72,7 @@ export const DailyPointsRow = React.memo(function DailyPointsRow({
               className="font-semibold text-slate-900 dark:text-slate-100 truncate inline-flex items-center gap-1.5"
               title={`${fullName}${team.jugador ? ` (${team.jugador})` : ""}`}
             >
+              {isMyTeam && <MyTeamBadge compact />}
               <span>{cleanName}</span>
               {order && (
                 <span className="font-mono text-slate-400 dark:text-slate-500 font-normal text-[11px] sm:text-xs">

@@ -8,6 +8,7 @@ export interface AnalyticsBarItem {
 
 export interface AnalyticsExportItem {
   name: string;
+  rawName?: string;
   image_copy: number;
   text_copy: number;
   image_download: number;
@@ -17,8 +18,10 @@ export interface AnalyticsExportItem {
 export interface AnalyticsSummary {
   uniqueSessions: number;
   totalEvents: number;
+  totalExports: number;
   tabData: AnalyticsBarItem[];
   teamData: AnalyticsBarItem[];
+  cyclistData: AnalyticsBarItem[];
   raceClasificacionData: AnalyticsBarItem[];
   raceStartlistData: AnalyticsBarItem[];
   exportsData: AnalyticsExportItem[];
@@ -36,6 +39,7 @@ interface ServerAnalyticsPayload {
   totalEvents?: number;
   tabVisits?: Array<{ tab: string; vistas: number }>;
   teamVisits?: AnalyticsBarItem[];
+  cyclistVisits?: AnalyticsBarItem[];
   raceClasificacionVisits?: AnalyticsBarItem[];
   raceStartlistVisits?: AnalyticsBarItem[];
   exports?: AnalyticsExportItem[];
@@ -45,19 +49,31 @@ const TAB_LABELS: Record<string, string> = {
   season: "Temporada",
   "season-puntos": "Temporada (Puntos)",
   "season-victorias": "Temporada (Victorias)",
+  "season-rendimiento": "Temporada (Rendimiento)",
   "season-ciclistas": "Temporada (Ciclistas)",
+  cyclists: "Ciclistas",
+  ciclistas: "Ciclistas",
   team: "Equipos",
-  race: "Ranking",
+  race: "Carreras",
+  resultados: "Carreras",
   draft: "Draft",
+  "draft-elecciones": "Draft (Elecciones)",
+  "draft-datos": "Draft (Datos)",
+  "draft-comparaciones": "Draft (Comparaciones)",
+  "draft-estrategia": "Draft (Estrategia)",
+  "draft-fantasma": "Draft (Fantasma)",
   startlist: "Startlist",
-  resultados: "Resultados",
+  "hall-of-fame": "Salón de la Fama",
+  info: "Información",
 };
 
 const EMPTY_SUMMARY: AnalyticsSummary = {
   uniqueSessions: 0,
   totalEvents: 0,
+  totalExports: 0,
   tabData: [],
   teamData: [],
+  cyclistData: [],
   raceClasificacionData: [],
   raceStartlistData: [],
   exportsData: [],
@@ -65,6 +81,14 @@ const EMPTY_SUMMARY: AnalyticsSummary = {
 
 function mapTabDisplayName(tab: string): string {
   return TAB_LABELS[tab] || tab;
+}
+
+function formatExportItemLabel(raw: string): string {
+  if (!raw) return "Sin nombre";
+  return raw
+    .replace(/[-_]+/g, " ")
+    .replace(/\b\w/g, (l) => l.toUpperCase())
+    .trim();
 }
 
 function buildDateBounds(
@@ -130,17 +154,26 @@ function buildDateBounds(
   return { pStart: null, pEnd: null };
 }
 
-function aggregateClientEvents(events: AnalyticsEventRow[], excludeMyVisits: boolean): AnalyticsSummary {
+function aggregateClientEvents(
+  events: AnalyticsEventRow[],
+  excludeMyVisits: boolean
+): AnalyticsSummary {
   const filteredEvents = excludeMyVisits
     ? events.filter((e) => e.event_data?.is_admin !== true)
     : events;
 
-  const uniqueSessions = new Set(filteredEvents.map((e) => e.session_id).filter(Boolean)).size;
+  const uniqueSessions = new Set(
+    filteredEvents.map((e) => e.session_id).filter(Boolean)
+  ).size;
   const tabVisits: Record<string, number> = {};
   const teamVisits: Record<string, number> = {};
+  const cyclistVisits: Record<string, number> = {};
   const raceClasificacionVisits: Record<string, number> = {};
   const raceStartlistVisits: Record<string, number> = {};
-  const exportsByChart: Record<string, { image_copy: number; text_copy: number; image_download: number; total: number }> = {};
+  const exportsByChart: Record<
+    string,
+    { image_copy: number; text_copy: number; image_download: number; total: number }
+  > = {};
 
   filteredEvents.forEach((e) => {
     if (e.event_name === "page_view" && e.event_data?.page === "app_navigation") {
@@ -152,19 +185,39 @@ function aggregateClientEvents(events: AnalyticsEventRow[], excludeMyVisits: boo
         const team = String(e.event_data.selectedTeam);
         teamVisits[team] = (teamVisits[team] || 0) + 1;
       }
+      if (e.event_data?.selectedCyclist) {
+        const cyclist = String(e.event_data.selectedCyclist);
+        cyclistVisits[cyclist] = (cyclistVisits[cyclist] || 0) + 1;
+      }
       if (e.event_data?.selectedRace) {
         const race = String(e.event_data.selectedRace);
-        if (e.event_data.publicTab === "resultados" || e.event_data.publicTab === "race") {
+        const tab = String(e.event_data.baseTab || e.event_data.publicTab || "");
+        if (tab === "resultados" || tab === "race") {
           raceClasificacionVisits[race] = (raceClasificacionVisits[race] || 0) + 1;
-        } else if (e.event_data.publicTab === "startlist") {
+        } else if (tab === "startlist") {
           raceStartlistVisits[race] = (raceStartlistVisits[race] || 0) + 1;
         }
+      }
+    } else if (e.event_name === "entity_view" && e.event_data?.entityName) {
+      const entityName = String(e.event_data.entityName);
+      const entityType = String(e.event_data.entityType || "");
+      if (entityType === "cyclist") {
+        cyclistVisits[entityName] = (cyclistVisits[entityName] || 0) + 1;
+      } else if (entityType === "team") {
+        teamVisits[entityName] = (teamVisits[entityName] || 0) + 1;
+      } else if (entityType === "race") {
+        raceClasificacionVisits[entityName] = (raceClasificacionVisits[entityName] || 0) + 1;
       }
     } else if (e.event_name === "export" && e.event_data?.item) {
       const item = String(e.event_data.item);
       const type = String(e.event_data.type || "");
       if (!exportsByChart[item]) {
-        exportsByChart[item] = { image_copy: 0, text_copy: 0, image_download: 0, total: 0 };
+        exportsByChart[item] = {
+          image_copy: 0,
+          text_copy: 0,
+          image_download: 0,
+          total: 0,
+        };
       }
       if (type === "image_copy") exportsByChart[item].image_copy += 1;
       else if (type === "text_copy") exportsByChart[item].text_copy += 1;
@@ -173,27 +226,40 @@ function aggregateClientEvents(events: AnalyticsEventRow[], excludeMyVisits: boo
     }
   });
 
+  const exportsData = Object.entries(exportsByChart)
+    .map(([rawName, counts]) => ({
+      name: formatExportItemLabel(rawName),
+      rawName,
+      ...counts,
+    }))
+    .sort((a, b) => b.total - a.total);
+
+  const totalExports = exportsData.reduce((acc, item) => acc + item.total, 0);
+
   return {
     uniqueSessions,
     totalEvents: filteredEvents.length,
+    totalExports,
     tabData: Object.entries(tabVisits)
       .map(([tab, vistas]) => ({ name: mapTabDisplayName(tab), vistas }))
       .sort((a, b) => b.vistas - a.vistas),
     teamData: Object.entries(teamVisits)
       .map(([name, vistas]) => ({ name, vistas }))
       .sort((a, b) => b.vistas - a.vistas)
-      .slice(0, 10),
+      .slice(0, 12),
+    cyclistData: Object.entries(cyclistVisits)
+      .map(([name, vistas]) => ({ name, vistas }))
+      .sort((a, b) => b.vistas - a.vistas)
+      .slice(0, 12),
     raceClasificacionData: Object.entries(raceClasificacionVisits)
       .map(([name, vistas]) => ({ name, vistas }))
       .sort((a, b) => b.vistas - a.vistas)
-      .slice(0, 10),
+      .slice(0, 12),
     raceStartlistData: Object.entries(raceStartlistVisits)
       .map(([name, vistas]) => ({ name, vistas }))
       .sort((a, b) => b.vistas - a.vistas)
-      .slice(0, 10),
-    exportsData: Object.entries(exportsByChart)
-      .map(([name, counts]) => ({ name, ...counts }))
-      .sort((a, b) => b.total - a.total),
+      .slice(0, 12),
+    exportsData,
   };
 }
 
@@ -241,24 +307,77 @@ export function useAdminAnalytics() {
 
         if (!rpcError && rpcData && !cancelled) {
           const payload = rpcData as ServerAnalyticsPayload;
-          setSummary({
-            uniqueSessions: Number(payload.uniqueSessions || 0),
-            totalEvents: Number(payload.totalEvents || 0),
-            tabData: (payload.tabVisits || [])
-              .map((row) => ({ name: mapTabDisplayName(row.tab), vistas: Number(row.vistas || 0) }))
-              .sort((a, b) => b.vistas - a.vistas),
-            teamData: (payload.teamVisits || []).map((row) => ({ name: row.name, vistas: Number(row.vistas || 0) })),
-            raceClasificacionData: (payload.raceClasificacionVisits || []).map((row) => ({ name: row.name, vistas: Number(row.vistas || 0) })),
-            raceStartlistData: (payload.raceStartlistVisits || []).map((row) => ({ name: row.name, vistas: Number(row.vistas || 0) })),
-            exportsData: (payload.exports || []).map((row) => ({
-              name: row.name,
-              image_copy: Number(row.image_copy || 0),
-              text_copy: Number(row.text_copy || 0),
-              image_download: Number(row.image_download || 0),
-              total: Number(row.total || 0),
-            })),
-          });
-          setIsServerAggregated(true);
+
+          // If older SQL RPC doesn't yet include cyclistVisits, fetch only cyclist entity_view events as lightweight supplement
+          let cyclistData: AnalyticsBarItem[] = (payload.cyclistVisits || []).map((row) => ({
+            name: row.name,
+            vistas: Number(row.vistas || 0),
+          }));
+
+          if (payload.cyclistVisits === undefined) {
+            try {
+              let cycQuery = supabase
+                .from("analytics_events")
+                .select("event_name, event_data, created_at")
+                .eq("event_name", "entity_view")
+                .order("created_at", { ascending: false })
+                .limit(2000);
+              if (bounds.pStart) cycQuery = cycQuery.gte("created_at", bounds.pStart);
+              if (bounds.pEnd) cycQuery = cycQuery.lte("created_at", bounds.pEnd);
+              const { data: cycRows } = await cycQuery;
+              if (Array.isArray(cycRows)) {
+                const counts: Record<string, number> = {};
+                cycRows.forEach((r: any) => {
+                  if (excludeMyVisits && r.event_data?.is_admin === true) return;
+                  if (r.event_data?.entityType === "cyclist" && r.event_data?.entityName) {
+                    const n = String(r.event_data.entityName);
+                    counts[n] = (counts[n] || 0) + 1;
+                  }
+                });
+                cyclistData = Object.entries(counts)
+                  .map(([name, vistas]) => ({ name, vistas }))
+                  .sort((a, b) => b.vistas - a.vistas)
+                  .slice(0, 12);
+              }
+            } catch {
+              // Ignore optional supplement failure
+            }
+          }
+
+          const exportsData = (payload.exports || []).map((row) => ({
+            name: formatExportItemLabel(row.name),
+            rawName: row.name,
+            image_copy: Number(row.image_copy || 0),
+            text_copy: Number(row.text_copy || 0),
+            image_download: Number(row.image_download || 0),
+            total: Number(row.total || 0),
+          }));
+
+          if (!cancelled) {
+            setSummary({
+              uniqueSessions: Number(payload.uniqueSessions || 0),
+              totalEvents: Number(payload.totalEvents || 0),
+              totalExports: exportsData.reduce((acc, item) => acc + item.total, 0),
+              tabData: (payload.tabVisits || [])
+                .map((row) => ({ name: mapTabDisplayName(row.tab), vistas: Number(row.vistas || 0) }))
+                .sort((a, b) => b.vistas - a.vistas),
+              teamData: (payload.teamVisits || []).map((row) => ({
+                name: row.name,
+                vistas: Number(row.vistas || 0),
+              })),
+              cyclistData,
+              raceClasificacionData: (payload.raceClasificacionVisits || []).map((row) => ({
+                name: row.name,
+                vistas: Number(row.vistas || 0),
+              })),
+              raceStartlistData: (payload.raceStartlistVisits || []).map((row) => ({
+                name: row.name,
+                vistas: Number(row.vistas || 0),
+              })),
+              exportsData,
+            });
+            setIsServerAggregated(true);
+          }
           return;
         }
 

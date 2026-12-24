@@ -1,9 +1,11 @@
 import React, { useRef, useState, useEffect } from "react";
 import { cn } from "../../../lib/utils";
-import { motion, AnimatePresence } from "motion/react";
-import { ChevronUp, ChevronDown } from "lucide-react";
-import { VirtualizedTableBody } from "../../ui/VirtualizedTableBody";
+import { motion } from "motion/react";
 import { PixelMedal } from "../../ui/PixelArtIcons";
+import { useDataStore } from "../../../lib/stores/useDataStore";
+import { SortableHeader } from "../../ui/SortableHeader";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 export function TopTeamRow({ 
   team, idx, getPuntosColor, formatNumberSpanish, sortedTeams,
@@ -15,7 +17,8 @@ export function TopTeamRow({
   maxPpd, minPpd,
   hideDifColumn,
   hidePointsDiff,
-  showDraftPos
+  showDraftPos,
+  isMyTeam
 }: any) {
   const diff = team.diff;
   
@@ -33,7 +36,7 @@ export function TopTeamRow({
 
   return (
     <>
-      <td className="px-4 py-3 text-center whitespace-nowrap bg-neutral-50/50">
+      <td className={cn("px-4 py-3 text-center whitespace-nowrap", !isMyTeam && "bg-neutral-50/50")}>
         <div className="flex items-center justify-center">
           {idx === 0 || idx === 1 || idx === 2 ? (
             <PixelMedal
@@ -50,6 +53,7 @@ export function TopTeamRow({
       </td>
       <td className="px-4 py-2 font-bold text-neutral-900 group-hover/row:text-blue-700 transition-colors text-sm">
         <div className="flex items-center gap-2">
+          {isMyTeam && <MyTeamBadge compact />}
           <span>
             {team.nombreEquipo} {showDraftPos && <span className="text-xs text-neutral-400 font-normal ml-1">[<span className="font-mono tabular-nums opacity-60">#{team.originalPos === 999 ? '-' : team.originalPos}</span>]</span>}
           </span>
@@ -97,7 +101,7 @@ export function TopTeamRow({
           {team.ppd.toFixed(1)}
         </span>
       </td>
-      <td className="px-4 py-2 text-right bg-blue-50/20">
+      <td className={cn("px-4 py-2 text-right", !isMyTeam && "bg-blue-50/20")}>
         <div className="flex flex-col items-end">
           <span 
             className="font-black font-mono tabular-nums text-sm tracking-tight"
@@ -115,8 +119,6 @@ export function TopTeamRow({
     </>
   );
 }
-
-import { useDataStore } from "../../../lib/stores/useDataStore";
 
 export function TopTeamsTableContent({ 
   topTeamsSortColumn,
@@ -139,6 +141,7 @@ export function TopTeamsTableContent({
   isExpanded = false
 }: any) {
   const [isMobile, setIsMobile] = useState(false);
+  const isMyTeamFn = useIsMyTeam();
   const files = useDataStore((s) => s.files);
   const configuracionData = files.configuracion?.data || [];
 
@@ -158,15 +161,6 @@ export function TopTeamsTableContent({
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
-  
-  const getSortIcon = (column: string) => {
-    if (topTeamsSortColumn !== column) return null;
-    return topTeamsSortDirection === "desc" ? (
-      <ChevronDown className="w-4 h-4" />
-    ) : (
-      <ChevronUp className="w-4 h-4" />
-    );
-  };
 
   const pxClass = dense ? "px-6 py-3" : "px-6 py-4";
   const internalRef = useRef<HTMLDivElement>(null);
@@ -174,103 +168,119 @@ export function TopTeamsTableContent({
   return (
     <div ref={scrollRef || internalRef} className={cn("table-responsive-wrapper min-h-[300px] overflow-auto w-full scrollbar-thin px-2 md:px-0", isExpanded ? "max-h-none" : dense ? "max-h-[80vh]" : "max-h-[600px]")}>
     <table className="w-full min-w-[900px] text-sm text-left border-collapse">
-      <thead className="sticky top-0 z-10 bg-neutral-50 shadow-sm border-b-2 border-neutral-200">
+      <thead className="sticky top-0 z-10 bg-neutral-50 shadow-sm border-b-2 border-neutral-200 text-[10px] font-bold text-neutral-500 uppercase tracking-wider">
         <tr>
-          <th
-            className={`${pxClass} text-center cursor-pointer hover:bg-neutral-100 transition-colors ${dense ? 'w-24' : 'rounded-tl-xl w-20'}`}
-            onClick={() => handleTeamsSort("originalPos")}
-          >
-            <div className="flex items-center justify-center gap-2 text-[10px] font-bold text-neutral-500 uppercase tracking-wider">
-              Pos
-              {getSortIcon("originalPos")}
-            </div>
-          </th>
-          <th
-            className={`${pxClass} text-left cursor-pointer hover:bg-neutral-100 transition-colors`}
-            onClick={() => handleTeamsSort("nombreEquipo")}
-          >
-            <div className="flex items-center gap-2 text-[10px] font-bold text-neutral-500 uppercase tracking-wider">
-              Equipo
-              {getSortIcon("nombreEquipo")}
-            </div>
-          </th>
+          <SortableHeader
+            label="Pos"
+            sortKey="originalPos"
+            activeSortKey={topTeamsSortColumn}
+            sortDirection={topTeamsSortDirection}
+            onSort={handleTeamsSort}
+            align="center"
+            meaning="Posición actual del equipo en la clasificación filtrada (y orden original de draft al pulsar)."
+            formula="Ordenado por puntos acumulados en el periodo y categorías seleccionadas."
+            className={`${pxClass} ${dense ? 'w-24' : 'rounded-tl-xl w-20'}`}
+          />
+          <SortableHeader
+            label="Equipo"
+            sortKey="nombreEquipo"
+            activeSortKey={topTeamsSortColumn}
+            sortDirection={topTeamsSortDirection}
+            onSort={handleTeamsSort}
+            meaning="Nombre del equipo fantasy participante en la liga."
+            formula="Identificador del mánager según la hoja de Equipos."
+            className={pxClass}
+          />
           {!hideDifColumn && (
-          <th
-            className={`${pxClass} text-center cursor-pointer hover:bg-neutral-100 transition-colors ${dense ? 'w-24' : 'w-20'} whitespace-nowrap`}
-            onClick={() => handleTeamsSort("diff")}
-            title="Diferencia de posiciones respecto al orden del draft"
-          >
-            <div className="flex items-center justify-center gap-2 text-[10px] font-bold text-neutral-500 uppercase tracking-wider">
-              Dif
-              {getSortIcon("diff")}
-            </div>
-          </th>
+            <SortableHeader
+              label="Dif"
+              sortKey="diff"
+              activeSortKey={topTeamsSortColumn}
+              sortDirection={topTeamsSortDirection}
+              onSort={handleTeamsSort}
+              align="center"
+              meaning="Puestos ganados (+) o perdidos (−) respecto al orden de elección del draft."
+              formula="Puesto en el orden del draft − Posición actual en la clasificación."
+              className={`${pxClass} ${dense ? 'w-24' : 'w-20'} whitespace-nowrap`}
+            />
           )}
-          <th
-            className={`${pxClass} text-center cursor-pointer hover:bg-neutral-100 transition-colors ${dense ? 'w-32' : 'w-24'} whitespace-nowrap`}
-            onClick={() => handleTeamsSort("wins")}
-            title="Carreras ganadas (equipo con más puntos en la prueba)"
-          >
-            <div className="flex items-center justify-center gap-2 text-[10px] font-bold text-neutral-500 uppercase tracking-wider">
-              Vic
-              {getSortIcon("wins")}
-            </div>
-          </th>
-          <th
-            className={`${pxClass} text-center cursor-pointer hover:bg-neutral-100 transition-colors ${dense ? 'w-32' : 'w-24'} whitespace-nowrap`}
-            onClick={() => handleTeamsSort("partialWins")}
-            title="Clasificaciones Parciales (Etapas, etc)"
-          >
-            <div className="flex items-center justify-center gap-2 text-[10px] font-bold text-neutral-500 uppercase tracking-wider">
-              Parc
-              {getSortIcon("partialWins")}
-            </div>
-          </th>
-          <th
-            className={`${pxClass} text-center cursor-pointer hover:bg-neutral-100 transition-colors ${dense ? 'w-32' : 'w-24'} whitespace-nowrap`}
-            onClick={() => handleTeamsSort("numCarreras")}
-          >
-            <div className="flex items-center justify-center gap-2 text-[10px] font-bold text-neutral-500 uppercase tracking-wider">
-              Carr
-              {getSortIcon("numCarreras")}
-            </div>
-          </th>
-          <th
-            className={`${pxClass} text-center cursor-pointer hover:bg-neutral-100 transition-colors ${dense ? 'w-32' : 'w-24'} whitespace-nowrap`}
-            onClick={() => handleTeamsSort("ppc")}
-          >
-            <div className="flex items-center justify-center gap-2 text-[10px] font-bold text-neutral-500 uppercase tracking-wider">
-              P/C
-              {getSortIcon("ppc")}
-            </div>
-          </th>
-          <th
-            className={`${pxClass} text-center cursor-pointer hover:bg-neutral-100 transition-colors ${dense ? 'w-32' : 'w-24'} whitespace-nowrap`}
-            onClick={() => handleTeamsSort("totalDays")}
-          >
-            <div className="flex items-center justify-center gap-2 text-[10px] font-bold text-neutral-500 uppercase tracking-wider">
-              Días
-              {getSortIcon("totalDays")}
-            </div>
-          </th>
-          <th
-            className={`${pxClass} text-center cursor-pointer hover:bg-neutral-100 transition-colors ${dense ? 'w-32' : 'w-24'} whitespace-nowrap`}
-            onClick={() => handleTeamsSort("ppd")}
-          >
-            <div className="flex items-center justify-center gap-2 text-[10px] font-bold text-neutral-500 uppercase tracking-wider">
-              P/D
-              {getSortIcon("ppd")}
-            </div>
-          </th>
-          <th
-            className={`${pxClass} text-right cursor-pointer hover:bg-neutral-100 transition-colors ${dense ? 'w-32' : 'rounded-tr-xl w-32'} whitespace-nowrap`}
-            onClick={() => handleTeamsSort("puntos")}
-          >
-            <div className="flex items-center justify-end gap-2 text-[10px] font-bold text-neutral-800 uppercase tracking-wider">
-              Puntos
-              {getSortIcon("puntos")}
-            </div>
-          </th>
+          <SortableHeader
+            label="Vic"
+            sortKey="wins"
+            activeSortKey={topTeamsSortColumn}
+            sortDirection={topTeamsSortDirection}
+            onSort={handleTeamsSort}
+            align="center"
+            meaning="Carreras oficiales ganadas por el equipo."
+            formula="Número de pruebas en las que este equipo sumó más puntos que el resto de rivales."
+            className={`${pxClass} ${dense ? 'w-32' : 'w-24'} whitespace-nowrap`}
+          />
+          <SortableHeader
+            label="Parc"
+            sortKey="partialWins"
+            activeSortKey={topTeamsSortColumn}
+            sortDirection={topTeamsSortDirection}
+            onSort={handleTeamsSort}
+            align="center"
+            meaning="Victorias parciales conseguidas por ciclistas del equipo."
+            formula="Recuento de primeros puestos en etapas, prólogos y clasificaciones secundarias."
+            className={`${pxClass} ${dense ? 'w-32' : 'w-24'} whitespace-nowrap`}
+          />
+          <SortableHeader
+            label="Carr"
+            sortKey="numCarreras"
+            activeSortKey={topTeamsSortColumn}
+            sortDirection={topTeamsSortDirection}
+            onSort={handleTeamsSort}
+            align="center"
+            meaning="Número de carreras distintas en las que el equipo ha logrado puntuar."
+            formula="Conteo único de pruebas con al menos 1 punto sumado dentro del filtro activo."
+            className={`${pxClass} ${dense ? 'w-32' : 'w-24'} whitespace-nowrap`}
+          />
+          <SortableHeader
+            label="P/C"
+            sortKey="ppc"
+            activeSortKey={topTeamsSortColumn}
+            sortDirection={topTeamsSortDirection}
+            onSort={handleTeamsSort}
+            align="center"
+            meaning="Puntos medios por carrera puntuada (eficiencia por prueba)."
+            formula="Puntos totales ÷ Número de carreras en las que ha puntuado (Carr)."
+            className={`${pxClass} ${dense ? 'w-32' : 'w-24'} whitespace-nowrap`}
+          />
+          <SortableHeader
+            label="Días"
+            sortKey="totalDays"
+            activeSortKey={topTeamsSortColumn}
+            sortDirection={topTeamsSortDirection}
+            onSort={handleTeamsSort}
+            align="center"
+            meaning="Días de competición acumulados por toda la plantilla del equipo."
+            formula="Suma de los días de competición de todos los ciclistas drafteados en la plantilla."
+            className={`${pxClass} ${dense ? 'w-32' : 'w-24'} whitespace-nowrap`}
+          />
+          <SortableHeader
+            label="P/D"
+            sortKey="ppd"
+            activeSortKey={topTeamsSortColumn}
+            sortDirection={topTeamsSortDirection}
+            onSort={handleTeamsSort}
+            align="center"
+            meaning="Puntos por día de competición (rendimiento por desgaste)."
+            formula="Puntos totales ÷ Días de competición acumulados por la plantilla (Días)."
+            className={`${pxClass} ${dense ? 'w-32' : 'w-24'} whitespace-nowrap`}
+          />
+          <SortableHeader
+            label="Puntos"
+            sortKey="puntos"
+            activeSortKey={topTeamsSortColumn}
+            sortDirection={topTeamsSortDirection}
+            onSort={handleTeamsSort}
+            align="right"
+            meaning="Puntuación fantasy total acumulada por el equipo en el periodo seleccionado."
+            formula="Suma de todos los puntos obtenidos por los ciclistas de la plantilla según el baremo oficial."
+            className={`${pxClass} text-neutral-800 ${dense ? 'w-32' : 'rounded-tr-xl w-32'} whitespace-nowrap`}
+          />
         </tr>
       </thead>
       <tbody className="divide-y divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 pb-4">
@@ -284,11 +294,15 @@ export function TopTeamsTableContent({
             transition: { duration: 0.2 }
           } : {};
 
+          const isMyTeam = isMyTeamFn(team.nombreEquipo, team.jugador);
           return (
           <RowComponent 
             {...rowProps as any}
             key={team.nombreEquipo}
-            className="hover:bg-blue-50/30 transition-colors group/row"
+            className={cn(
+              "hover:bg-blue-50/30 transition-colors group/row",
+              isMyTeam && MY_TEAM_ROW_CLASS
+            )}
           >
             <TopTeamRow
               team={team}
@@ -311,6 +325,7 @@ export function TopTeamsTableContent({
               hideDifColumn={hideDifColumn}
               hidePointsDiff={hidePointsDiff}
               showDraftPos={showDraftPos}
+              isMyTeam={isMyTeam}
             />
           </RowComponent>
           );

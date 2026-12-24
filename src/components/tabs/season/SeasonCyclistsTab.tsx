@@ -4,13 +4,14 @@ import { SeasonViewContext } from "./SeasonViewContext";
 import { TableSkeleton } from "../../ui/Skeleton";
 import { Button } from "../../ui/button";
 import { motion } from "motion/react";
+import { lazyWithRetry } from "../../../lib/utils/lazyWithRetry";
 
-const TopDraftCyclists = React.lazy(() => import("./TopDraftCyclists").then(m => ({ default: m.TopDraftCyclists })));
-const UnscoredCyclists = React.lazy(() => import("./UnscoredCyclists").then(m => ({ default: m.UnscoredCyclists })));
-const UndebutedCyclists = React.lazy(() => import("./UndebutedCyclists").then(m => ({ default: m.UndebutedCyclists })));
-const HotStreakCyclists = React.lazy(() => import("./HotStreakCyclists").then(m => ({ default: m.HotStreakCyclists })));
-const NoDraftCyclists = React.lazy(() => import("./NoDraftCyclists").then(m => ({ default: m.NoDraftCyclists })));
-const CyclistComparaciones = React.lazy(() => import("../cyclists/CyclistComparaciones").then(m => ({ default: m.CyclistComparaciones })));
+const TopDraftCyclists = lazyWithRetry(() => import("./TopDraftCyclists").then(m => ({ default: m.TopDraftCyclists })));
+const UnscoredCyclists = lazyWithRetry(() => import("./UnscoredCyclists").then(m => ({ default: m.UnscoredCyclists })));
+const UndebutedCyclists = lazyWithRetry(() => import("./UndebutedCyclists").then(m => ({ default: m.UndebutedCyclists })));
+const HotStreakCyclists = lazyWithRetry(() => import("./HotStreakCyclists").then(m => ({ default: m.HotStreakCyclists })));
+const NoDraftCyclists = lazyWithRetry(() => import("./NoDraftCyclists").then(m => ({ default: m.NoDraftCyclists })));
+const CyclistComparaciones = lazyWithRetry(() => import("../cyclists/CyclistComparaciones").then(m => ({ default: m.CyclistComparaciones })));
 
 export function SeasonCyclistsTab() {
   const context = useContext(SeasonViewContext)!;

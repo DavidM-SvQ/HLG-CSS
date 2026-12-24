@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useRef, useEffect, Suspense } from "react";
 import { TableSkeleton } from "../ui/Skeleton";
+import { lazyWithRetry } from "../../lib/utils/lazyWithRetry";
 
-const InfoPointsTable = React.lazy(() => import("./info/InfoPointsTable").then(m => ({ default: m.InfoPointsTable })));
-const InfoRacesTable = React.lazy(() => import("./info/InfoRacesTable").then(m => ({ default: m.InfoRacesTable })));
+const InfoPointsTable = lazyWithRetry(() => import("./info/InfoPointsTable").then(m => ({ default: m.InfoPointsTable })));
+const InfoRacesTable = lazyWithRetry(() => import("./info/InfoRacesTable").then(m => ({ default: m.InfoRacesTable })));
 import { copyImageToClipboard, copyTextToClipboard } from "../../lib/clipboard";
 import { useUrlState } from "../../hooks/useUrlState";
 import { ArrowUpRight, CheckCircle2, ChevronDown, ChevronUp, Copy, Maximize2, Trophy, UploadCloud, Users, ClipboardList, FileSpreadsheet, Flag, X } from "lucide-react";

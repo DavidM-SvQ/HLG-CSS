@@ -1,16 +1,17 @@
 import React, { Suspense } from "react";
 import { TableSkeleton } from "../../ui/Skeleton";
+import { lazyWithRetry } from "../../../lib/utils/lazyWithRetry";
 
-const GeneralClassificationChart = React.lazy(() =>
+const GeneralClassificationChart = lazyWithRetry(() =>
   import("./GeneralClassificationChart").then((m) => ({ default: m.GeneralClassificationChart }))
 );
-const MonthlyEvolutionChart = React.lazy(() =>
+const MonthlyEvolutionChart = lazyWithRetry(() =>
   import("./MonthlyEvolutionChart").then((m) => ({ default: m.MonthlyEvolutionChart }))
 );
-const TopTeamsTable = React.lazy(() =>
+const TopTeamsTable = lazyWithRetry(() =>
   import("./TopTeamsTable").then((m) => ({ default: m.TopTeamsTable }))
 );
-const HotStreakTeams = React.lazy(() =>
+const HotStreakTeams = lazyWithRetry(() =>
   import("./HotStreakTeams").then((m) => ({ default: m.HotStreakTeams }))
 );
 

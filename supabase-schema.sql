@@ -191,7 +191,10 @@ BEGIN
     FROM filtered
     WHERE event_name = 'page_view'
       AND event_data ->> 'page' = 'app_navigation'
-      AND event_data ->> 'publicTab' IN ('resultados', 'race')
+      AND (
+        event_data ->> 'publicTab' IN ('resultados', 'race')
+        OR event_data ->> 'baseTab' IN ('resultados', 'race')
+      )
       AND NULLIF(event_data ->> 'selectedRace', '') IS NOT NULL
     GROUP BY 1
     ORDER BY 2 DESC
@@ -204,8 +207,31 @@ BEGIN
     FROM filtered
     WHERE event_name = 'page_view'
       AND event_data ->> 'page' = 'app_navigation'
-      AND event_data ->> 'publicTab' = 'startlist'
+      AND (
+        event_data ->> 'publicTab' = 'startlist'
+        OR event_data ->> 'baseTab' = 'startlist'
+      )
       AND NULLIF(event_data ->> 'selectedRace', '') IS NOT NULL
+    GROUP BY 1
+    ORDER BY 2 DESC
+    LIMIT 10
+  ),
+  cyclist_visits AS (
+    SELECT
+      COALESCE(
+        NULLIF(event_data ->> 'entityName', ''),
+        NULLIF(event_data ->> 'selectedCyclist', '')
+      ) AS name,
+      COUNT(*)::int AS vistas
+    FROM filtered
+    WHERE (
+        (event_name = 'entity_view' AND event_data ->> 'entityType' = 'cyclist')
+        OR (event_name = 'page_view' AND NULLIF(event_data ->> 'selectedCyclist', '') IS NOT NULL)
+      )
+      AND COALESCE(
+        NULLIF(event_data ->> 'entityName', ''),
+        NULLIF(event_data ->> 'selectedCyclist', '')
+      ) IS NOT NULL
     GROUP BY 1
     ORDER BY 2 DESC
     LIMIT 10
@@ -228,6 +254,7 @@ BEGIN
     'totalEvents', (SELECT total_events FROM totals),
     'tabVisits', COALESCE((SELECT jsonb_agg(jsonb_build_object('tab', tab, 'vistas', vistas)) FROM tab_visits), '[]'::jsonb),
     'teamVisits', COALESCE((SELECT jsonb_agg(jsonb_build_object('name', name, 'vistas', vistas)) FROM team_visits), '[]'::jsonb),
+    'cyclistVisits', COALESCE((SELECT jsonb_agg(jsonb_build_object('name', name, 'vistas', vistas)) FROM cyclist_visits), '[]'::jsonb),
     'raceClasificacionVisits', COALESCE((SELECT jsonb_agg(jsonb_build_object('name', name, 'vistas', vistas)) FROM race_clasificacion), '[]'::jsonb),
     'raceStartlistVisits', COALESCE((SELECT jsonb_agg(jsonb_build_object('name', name, 'vistas', vistas)) FROM race_startlist), '[]'::jsonb),
     'exports', COALESCE((SELECT jsonb_agg(jsonb_build_object('name', name, 'image_copy', image_copy, 'text_copy', text_copy, 'image_download', image_download, 'total', total)) FROM exports_agg), '[]'::jsonb)
@@ -314,5 +341,50 @@ BEGIN
   END LOOP;
 END $$;
 
+-- 5. Tabla de Crónicas y Previas IA en caché (ai_narratives)
+CREATE TABLE IF NOT EXISTS public.ai_narratives (
+    id TEXT PRIMARY KEY,
+    season TEXT NOT NULL,
+    race_name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('chronicle', 'preview')),
+    content TEXT NOT NULL,
+    tone TEXT DEFAULT 'periodistica',
+    model TEXT,
+    generated_by TEXT,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_narratives_season_kind
+  ON public.ai_narratives (season, kind, updated_at DESC);
+
+ALTER TABLE public.ai_narratives ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public read ai narratives" ON public.ai_narratives;
+DROP POLICY IF EXISTS "Admin insert ai narratives" ON public.ai_narratives;
+DROP POLICY IF EXISTS "Admin update ai narratives" ON public.ai_narratives;
+DROP POLICY IF EXISTS "Admin delete ai narratives" ON public.ai_narratives;
+
+-- Todos los mánagers pueden leer al instante las crónicas y previas guardadas; solo admin escribe o borra
+CREATE POLICY "Public read ai narratives"
+  ON public.ai_narratives
+  FOR SELECT
+  USING (true);
+
+CREATE POLICY "Admin insert ai narratives"
+  ON public.ai_narratives
+  FOR INSERT
+  WITH CHECK (public.is_admin());
+
+CREATE POLICY "Admin update ai narratives"
+  ON public.ai_narratives
+  FOR UPDATE
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+
+CREATE POLICY "Admin delete ai narratives"
+  ON public.ai_narratives
+  FOR DELETE
+  USING (public.is_admin());
+
 -- Recarga la caché de PostgREST
-NOTIFY pgrst, reload_schema;
+NOTIFY pgrst, 'reload schema';

@@ -27,41 +27,43 @@ export const RaceAnalysis: React.FC<RaceAnalysisProps> = ({
   return (
     <div
       id="race-report-analysis"
-      className="bg-white border border-neutral-200 rounded-3xl shadow-sm overflow-hidden p-6 md:p-8 space-y-6"
+      className="bg-white dark:bg-[#1a1d24] border border-neutral-200 dark:border-[#2f3644] rounded-3xl shadow-sm overflow-hidden p-6 md:p-8 space-y-6"
     >
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-neutral-100 dark:border-[#262c38]">
         <div>
-          <div className="flex items-center gap-2 text-blue-600 text-sm font-semibold tracking-wider uppercase mb-1">
+          <div className="flex items-center gap-2 text-blue-600 dark:text-amber-400 text-sm font-semibold tracking-wider uppercase mb-1">
             <FileText className="w-4 h-4" />
             Análisis de Rendimiento
           </div>
-          <h3 className="text-xl md:text-2xl font-black text-neutral-900">
+          <h3 className="text-xl md:text-2xl font-black text-neutral-900 dark:text-slate-50">
             Crónica y Análisis del Reporte
           </h3>
-          <p className="text-neutral-500 text-xs md:text-sm mt-0.5">
+          <p className="text-neutral-500 dark:text-slate-400 text-xs md:text-sm mt-0.5">
             Evaluación dinámica de la clasificación de equipos, conceptos clave y abandonos de {selectedRace}.
           </p>
         </div>
 
         {/* Tab Selector */}
-        <div className="flex bg-neutral-100 p-1 rounded-xl shrink-0 self-start md:self-auto">
+        <div className="flex bg-neutral-100 dark:bg-[#242934] border border-transparent dark:border-[#343b4a] p-1 rounded-xl shrink-0 self-start md:self-auto gap-1 flex-wrap">
           <button
+            type="button"
             onClick={() => setActiveTab("auto")}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold transition-all duration-200 ${
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold transition-all duration-200 cursor-pointer ${
               activeTab === "auto"
-                ? "bg-white text-blue-700 shadow-sm"
-                : "text-neutral-500 hover:text-neutral-800"
+                ? "bg-white dark:bg-[#1a1d24] text-blue-700 dark:text-amber-300 shadow-sm"
+                : "text-neutral-500 dark:text-slate-400 hover:text-neutral-800 dark:hover:text-slate-100"
             }`}
           >
             <TrendingUp className="w-4 h-4" />
             Análisis de Datos
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab("infographic")}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold transition-all duration-200 ${
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold transition-all duration-200 cursor-pointer ${
               activeTab === "infographic"
-                ? "bg-white text-blue-700 shadow-sm"
-                : "text-neutral-500 hover:text-neutral-800"
+                ? "bg-white dark:bg-[#1a1d24] text-blue-700 dark:text-amber-300 shadow-sm"
+                : "text-neutral-500 dark:text-slate-400 hover:text-neutral-800 dark:hover:text-slate-100"
             }`}
           >
             <Image className="w-4 h-4 text-purple-500" />

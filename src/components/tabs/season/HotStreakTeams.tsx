@@ -9,8 +9,12 @@ import { ExportToolbar } from "../../ui/ExportToolbar";
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../../ui/tooltip";
 import { Info } from "lucide-react";
+import { useIsMyTeam, MY_TEAM_CARD_CLASS } from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
+import { PixelFire, PixelMedal } from "../../ui/PixelArtIcons";
 
 export function HotStreakTeams() {
+  const isMyTeamFn = useIsMyTeam();
   const context = useContext(SeasonViewContext)!;
   const { files, cyclistMetadata, playerTeamMap, playerOrderMap, cn } = context;
 
@@ -72,7 +76,7 @@ export function HotStreakTeams() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
             <h2 className="text-xl font-black text-neutral-900 flex items-center gap-2">
-              <span role="img" aria-label="fire" className="text-2xl drop-shadow-sm">🔥</span> Rachas de Equipos
+              <PixelFire className="w-6 h-6" title="Rachas de Equipos" /> Rachas de Equipos
               <TooltipProvider delay={100}>
                 <Tooltip>
                   <TooltipTrigger className="bg-neutral-100 text-neutral-500 rounded-full p-1 cursor-help hover:bg-neutral-200 hover:text-neutral-700 transition">
@@ -144,13 +148,40 @@ export function HotStreakTeams() {
              animate="show"
              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
           >
-            {hotStreaksData.items.length > 0 ? hotStreaksData.items.map((t: any, i: number) => (
-              <motion.div variants={itemVariants} whileHover={{ y: -2, scale: 1.02 }} key={i} className="flex flex-col bg-white border border-neutral-200 p-3 rounded-2xl gap-3 shadow-sm hover:shadow-md transition-all group">
+            {hotStreaksData.items.length > 0 ? hotStreaksData.items.map((t: any, i: number) => {
+              const cleanName = typeof t.name === "string" ? t.name.replace(/ \[.*\]$/, "").trim() : undefined;
+              const isMyTeam = isMyTeamFn(t.originalName, cleanName, t.name);
+              return (
+              <motion.div
+                variants={itemVariants}
+                whileHover={{ y: -2, scale: 1.02 }}
+                key={i}
+                className={cn(
+                  "flex flex-col border p-3 rounded-2xl gap-3 shadow-sm hover:shadow-md transition-all group",
+                  isMyTeam
+                    ? cn(MY_TEAM_CARD_CLASS, "bg-amber-100/75 dark:bg-amber-400/15")
+                    : "bg-white dark:bg-[#1a1d24] border-neutral-200 dark:border-[#2f3644]"
+                )}
+              >
                 <div className="flex items-start gap-3">
-                  <span className="font-black text-indigo-600 bg-indigo-50 w-7 h-7 flex items-center justify-center rounded-xl text-xs shrink-0 mt-0.5 group-hover:bg-indigo-500 group-hover:text-white transition-colors">{i+1}</span>
+                  {i < 3 ? (
+                    <span className="w-7 h-7 flex items-center justify-center shrink-0 mt-0.5">
+                      <PixelMedal place={(i + 1) as 1 | 2 | 3} className="w-7 h-7" title={`${i + 1}º en racha`} />
+                    </span>
+                  ) : (
+                    <span className={cn(
+                      "font-black w-7 h-7 flex items-center justify-center rounded-xl text-xs shrink-0 mt-0.5 transition-colors",
+                      isMyTeam
+                        ? "text-amber-900 bg-amber-200/90 dark:text-amber-200 dark:bg-amber-400/25"
+                        : "text-indigo-600 bg-indigo-50 group-hover:bg-indigo-500 group-hover:text-white"
+                    )}>{i+1}</span>
+                  )}
                   <div className="flex flex-col flex-grow min-w-0">
-                     <div className="flex justify-between items-start">
-                       <span className="font-bold text-neutral-900 text-sm line-clamp-1 h-[20px] mt-1" title={t.name}>{t.name}</span>
+                     <div className="flex justify-between items-start gap-1">
+                       <div className="flex items-center gap-1.5 min-w-0 mt-1">
+                         {isMyTeam && <MyTeamBadge compact />}
+                         <span className="font-bold text-neutral-900 dark:text-slate-100 text-sm line-clamp-1 h-[20px]" title={t.name}>{t.name}</span>
+                       </div>
                        <span className="font-black bg-indigo-100 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-400/30 px-2 py-1 rounded-lg text-xs whitespace-nowrap ml-2 tabular-nums">{Math.round(t.pointsInPeriod)} pts</span>
                      </div>
                   </div>
@@ -190,7 +221,8 @@ export function HotStreakTeams() {
                  })}
                </div>
               </motion.div>
-            )) : (
+              );
+            }) : (
               <div className="col-span-full">
                 <EmptyState title="No hay rachas destacadas" description="No hay datos suficientes recientes o no cumplen los filtros de puntos." />
               </div>

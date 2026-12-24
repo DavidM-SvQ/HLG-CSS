@@ -5,6 +5,7 @@ import {
   normalizeRaceName,
   isSameRace,
   isRetiredPosition,
+  isIgnoredCyclistName,
   getCategoryAliases,
   getResultTypeAliases,
   getPositionAliases,
@@ -102,6 +103,7 @@ export function computeSeasonData(input: ComputeSeasonInput): ComputedSeasonPayl
   const cyclistToInfoMap = new Map<string, CyclistInfo>();
   ciclistas.forEach((row) => {
     const ciclista = String(getVal(row, "Ciclista") || "").trim();
+    if (!ciclista || isIgnoredCyclistName(ciclista)) return;
     const pais = String(getVal(row, "Pais") || "").trim();
     const full = String(getVal(row, "Equipo") || "").trim().toLowerCase();
     const url = String(getVal(row, "URL") || getVal(row, "Link") || "").trim();
@@ -130,7 +132,7 @@ export function computeSeasonData(input: ComputeSeasonInput): ComputedSeasonPayl
   // Enrich cyclist info with additional details from resultados (Nacido, Pais, etc.)
   resultados.forEach((row) => {
     const ciclista = String(getVal(row, "Ciclista") || "").trim();
-    if (!ciclista) return;
+    if (!ciclista || isIgnoredCyclistName(ciclista)) return;
 
     const full = String(getVal(row, "Equipo") || "").trim().toLowerCase();
     const nacido = String(getVal(row, "Nacido") || "").trim();
@@ -163,7 +165,7 @@ export function computeSeasonData(input: ComputeSeasonInput): ComputedSeasonPayl
     const etapa = String(getVal(row, "Etapa") || "").trim();
     const posicion = String(getVal(row, "Posición") || getVal(row, "Pos") || "").trim();
 
-    if (ciclista && carrera) {
+    if (ciclista && !isIgnoredCyclistName(ciclista) && carrera) {
       let stats = cyclistStatsMap.get(ciclista);
       if (!stats) {
         stats = { carreras: new Set(), dias: 0, victorias: 0 };
@@ -187,7 +189,7 @@ export function computeSeasonData(input: ComputeSeasonInput): ComputedSeasonPayl
   const cyclistMetadata: Record<string, CyclistMetadata> = {};
   ciclistas.forEach((row) => {
     const ciclista = String(getVal(row, "Ciclista") || "").trim();
-    if (ciclista) {
+    if (ciclista && !isIgnoredCyclistName(ciclista)) {
       const info = cyclistToInfoMap.get(ciclista);
       const stats = cyclistStatsMap.get(ciclista);
       cyclistMetadata[ciclista] = {
@@ -235,7 +237,7 @@ export function computeSeasonData(input: ComputeSeasonInput): ComputedSeasonPayl
     const edad = String(getVal(row, "Edad") || "").trim();
     const paisElecciones = String(getVal(row, "País") || "").trim();
 
-    if (ciclista && jugador) {
+    if (ciclista && !isIgnoredCyclistName(ciclista) && jugador) {
       const paddedOrder = playerIndexMap.get(jugador) || "99";
       playerOrderMap[jugador] = paddedOrder;
 
@@ -436,6 +438,12 @@ export function computeSeasonData(input: ComputeSeasonInput): ComputedSeasonPayl
             originalIndex,
           });
         }
+        return;
+      }
+
+      if (isIgnoredCyclistName(ciclista)) {
+        // Placeholder row (e.g. "ANULADO") kept in raw resultados so cancelled races count as closed,
+        // without creating a fake free-agent cyclist or unassigned error log.
         return;
       }
 

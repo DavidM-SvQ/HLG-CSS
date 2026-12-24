@@ -8,6 +8,8 @@ import { useTableScreenshot } from "../../../hooks/useTableScreenshot";
 import { flushSync } from "react-dom";
 import { MultiSelectDropdown } from "../../ui/MultiSelectDropdown";
 import { Button } from "../../ui/button";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 interface TopTeamsReportProps {
   monthReportData: any;
@@ -27,6 +29,7 @@ export const TopTeamsReport: React.FC<TopTeamsReportProps> = ({
   monthsText,
   isMonthlyReport,
 }) => {
+  const isMyTeamFn = useIsMyTeam();
   const ref1 = useRef<HTMLDivElement>(null);
   const ref2 = useRef<HTMLDivElement>(null);
   const ref3 = useRef<HTMLDivElement>(null);
@@ -324,7 +327,7 @@ export const TopTeamsReport: React.FC<TopTeamsReportProps> = ({
                 <th className="px-4 py-3.5 font-bold  border-b border-neutral-200 text-center w-24">Meses ganados</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50">
+            <tbody className="divide-y divide-neutral-50/50">
               {(() => {
                 const maxs: Record<number, number> = {};
                 const mins: Record<number, number> = {};
@@ -349,18 +352,29 @@ export const TopTeamsReport: React.FC<TopTeamsReportProps> = ({
                 return monthReportData.topTeams?.map((team: any, idx: number) => {
                   const posColor = team.currentPos === 1 ? "text-yellow-600 bg-yellow-50/50" : team.currentPos === 2 ? "text-neutral-500 bg-neutral-50/50" : team.currentPos === 3 ? "text-amber-700 bg-amber-50/50" : "text-neutral-400";
                   const mesesGanados = teamsGanados[idx];
+                  const isMyTeam = isMyTeamFn(team.team, team.nombreEquipo, team.jugador);
                   
                   return (
-                    <tr key={idx} className="hover:bg-blue-50/30 transition-colors group">
+                    <tr
+                      key={idx}
+                      className={cn(
+                        "transition-colors group",
+                        isMyTeam ? MY_TEAM_ROW_CLASS : "hover:bg-blue-50/30"
+                      )}
+                    >
                       <td className="px-4 py-3  font-medium text-center relative max-w-[50px]">
                         <span className={cn("inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold", posColor)}>
                           {team.currentPos}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-semibold text-neutral-800 ">
-                        {team.team} {team.draftRank && team.draftRank !== "-" && <span className="text-xs text-neutral-400 ml-1 font-normal">[<span className="font-mono tabular-nums opacity-60">#{team.draftRank}</span>]</span>}
+                      <td className="px-4 py-3 font-semibold text-neutral-800">
+                        <span className="inline-flex items-center gap-1.5">
+                          {isMyTeam && <MyTeamBadge compact />}
+                          <span>{team.team}</span>
+                          {team.draftRank && team.draftRank !== "-" && <span className="text-xs text-neutral-400 font-normal">[<span className="font-mono tabular-nums opacity-60">#{team.draftRank}</span>]</span>}
+                        </span>
                       </td>
-                      <td className="px-4 py-3 text-center font-bold text-neutral-900 bg-neutral-100  border-l border-r border-neutral-200">
+                      <td className={cn("px-4 py-3 text-center font-bold text-neutral-900 border-l border-r border-neutral-200", !isMyTeam && "bg-neutral-100")}>
                         {team.pts.toLocaleString()}
                       </td>
                       {availableMonths.map((mIdx: number) => {
@@ -474,7 +488,7 @@ export const TopTeamsReport: React.FC<TopTeamsReportProps> = ({
                     <th className="px-6 py-3 font-semibold  text-right">Puntos</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 bg-white">
+                <tbody className="divide-y divide-neutral-50/50 bg-white">
                   {filteredRaceWinners.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="px-6 py-10 text-center text-neutral-400 text-sm italic bg-neutral-50/30">
@@ -483,8 +497,15 @@ export const TopTeamsReport: React.FC<TopTeamsReportProps> = ({
                     </tr>
                   ) : (
                     filteredRaceWinners.map((r: any, idx: number) => {
+                      const isMyTeam = isMyTeamFn(r.winnerTeam);
                       return (
-                        <tr key={idx} className="hover:bg-purple-50/30 transition-colors group">
+                        <tr
+                          key={idx}
+                          className={cn(
+                            "transition-colors group",
+                            isMyTeam ? MY_TEAM_ROW_CLASS : "hover:bg-purple-50/30"
+                          )}
+                        >
                           <td className="px-6 py-2.5 font-mono tabular-nums text-xs text-neutral-500">{r.fecha}</td>
                           <td className="px-6 py-2.5 font-medium text-neutral-900 max-w-[200px] truncate" title={r.race}>{r.race}</td>
                           <td className="px-6 py-2.5">
@@ -494,6 +515,7 @@ export const TopTeamsReport: React.FC<TopTeamsReportProps> = ({
                             <div className="flex justify-center">
                               {r.winnerTeam !== "-" ? (
                                 <div className="flex items-center gap-1.5 px-3 py-1 bg-yellow-50 text-yellow-800 rounded-full font-bold text-xs ring-1 ring-yellow-600/20 shadow-sm whitespace-nowrap">
+                                  {isMyTeam && <MyTeamBadge compact />}
                                   <Crown className="w-3 h-3 text-yellow-600 shrink-0" />
                                   <span className="truncate">{r.winnerTeam}</span> <span className="shrink-0 opacity-60 font-mono tabular-nums">[#{r.draftRank}]</span>
                                 </div>

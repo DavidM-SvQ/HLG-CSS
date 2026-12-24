@@ -10,6 +10,8 @@ import { useTableScreenshot } from "../../../hooks/useTableScreenshot";
 import { Button } from "../../ui/button";
 import { VirtualizedTableBody } from "../../ui/VirtualizedTableBody";
 import { formatTeamWithOrder } from "../../../lib/formatters";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 interface UnscoredCyclistsReportProps {
   files: AppState;
@@ -30,6 +32,7 @@ export const UnscoredCyclistsReport: React.FC<UnscoredCyclistsReportProps> = ({
   getVal,
   expandNodeForCapture
 }) => {
+  const isMyTeamFn = useIsMyTeam();
   const unscoredTableRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { handleCopyImage: copyUnscoredImage, handleDownloadImage: downloadUnscoredImage, isCopying: isUnscoredTableCopyingState } = useTableScreenshot(unscoredTableRef);
@@ -333,7 +336,7 @@ export const UnscoredCyclistsReport: React.FC<UnscoredCyclistsReportProps> = ({
                 scrollElementRef={scrollContainerRef}
                 colSpan={5}
                 estimateSize={42}
-                className="md:divide-y divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 block md:table-row-group"
+                className="md:divide-y divide-neutral-50/50 block md:table-row-group"
                 renderRow={(c, idx) => {
                   const maxCarreras = Math.max(...filtered.map((item) => item.carreras), 0);
                   const maxDias = Math.max(...filtered.map((item) => item.dias), 0);
@@ -351,12 +354,21 @@ export const UnscoredCyclistsReport: React.FC<UnscoredCyclistsReportProps> = ({
 
                   if (isHiddenVisual && isUnscoredCopying) return null;
 
+                  const isMyTeam = isMyTeamFn(c.nombreEquipo, c.jugador);
+
                   return (
-                    <tr key={idx} className="hover:bg-neutral-50 transition-colors text-[11px] md:divide-x divide-neutral-100 flex flex-col md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 group/row">
-                      <td className="px-4 py-3 md:py-1 flex justify-between items-center md:table-cell gap-2 rounded-t-xl md:rounded-none bg-neutral-50/50 md:bg-transparent">
+                    <tr
+                      key={idx}
+                      className={cn(
+                        "transition-colors text-[11px] md:divide-x divide-neutral-100 flex flex-col md:table-row border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 group/row",
+                        isMyTeam ? MY_TEAM_ROW_CLASS : "bg-white hover:bg-neutral-50"
+                      )}
+                    >
+                      <td className={cn("px-4 py-3 md:py-1 flex justify-between items-center md:table-cell gap-2 rounded-t-xl md:rounded-none", !isMyTeam && "bg-neutral-50/50 md:bg-transparent")}>
                         <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Jugador</span>
-                        <div className="text-right md:text-left text-neutral-600 font-medium">
-                          {formatTeamWithOrder(c.nombreEquipo, c.orden)}
+                        <div className="text-right md:text-left text-neutral-600 font-medium inline-flex items-center gap-1">
+                          {isMyTeam && <MyTeamBadge compact />}
+                          <span>{formatTeamWithOrder(c.nombreEquipo, c.orden)}</span>
                         </div>
                       </td>
                       <td className="px-4 py-3 md:py-1 flex justify-between items-center md:table-cell gap-2">

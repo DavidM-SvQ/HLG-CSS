@@ -17,7 +17,12 @@ import { ChartTooltip } from "../../../ui/ChartTooltip";
 import { useTheme } from "../../../../lib/theme/ThemeContext";
 import { MetricInfoHint } from "./MetricInfoHint";
 import { MetricExplanationBox } from "./MetricExplanationBox";
+import { SortableHeader } from "../../../ui/SortableHeader";
+import { useTableSort, compareNumbers, compareStrings } from "../../../../hooks/useTableSort";
 import type { TeamGenerationalRow } from "./useManagerStrategyData";
+import { cn } from "../../../../lib/utils";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../../ui/MyTeamBadge";
 
 interface StrategyGenerationalSectionProps {
   season: string;
@@ -30,9 +35,22 @@ export const StrategyGenerationalSection: React.FC<StrategyGenerationalSectionPr
   seasonYear,
   teamGenerational,
 }) => {
+  const isMyTeamFn = useIsMyTeam();
   const { isDark } = useTheme();
   const [chartUnit, setChartUnit] = useState<"pct" | "pts">("pct");
   const [copyingKey, setCopyingKey] = useState<string | null>(null);
+
+  type GenSortKey =
+    | "equipo"
+    | "u25Points"
+    | "primePoints"
+    | "veteranPoints"
+    | "avgAgeWeighted"
+    | "topU25Points";
+  const genSort = useTableSort<GenSortKey>("u25Points", "desc", [
+    "equipo",
+    "avgAgeWeighted",
+  ]);
 
   const hasAgeData = useMemo(
     () =>
@@ -42,8 +60,41 @@ export const StrategyGenerationalSection: React.FC<StrategyGenerationalSectionPr
     [teamGenerational]
   );
 
+  const sortedGenerational = useMemo(() => {
+    const dir = genSort.sortDir === "asc" ? 1 : -1;
+    return [...teamGenerational].sort((a, b) => {
+      if (genSort.sortKey === "avgAgeWeighted") {
+        if (a.avgAgeWeighted === null && b.avgAgeWeighted !== null) return 1;
+        if (b.avgAgeWeighted === null && a.avgAgeWeighted !== null) return -1;
+      }
+      let cmp = 0;
+      switch (genSort.sortKey) {
+        case "equipo":
+          cmp = compareStrings(a.nombreEquipo, b.nombreEquipo);
+          break;
+        case "u25Points":
+          cmp = compareNumbers(a.u25Points, b.u25Points);
+          break;
+        case "primePoints":
+          cmp = compareNumbers(a.primePoints, b.primePoints);
+          break;
+        case "veteranPoints":
+          cmp = compareNumbers(a.veteranPoints, b.veteranPoints);
+          break;
+        case "avgAgeWeighted":
+          cmp = compareNumbers(a.avgAgeWeighted ?? 0, b.avgAgeWeighted ?? 0);
+          break;
+        case "topU25Points":
+          cmp = compareNumbers(a.topU25Points, b.topU25Points);
+          break;
+      }
+      if (cmp !== 0) return cmp * dir;
+      return compareNumbers(b.u25Points, a.u25Points);
+    });
+  }, [teamGenerational, genSort.sortKey, genSort.sortDir]);
+
   const chartData = useMemo(() => {
-    return teamGenerational.map((t) => ({
+    return sortedGenerational.map((t) => ({
       equipo:
         t.nombreEquipo.length > 16
           ? `${t.nombreEquipo.slice(0, 15)}…`
@@ -56,7 +107,7 @@ export const StrategyGenerationalSection: React.FC<StrategyGenerationalSectionPr
       "30+":
         chartUnit === "pct" ? Number(t.veteranPct.toFixed(1)) : t.veteranPoints,
     }));
-  }, [teamGenerational, chartUnit]);
+  }, [sortedGenerational, chartUnit]);
 
   const handleCopyText = async () => {
     try {
@@ -65,7 +116,7 @@ export const StrategyGenerationalSection: React.FC<StrategyGenerationalSectionPr
         `⚪ MAILLOT BLANCO DE MÁNAGERS (SUB-25) — Temporada ${season}`,
         "Puntos por tramo de edad (Sub-25 / 26-29 / 30+)",
         "",
-        ...teamGenerational.map(
+        ...sortedGenerational.map(
           (t, i) =>
             `${i + 1}. ${t.nombreEquipo} — Sub-25: ${t.u25Points} pts (${t.u25Pct.toFixed(1)}%) | 26-29: ${t.primePoints} pts | 30+: ${t.veteranPoints} pts${t.topU25Name !== "-" ? ` | Líder Sub-25: ${t.topU25Name} (${t.topU25Points} pts)` : ""}`
         ),
@@ -216,38 +267,90 @@ export const StrategyGenerationalSection: React.FC<StrategyGenerationalSectionPr
             <thead>
               <tr className="border-b border-slate-200 dark:border-[#2f3644] bg-slate-50/80 dark:bg-[#21252f]/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <th className="py-2.5 pl-4 pr-2 w-10">#</th>
-                <th className="py-2.5 px-3">Equipo</th>
-                <th className="py-2.5 px-3 text-right">
-                  <MetricInfoHint
-                    label="Sub-25 (≤25)"
-                    description="Puntos conseguidos por corredores de 25 años o menos. Determina el Maillot Blanco de Mánagers."
-                    align="right"
-                  />
-                </th>
-                <th className="py-2.5 px-3 text-right">26–29 años</th>
-                <th className="py-2.5 px-3 text-right">30+ años</th>
-                <th className="py-2.5 px-3 text-right">
-                  <MetricInfoHint
-                    label="Edad Media*"
-                    description="Edad media ponderada por puntos anotados (refleja la juventud real del bloque que puntúa)."
-                    align="right"
-                  />
-                </th>
-                <th className="py-2.5 pl-3 pr-4">Mejor Sub-25</th>
+                <SortableHeader
+                  label="Equipo"
+                  sortKey="equipo"
+                  activeSortKey={genSort.sortKey}
+                  sortDirection={genSort.sortDir}
+                  onSort={(k) => genSort.toggleSort(k as GenSortKey)}
+                  meaning="Equipo fantasy junto a la composición por franjas de edad de su plantilla."
+                  formula="Nombre del equipo y número de ciclistas Sub-25, 26–29 y 30+ en plantilla."
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="Sub-25 (≤25)"
+                  sortKey="u25Points"
+                  activeSortKey={genSort.sortKey}
+                  sortDirection={genSort.sortDir}
+                  onSort={(k) => genSort.toggleSort(k as GenSortKey)}
+                  meaning="Puntos aportados por los ciclistas jóvenes (25 años o menos). Define el Maillot Blanco de Mánagers."
+                  formula={`Suma de puntos y % sobre el total conseguidos por corredores con edad ≤ 25 años en ${seasonYear}.`}
+                  align="right"
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="26–29 años"
+                  sortKey="primePoints"
+                  activeSortKey={genSort.sortKey}
+                  sortDirection={genSort.sortDir}
+                  onSort={(k) => genSort.toggleSort(k as GenSortKey)}
+                  meaning="Puntos aportados por los ciclistas en plenitud deportiva (entre 26 y 29 años)."
+                  formula={`Suma de puntos y % sobre el total de corredores de 26 a 29 años en ${seasonYear}.`}
+                  align="right"
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="30+ años"
+                  sortKey="veteranPoints"
+                  activeSortKey={genSort.sortKey}
+                  sortDirection={genSort.sortDir}
+                  onSort={(k) => genSort.toggleSort(k as GenSortKey)}
+                  meaning="Puntos aportados por los ciclistas veteranos (30 años o más)."
+                  formula={`Suma de puntos y % sobre el total de corredores con edad ≥ 30 años en ${seasonYear}.`}
+                  align="right"
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="Edad Media*"
+                  sortKey="avgAgeWeighted"
+                  activeSortKey={genSort.sortKey}
+                  sortDirection={genSort.sortDir}
+                  onSort={(k) => genSort.toggleSort(k as GenSortKey)}
+                  meaning="Juventud real del bloque que genera los puntos del equipo."
+                  formula="Edad ponderada por puntos = Σ (Edad del ciclista × Puntos del ciclista) ÷ Puntos totales."
+                  align="right"
+                  className="py-2.5 px-3"
+                />
+                <SortableHeader
+                  label="Mejor Sub-25"
+                  sortKey="topU25Points"
+                  activeSortKey={genSort.sortKey}
+                  sortDirection={genSort.sortDir}
+                  onSort={(k) => genSort.toggleSort(k as GenSortKey)}
+                  meaning="Joven promesa que más puntos suma para este equipo en la temporada."
+                  formula="Ciclista ≤ 25 años con mayor puntuación de la plantilla (ordenado por sus puntos)."
+                  className="py-2.5 pl-3 pr-4"
+                />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-[#262c38] text-sm">
-              {teamGenerational.map((row, idx) => (
+              {sortedGenerational.map((row, idx) => {
+                const isMyTeam = isMyTeamFn(row.nombreEquipo, row.jugador);
+                return (
                 <tr
                   key={row.jugador}
-                  className="hover:bg-slate-50/90 dark:hover:bg-[#21252f]/60 transition-colors"
+                  className={cn(
+                    "transition-colors",
+                    isMyTeam ? MY_TEAM_ROW_CLASS : "hover:bg-slate-50/90 dark:hover:bg-[#21252f]/60"
+                  )}
                 >
                   <td className="py-2.5 pl-4 pr-2 font-mono tabular-nums text-xs text-slate-400 dark:text-slate-500">
                     {idx + 1}
                   </td>
                   <td className="py-2.5 px-3">
-                    <div className="font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                      {row.nombreEquipo}
+                    <div className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                      {isMyTeam && <MyTeamBadge compact />}
+                      <span>{row.nombreEquipo}</span>
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                       {row.u25Count} Sub-25 · {row.primeCount} (26-29) · {row.veteranCount} (30+)
@@ -293,7 +396,8 @@ export const StrategyGenerationalSection: React.FC<StrategyGenerationalSectionPr
                     )}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

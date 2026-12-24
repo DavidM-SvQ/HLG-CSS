@@ -2,24 +2,36 @@ import React, { Suspense, useState, useEffect } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { motion } from "motion/react";
 import { cn } from "../../lib/utils";
-import { Trophy, Flag, List, Users, LayoutGrid, Info, Bike } from "lucide-react";
+import { List, LayoutGrid } from "lucide-react";
 import { TableSkeleton } from "../ui/Skeleton";
 import { useDataStore } from "../../lib/stores/useDataStore";
 import type { ConfigItemRow } from "../../lib/types";
 import { HeroContextBanner } from "./HeroContextBanner";
+import { MyTeamSummaryBanner } from "./MyTeamSummaryBanner";
+import { RecapAnnouncementBanner } from "../recap/RecapAnnouncementBanner";
 import { useTheme } from "../../lib/theme/ThemeContext";
-import { PixelCrown } from "../ui/PixelArtIcons";
+import {
+  PixelTrophy,
+  PixelCheckeredFlag,
+  PixelClipboard,
+  PixelTeamUsers,
+  PixelBike,
+  PixelDraftGrid,
+  PixelCrown,
+  PixelInfo,
+} from "../ui/PixelArtIcons";
+import { lazyWithRetry } from "../../lib/utils/lazyWithRetry";
 
 const EMPTY_CONFIG: ConfigItemRow[] = [];
 
-const StartlistView = React.lazy(() => import("../tabs/StartlistView").then(m => ({ default: m.StartlistView })));
-const RaceView = React.lazy(() => import("../tabs/RaceView").then(m => ({ default: m.RaceView })));
-const TeamView = React.lazy(() => import("../tabs/TeamView").then(m => ({ default: m.TeamView })));
-const CyclistsView = React.lazy(() => import("../tabs/CyclistsView").then(m => ({ default: m.CyclistsView })));
-const SeasonView = React.lazy(() => import("../tabs/SeasonView").then(m => ({ default: m.SeasonView })));
-const HallOfFameView = React.lazy(() => import("../tabs/HallOfFameView").then(m => ({ default: m.HallOfFameView })));
-const InfoView = React.lazy(() => import("../tabs/InfoView").then(m => ({ default: m.InfoView })));
-const DraftView = React.lazy(() => import("../tabs/DraftView").then(m => ({ default: m.DraftView })));
+const StartlistView = lazyWithRetry(() => import("../tabs/StartlistView").then(m => ({ default: m.StartlistView })));
+const RaceView = lazyWithRetry(() => import("../tabs/RaceView").then(m => ({ default: m.RaceView })));
+const TeamView = lazyWithRetry(() => import("../tabs/TeamView").then(m => ({ default: m.TeamView })));
+const CyclistsView = lazyWithRetry(() => import("../tabs/CyclistsView").then(m => ({ default: m.CyclistsView })));
+const SeasonView = lazyWithRetry(() => import("../tabs/SeasonView").then(m => ({ default: m.SeasonView })));
+const HallOfFameView = lazyWithRetry(() => import("../tabs/HallOfFameView").then(m => ({ default: m.HallOfFameView })));
+const InfoView = lazyWithRetry(() => import("../tabs/InfoView").then(m => ({ default: m.InfoView })));
+const DraftView = lazyWithRetry(() => import("../tabs/DraftView").then(m => ({ default: m.DraftView })));
 
 export function PublicLayout() {
   const location = useLocation();
@@ -101,14 +113,14 @@ export function PublicLayout() {
   }, [location.pathname]);
 
   const tabs = [
-    { id: "season", icon: Trophy, label: "Resultados temporada", path: "/season" },
-    { id: "race", icon: Flag, label: "Clasificación de la carrera", path: "/race" },
-    { id: "startlist", icon: List, label: "Startlist carrera", path: "/startlist" },
-    { id: "team", icon: Users, label: "Equipos", path: "/team" },
-    { id: "cyclists", icon: Bike, label: "Ciclistas", path: "/cyclists" },
-    { id: "draft", icon: LayoutGrid, label: "Draft", path: "/draft" },
+    { id: "season", icon: PixelTrophy, label: "Resultados temporada", path: "/season" },
+    { id: "race", icon: PixelCheckeredFlag, label: "Clasificación de la carrera", path: "/race" },
+    { id: "startlist", icon: PixelClipboard, label: "Startlist carrera", path: "/startlist" },
+    { id: "team", icon: PixelTeamUsers, label: "Equipos", path: "/team" },
+    { id: "cyclists", icon: PixelBike, label: "Ciclistas", path: "/cyclists" },
+    { id: "draft", icon: PixelDraftGrid, label: "Draft", path: "/draft" },
     { id: "hall-of-fame", icon: PixelCrown, label: "Salón de la Fama", path: "/hall-of-fame" },
-    { id: "info", icon: Info, label: "Información", path: "/info" },
+    { id: "info", icon: PixelInfo, label: "Información", path: "/info" },
   ];
 
   const isHome = location.pathname === "/" || location.pathname === "/season";
@@ -150,13 +162,19 @@ export function PublicLayout() {
                 />
               )}
               <span className="relative z-10 flex items-center gap-2">
-                <tab.icon className={cn("w-4 h-4 shrink-0", isActive ? "text-amber-700 dark:text-amber-400" : "opacity-80")} />
+                <tab.icon className={cn("w-4 h-4 shrink-0 transition-opacity", isActive ? "opacity-100" : "opacity-85")} />
                 {tab.label}
               </span>
             </Link>
           )
         })}
       </div>
+
+      {/* Seasonal Recap Announcement Banner (when active) */}
+      <RecapAnnouncementBanner />
+
+      {/* Personalized Favorite Team Quick Summary Banner */}
+      <MyTeamSummaryBanner />
 
       {/* Mobile-only Table Display Mode Switcher (Lista por defecto vs Tarjetas) */}
       <div className="flex md:hidden items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#1a1d24] border border-slate-200/80 dark:border-[#2f3644] shadow-2xs">

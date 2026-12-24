@@ -3,6 +3,8 @@ import { Trophy, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { cn } from "../../../../lib/utils";
 import { formatNumberSpanish } from "../../../../lib/data-processing";
 import { EnrichedTeam, ClassificationTableDensity } from "./types";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../../ui/MyTeamBadge";
 
 export interface ClassificationTableProps {
   displayedTeams: EnrichedTeam[];
@@ -13,6 +15,7 @@ export const ClassificationTable: React.FC<ClassificationTableProps> = ({
   displayedTeams,
   tableDensity,
 }) => {
+  const isMyTeamFn = useIsMyTeam();
   if (displayedTeams.length === 0) {
     return (
       <div className="py-12 text-center text-neutral-500 bg-neutral-50/50 rounded-xl border border-dashed border-neutral-200">
@@ -39,6 +42,7 @@ export const ClassificationTable: React.FC<ClassificationTableProps> = ({
         const isTop1 = team.currentPos === 1;
         const isTop2 = team.currentPos === 2;
         const isTop3 = team.currentPos === 3;
+        const isMyTeam = isMyTeamFn(team.nombreEquipo, (team as any).jugador);
 
         return (
           <div
@@ -46,7 +50,9 @@ export const ClassificationTable: React.FC<ClassificationTableProps> = ({
             className={cn(
               "group relative transition-colors duration-150",
               isCompact ? "px-3 py-1.5 sm:px-4 sm:py-2" : "px-3.5 py-3 sm:px-4 sm:py-3",
-              isTop1
+              isMyTeam
+                ? MY_TEAM_ROW_CLASS
+                : isTop1
                 ? "bg-amber-50/30 hover:bg-amber-50/50"
                 : isTop2
                 ? "bg-slate-50/30 hover:bg-slate-50/50"
@@ -75,6 +81,7 @@ export const ClassificationTable: React.FC<ClassificationTableProps> = ({
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
+                    {isMyTeam && <MyTeamBadge compact />}
                     <span className="font-bold text-xs text-neutral-800 truncate" title={team.nombreEquipo}>
                       {team.nombreEquipo}
                     </span>
@@ -167,7 +174,8 @@ export const ClassificationTable: React.FC<ClassificationTableProps> = ({
                 </div>
 
                 {/* Team details */}
-                <div className="min-w-0 flex-1 flex items-center gap-2">
+                <div className="min-w-0 flex-1 flex items-center gap-1.5">
+                  {isMyTeam && <MyTeamBadge compact />}
                   <span className="font-bold text-sm text-neutral-800 truncate" title={team.nombreEquipo}>
                     {team.nombreEquipo}
                   </span>

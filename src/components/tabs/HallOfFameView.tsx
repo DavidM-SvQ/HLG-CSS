@@ -17,6 +17,8 @@ import {
   PixelTrophy,
 } from "../ui/PixelArtIcons";
 import type { HallOfFameSeason } from "../../lib/types";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS, MY_TEAM_CARD_CLASS } from "../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../ui/MyTeamBadge";
 
 interface ManagerPalmaresRow {
   key: string;
@@ -32,6 +34,7 @@ interface ManagerPalmaresRow {
 
 export function HallOfFameView() {
   const { data, loading } = useHallOfFame();
+  const isMyTeamFn = useIsMyTeam();
   const { isAdmin, isSupabaseConfigured } = useAuth();
   const availableSeasons = useDataStore((s) => s.availableSeasons);
   const setSelectedSeason = useDataStore((s) => s.setSelectedSeason);
@@ -302,16 +305,24 @@ export function HallOfFameView() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-[#292e3a]">
-                    {palmares.map((row, idx) => (
+                    {palmares.map((row, idx) => {
+                      const isMyTeam = isMyTeamFn(row.name);
+                      return (
                       <tr
                         key={row.key}
-                        className="hover:bg-slate-50/80 dark:hover:bg-[#242934]/70 transition-colors"
+                        className={cn(
+                          "transition-colors",
+                          isMyTeam
+                            ? MY_TEAM_ROW_CLASS
+                            : "hover:bg-slate-50/80 dark:hover:bg-[#242934]/70"
+                        )}
                       >
                         <td className="py-2.5 px-4 text-center font-mono font-bold text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                           {idx + 1}
                         </td>
                         <td className="py-2.5 px-4">
                           <div className="flex items-center gap-2 flex-wrap">
+                            {isMyTeam && <MyTeamBadge compact />}
                             {idx === 0 && row.gold > 0 && (
                               <PixelCrown className="w-4 h-4 shrink-0" title="Líder histórico" />
                             )}
@@ -341,7 +352,8 @@ export function HallOfFameView() {
                           {row.totalPoints > 0 ? row.totalPoints.toLocaleString("es-ES") : "-"}
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -376,6 +388,7 @@ function HallOfFameSeasonCard({
   canBrowseSeasonData,
   onOpenHistoricalSeason,
 }: HallOfFameSeasonCardProps) {
+  const isMyTeamFn = useIsMyTeam();
   const cardRef = useRef<HTMLElement>(null);
   const [isCopyingText, setIsCopyingText] = useState(false);
 
@@ -503,12 +516,13 @@ function HallOfFameSeasonCard({
                     ? "border-slate-300/90 dark:border-[#3c4456] bg-slate-50/60 dark:bg-[#21252f]"
                     : "border-orange-200/90 dark:border-orange-400/30 bg-orange-50/35 dark:bg-orange-400/8";
 
+                const isMyTeam = isMyTeamFn(entry.teamName, entry.manager);
                 return (
                   <div
                     key={`${seasonEntry.id}-pos-${entry.position}`}
                     className={cn(
                       "rounded-xl border p-4 flex items-center justify-between gap-3",
-                      borderClass
+                      isMyTeam ? MY_TEAM_CARD_CLASS : borderClass
                     )}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -525,8 +539,9 @@ function HallOfFameSeasonCard({
                             ? "2º Subcampeón"
                             : "3º Podio"}
                         </div>
-                        <div className="font-black text-slate-900 dark:text-slate-50 text-sm truncate">
-                          {entry.teamName || entry.manager}
+                        <div className="font-black text-slate-900 dark:text-slate-50 text-sm truncate flex items-center gap-1.5">
+                          {isMyTeam && <MyTeamBadge compact />}
+                          <span className="truncate">{entry.teamName || entry.manager}</span>
                         </div>
                         {entry.manager && entry.teamName && entry.manager !== entry.teamName && (
                           <div className="text-xs text-slate-500 dark:text-slate-400 truncate">

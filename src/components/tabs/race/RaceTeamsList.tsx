@@ -7,6 +7,8 @@ import { Button } from "../../ui/button";
 import { motion } from "motion/react";
 import { useDataStore } from "../../../lib/stores/useDataStore";
 import { useTheme } from "../../../lib/theme/ThemeContext";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 interface RaceTeamsListProps {
   rankedTeams: any[];
@@ -60,6 +62,7 @@ export const RaceTeamsList = ({
   maxRacePartialWins,
 }: RaceTeamsListProps) => {
   const { isDark } = useTheme();
+  const isMyTeamFn = useIsMyTeam();
   const tableRef = useRef<HTMLDivElement>(null);
   const { 
     isExpanded, 
@@ -220,6 +223,7 @@ export const RaceTeamsList = ({
                       transition: { delay: index * 0.05, duration: 0.3 }
                     } : {};
 
+                    const isMyTeam = isMyTeamFn(team.nombreEquipo, team.jugador);
                     return (
                       <React.Fragment key={team.jugador}>
                         {showDivider && (
@@ -229,7 +233,10 @@ export const RaceTeamsList = ({
                         )}
                         <RowComponent
                           {...rowProps as any}
-                          className="hover:bg-blue-50/30 transition-colors group relative overflow-hidden"
+                          className={cn(
+                            "hover:bg-blue-50/30 transition-colors group relative overflow-hidden",
+                            isMyTeam && MY_TEAM_ROW_CLASS
+                          )}
                         >
                           <td className="px-4 py-3 text-center font-mono tabular-nums text-xs text-neutral-400 relative z-10">
                             {isNonParticipant 
@@ -246,8 +253,9 @@ export const RaceTeamsList = ({
                           </td>
                       <td className="px-4 py-3 relative z-10">
                         <div className="flex flex-col">
-                          <span className="font-bold text-neutral-900 leading-tight text-xs flex items-center gap-2">
-                            {team.nombreEquipo} <span className="font-mono tabular-nums opacity-60">[#{team.orden}]</span>
+                          <span className="font-bold text-neutral-900 leading-tight text-xs flex items-center gap-1.5">
+                            {isMyTeam && <MyTeamBadge compact />}
+                            <span>{team.nombreEquipo}</span> <span className="font-mono tabular-nums opacity-60">[#{team.orden}]</span>
                           </span>
                         </div>
                       </td>

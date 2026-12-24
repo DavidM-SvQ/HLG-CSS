@@ -4,6 +4,8 @@ import { ReportCard } from "../../../ui/ReportCard";
 import { Button } from "../../../ui/button";
 import { cn } from "../../../../lib/utils";
 import { useTheme } from "../../../../lib/theme/ThemeContext";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../../ui/MyTeamBadge";
 
 export const RaceRetiredCyclists = ({
   retiredCyclists,
@@ -15,6 +17,7 @@ export const RaceRetiredCyclists = ({
   tableRef,
 }: any) => {
   const { isDark } = useTheme();
+  const isMyTeamFn = useIsMyTeam();
   const [sortConfig, setSortConfig] = React.useState<{ key: string; direction: "asc" | "desc" } | null>(null);
 
   const requestSort = (key: string) => {
@@ -163,8 +166,15 @@ export const RaceRetiredCyclists = ({
                 )}
                 {sortedRetiredCyclists && sortedRetiredCyclists.map((c: any, idx: number) => {
                   const ptosColor = getRetiredPointsColor(typeof c.racePoints === 'number' ? c.racePoints : 0);
+                  const isMyTeam = isMyTeamFn(c.equipo, c.jugador, c.nombreEquipo);
                   return (
-                    <tr key={idx} className="hover:bg-red-50/30 transition-colors">
+                    <tr
+                      key={idx}
+                      className={cn(
+                        "hover:bg-red-50/30 transition-colors",
+                        isMyTeam && MY_TEAM_ROW_CLASS
+                      )}
+                    >
                       <td className="px-4 py-3">
                         <div className="flex flex-col">
                           <span className="font-bold text-neutral-900 leading-tight text-xs">
@@ -177,8 +187,9 @@ export const RaceRetiredCyclists = ({
                       </td>
                       <td className="px-4 py-3 pr-8">
                         <div className="flex flex-col">
-                          <span className="text-neutral-700 font-medium leading-tight text-xs">
-                            {c.equipo} [<span className="font-mono tabular-nums opacity-60">#{c.orden}</span>]
+                          <span className="text-neutral-700 font-medium leading-tight text-xs inline-flex items-center gap-1.5">
+                            {isMyTeam && <MyTeamBadge compact />}
+                            <span>{c.equipo} [<span className="font-mono tabular-nums opacity-60">#{c.orden}</span>]</span>
                           </span>
                         </div>
                       </td>

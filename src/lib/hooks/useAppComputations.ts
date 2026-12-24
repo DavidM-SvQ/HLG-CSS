@@ -12,7 +12,7 @@ import type {
   ComputeWorkerResponse,
 } from '../workers/appComputations.worker';
 
-const COMPUTED_CACHE_PREFIX = 'fantasy_ciclismo_computed_v2_';
+const COMPUTED_CACHE_PREFIX = 'fantasy_ciclismo_computed_v3_';
 const MAX_CACHED_SIGNATURES = 3;
 
 const computedCacheStore = localforage.createInstance({

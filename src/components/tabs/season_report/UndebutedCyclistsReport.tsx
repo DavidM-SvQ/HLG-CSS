@@ -9,6 +9,8 @@ import { useTableScreenshot } from "../../../hooks/useTableScreenshot";
 import { Button } from "../../ui/button";
 import { ReportCard } from "../../ui/ReportCard";
 import { VirtualizedTableBody } from "../../ui/VirtualizedTableBody";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 interface UndebutedCyclistsReportProps {
   files: AppState;
@@ -29,6 +31,7 @@ export const UndebutedCyclistsReport: React.FC<UndebutedCyclistsReportProps> = (
   getVal,
   expandNodeForCapture
 }) => {
+  const isMyTeamFn = useIsMyTeam();
   const undebutedTableRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { handleCopyImage: copyUndebutedImage, handleDownloadImage: downloadUndebutedImage, isCopying: isUndebutedTableCopyingState } = useTableScreenshot(undebutedTableRef);
@@ -267,7 +270,7 @@ export const UndebutedCyclistsReport: React.FC<UndebutedCyclistsReportProps> = (
                 scrollElementRef={scrollContainerRef}
                 colSpan={3}
                 estimateSize={38}
-                className="md:divide-y divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 block md:table-row-group"
+                className="md:divide-y divide-neutral-50/50 block md:table-row-group"
                 renderRow={(c: any, idx: number) => {
                   let isHiddenVisual = false;
                   if (isUndebutedCopying) {
@@ -282,11 +285,23 @@ export const UndebutedCyclistsReport: React.FC<UndebutedCyclistsReportProps> = (
 
                   if (isHiddenVisual && isUndebutedCopying) return null;
 
+                  const isMyTeam = isMyTeamFn(c.nombreEquipo, c.jugador);
+
                   return (
-                    <tr key={`${c.ciclista}-${idx}`} className="hover:bg-neutral-50 transition-colors text-[11px] md:divide-x divide-neutral-100 flex flex-col md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 group/row">
-                      <td className="px-4 py-3 md:py-1 flex justify-between items-center md:table-cell gap-2 rounded-t-xl md:rounded-none bg-neutral-50/50 md:bg-transparent">
+                    <tr
+                      key={`${c.ciclista}-${idx}`}
+                      className={cn(
+                        "transition-colors text-[11px] md:divide-x divide-neutral-100 flex flex-col md:table-row border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 group/row",
+                        isMyTeam ? MY_TEAM_ROW_CLASS : "bg-white hover:bg-neutral-50"
+                      )}
+                    >
+                      <td className={cn("px-4 py-3 md:py-1 flex justify-between items-center md:table-cell gap-2 rounded-t-xl md:rounded-none", !isMyTeam && "bg-neutral-50/50 md:bg-transparent")}>
                         <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Jugador</span>
-                        <div className="text-right md:text-left text-neutral-600 font-medium"> {c.nombreEquipo} <span className="text-neutral-400 font-normal text-[9px]"> [<span className="font-mono tabular-nums opacity-60">#{c.orden}</span>]</span> </div>
+                        <div className="text-right md:text-left text-neutral-600 font-medium inline-flex items-center gap-1">
+                          {isMyTeam && <MyTeamBadge compact />}
+                          <span>{c.nombreEquipo}</span>{" "}
+                          <span className="text-neutral-400 font-normal text-[9px]"> [<span className="font-mono tabular-nums opacity-60">#{c.orden}</span>]</span>
+                        </div>
                       </td>
                       <td className="px-4 py-3 md:py-1 flex justify-between items-center md:table-cell gap-2">
                         <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider">Ciclista</span>

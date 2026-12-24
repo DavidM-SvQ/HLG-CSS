@@ -10,13 +10,21 @@ import { useDraftViewData } from './draft/hooks/useDraftViewData';
 import { TableSkeleton } from '../ui/Skeleton';
 import { MetricKpiCard } from "../ui/MetricKpiCard";
 import { Zap, Award, CheckCircle2, Users } from "lucide-react";
+import {
+  PixelClipboard,
+  PixelSpreadsheet,
+  PixelSwords,
+  PixelTarget,
+  PixelGhost,
+} from "../ui/PixelArtIcons";
 import { getVal } from '../../lib/data-processing';
+import { lazyWithRetry } from '../../lib/utils/lazyWithRetry';
 
-const DraftElections = React.lazy(() => import('./draft/DraftElections').then(m => ({ default: m.DraftElections })));
-const DraftDatos = React.lazy(() => import('./draft/DraftDatos').then(m => ({ default: m.DraftDatos })));
-const DraftComparaciones = React.lazy(() => import('./draft/DraftComparaciones').then(m => ({ default: m.DraftComparaciones })));
-const DraftFantasmaView = React.lazy(() => import('./draft/DraftFantasmaView').then(m => ({ default: m.DraftFantasmaView })));
-const DraftStrategyTab = React.lazy(() => import('./draft/strategy/DraftStrategyTab').then(m => ({ default: m.DraftStrategyTab })));
+const DraftElections = lazyWithRetry(() => import('./draft/DraftElections').then(m => ({ default: m.DraftElections })));
+const DraftDatos = lazyWithRetry(() => import('./draft/DraftDatos').then(m => ({ default: m.DraftDatos })));
+const DraftComparaciones = lazyWithRetry(() => import('./draft/DraftComparaciones').then(m => ({ default: m.DraftComparaciones })));
+const DraftFantasmaView = lazyWithRetry(() => import('./draft/DraftFantasmaView').then(m => ({ default: m.DraftFantasmaView })));
+const DraftStrategyTab = lazyWithRetry(() => import('./draft/strategy/DraftStrategyTab').then(m => ({ default: m.DraftStrategyTab })));
 
 export const DraftView = () => {
   const files = useDataStore((s) => s.files);
@@ -92,26 +100,30 @@ export const DraftView = () => {
         </div>
         <div className="flex bg-slate-200/75 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 p-1 rounded-xl self-start overflow-x-auto max-w-full gap-1">
           {[
-            { id: "elecciones", label: "Elecciones" },
-            { id: "datos", label: "Datos" },
-            { id: "comparaciones", label: "Comparaciones" },
-            { id: "estrategia", label: "Estrategia" },
-            { id: "fantasma", label: "Draft fantasma" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setDraftSubTab(tab.id as "elecciones" | "datos" | "comparaciones" | "estrategia" | "fantasma")}
-              className={cn(
-                "px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all whitespace-nowrap cursor-pointer",
-                draftSubTab === tab.id
-                  ? "bg-white dark:bg-slate-900 text-slate-950 dark:text-amber-300 shadow-xs font-bold"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-slate-700/50",
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
+            { id: "elecciones", label: "Elecciones", icon: PixelClipboard },
+            { id: "datos", label: "Datos", icon: PixelSpreadsheet },
+            { id: "comparaciones", label: "Comparaciones", icon: PixelSwords },
+            { id: "estrategia", label: "Estrategia", icon: PixelTarget },
+            { id: "fantasma", label: "Draft fantasma", icon: PixelGhost },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setDraftSubTab(tab.id as "elecciones" | "datos" | "comparaciones" | "estrategia" | "fantasma")}
+                className={cn(
+                  "px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5",
+                  draftSubTab === tab.id
+                    ? "bg-white dark:bg-slate-900 text-slate-950 dark:text-amber-300 shadow-xs font-bold"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-slate-700/50",
+                )}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -246,9 +258,12 @@ export const DraftView = () => {
           <Suspense fallback={<TableSkeleton rows={8} />}>
             <DraftFantasmaView 
               files={files}
+              leaderboard={leaderboard}
               cyclistMetadata={cyclistMetadata}
               playerTeamMap={playerTeamMap}
               playerOrderMap={playerOrderMap}
+              raceCategoryByName={raceCategoryByName}
+              selectedSeason={selectedSeason}
             />
           </Suspense>
         </motion.div>

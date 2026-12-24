@@ -5,6 +5,8 @@ import { Layers, ArrowUpDown, ChevronUp, ChevronDown, Award, TrendingUp, HelpCir
 import { cn } from '../../../lib/utils';
 import { getVal } from '../../../lib/data-processing';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip';
+import { useIsMyTeam, MY_TEAM_ROW_CLASS, MY_TEAM_STICKY_CELL_CLASS } from '../../../lib/stores/useMyTeamStore';
+import { MyTeamBadge } from '../../ui/MyTeamBadge';
 
 interface PlayerRoundComparisonProps {
   files: AppState;
@@ -17,6 +19,7 @@ export const PlayerRoundComparison: React.FC<PlayerRoundComparisonProps> = ({
   leaderboard,
   cyclistMetadata
 }) => {
+  const isMyTeamFn = useIsMyTeam();
   const [isExpanded, setIsExpanded] = useState(false);
   const [sortField, setSortField] = useState<string>("puntosTotales");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
@@ -223,16 +226,26 @@ export const PlayerRoundComparison: React.FC<PlayerRoundComparisonProps> = ({
             <tbody className="divide-y divide-neutral-100 text-xs">
               {sortedRows.map((row) => {
                 const totalPts = row.puntosTotales || 1;
+                const isMyTeam = isMyTeamFn(row.nombreEquipo, row.jugador);
 
                 return (
-                  <tr key={row.nombreEquipo} className="hover:bg-neutral-50/80 transition-colors group">
-                    <td className="px-3 py-2 border-r border-neutral-100 text-center font-mono font-bold text-neutral-500 sticky left-0 z-10 bg-white group-hover:bg-neutral-50">
+                  <tr
+                    key={row.nombreEquipo}
+                    className={cn(
+                      "transition-colors group",
+                      isMyTeam ? MY_TEAM_ROW_CLASS : "hover:bg-neutral-50/80"
+                    )}
+                  >
+                    <td className={cn("px-3 py-2 border-r border-neutral-100 text-center font-mono font-bold text-neutral-500 sticky left-0 z-10", isMyTeam ? MY_TEAM_STICKY_CELL_CLASS : "bg-white group-hover:bg-neutral-50")}>
                       #{row.posicion}
                     </td>
 
-                    <td className="px-4 py-2 border-r border-neutral-100 font-bold text-neutral-900 truncate sticky left-[48px] z-10 bg-white group-hover:bg-neutral-50 shadow-[4px_0_10px_-4px_rgba(0,0,0,0.1)]" title={row.nombreEquipo}>
+                    <td className={cn("px-4 py-2 border-r border-neutral-100 font-bold text-neutral-900 truncate sticky left-[48px] z-10 shadow-[4px_0_10px_-4px_rgba(0,0,0,0.1)]", isMyTeam ? MY_TEAM_STICKY_CELL_CLASS : "bg-white group-hover:bg-neutral-50")} title={row.nombreEquipo}>
                       <div className="flex flex-col">
-                        <span className="text-neutral-900 font-bold">{row.nombreEquipo}</span>
+                        <span className="text-neutral-900 font-bold inline-flex items-center gap-1.5">
+                          {isMyTeam && <MyTeamBadge compact />}
+                          <span className="truncate">{row.nombreEquipo}</span>
+                        </span>
                         <span className="text-[10px] text-neutral-400 font-normal">{row.jugador}</span>
                       </div>
                     </td>

@@ -1,12 +1,29 @@
 import { useState } from "react";
 import { useUrlState } from "../../../../hooks/useUrlState";
 
-export function useStartlistState() {
-  const [publicStartlistRace, setPublicStartlistRace] = useState<string>("");
+export type StartlistSortColumn =
+  | "jugador"
+  | "dorsal"
+  | "ciclista"
+  | "pais"
+  | "equipo"
+  | "ronda"
+  | "dias"
+  | "debut"
+  | "puntos"
+  | "victorias";
 
-  const [startlistSortCol, setStartlistSortCol] = useUrlState<
-    "jugador" | "ronda" | "puntos" | "dias"
-  >("sort_col", "jugador");
+export function useStartlistState() {
+  const [publicStartlistRace, setPublicStartlistRace] = useUrlState<string>("race", "");
+  const [startlistViewMode, setStartlistViewMode] = useUrlState<"startlist" | "predictor">(
+    "view",
+    "startlist"
+  );
+
+  const [startlistSortCol, setStartlistSortCol] = useUrlState<StartlistSortColumn>(
+    "sort_col",
+    "jugador"
+  );
   const [startlistSortDir, setStartlistSortDir] = useUrlState<"asc" | "desc">(
     "sort_dir",
     "asc"

@@ -5,6 +5,8 @@ import { ReportCard } from "../../ui/ReportCard";
 import { cn } from "../../../lib/utils";
 
 import { VirtualizedTableBody } from '../../ui/VirtualizedTableBody';
+import { useIsMyTeam, MY_TEAM_ROW_CLASS } from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 interface TopCyclistsReportProps {
   sortedStats: any[];
@@ -51,6 +53,7 @@ export const TopCyclistsReport: React.FC<TopCyclistsReportProps> = ({
   maxPpd,
   minPpd,
 }) => {
+  const isMyTeamFn = useIsMyTeam();
   const ref3 = useRef<HTMLDivElement>(null);
   const ref4 = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -122,25 +125,35 @@ export const TopCyclistsReport: React.FC<TopCyclistsReportProps> = ({
                 scrollElementRef={containerRef}
                 colSpan={10}
                 estimateSize={42}
-                className="divide-y md:divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50 bg-transparent md:bg-white block md:table-row-group"
+                className="divide-y md:divide-neutral-50/50 bg-transparent md:bg-white block md:table-row-group"
                 renderRow={(s: any, idx: number) => {
                   const { name, data, numCarreras, ppc, ppd, originalPos } = s;
+                  const isMyTeam = isMyTeamFn(data.equipo, data.jugador);
                   return (
-                    <tr key={name || idx} className="hover:bg-neutral-50 transition-colors top-cyclists-row text-[11px] md:divide-x md:divide-neutral-100 flex flex-row flex-wrap md:table-row bg-white border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100 items-stretch">
-                      <td className="w-1/6 md:w-[50px] px-4 py-3 md:px-3 md:py-1 flex md:table-cell items-center justify-between md:justify-center border-b border-neutral-100 md:border-none bg-neutral-50/50 md:bg-transparent rounded-t-xl md:rounded-none">
+                    <tr
+                      key={name || idx}
+                      className={cn(
+                        "transition-colors top-cyclists-row text-[11px] md:divide-x md:divide-neutral-100 flex flex-row flex-wrap md:table-row border border-neutral-200 md:border-none rounded-xl md:rounded-none mb-3 md:mb-0 shadow-sm md:shadow-none divide-y md:divide-y-0 divide-neutral-100 items-stretch",
+                        isMyTeam ? MY_TEAM_ROW_CLASS : "bg-white hover:bg-neutral-50"
+                      )}
+                    >
+                      <td className={cn("w-1/6 md:w-[50px] px-4 py-3 md:px-3 md:py-1 flex md:table-cell items-center justify-between md:justify-center border-b border-neutral-100 md:border-none rounded-t-xl md:rounded-none", !isMyTeam && "bg-neutral-50/50 md:bg-transparent")}>
                         <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider"></span>
                         <span className={cn("w-6 h-6 md:w-5 md:h-5 md:mx-auto rounded-full flex items-center justify-center text-[10px] md:text-[9px] font-bold shadow-sm md:shadow-none bg-white md:bg-transparent", originalPos === 1 ? "bg-yellow-100 text-yellow-700 border border-yellow-200 md:border-none" : originalPos === 2 ? "bg-neutral-200 text-neutral-600 border border-neutral-300 md:border-none" : originalPos === 3 ? "bg-orange-100 text-orange-700 border border-orange-200 md:border-none" : "bg-neutral-100 text-neutral-500 border border-neutral-200 md:border-none")}>
                           {originalPos}
                         </span>
                       </td>
-                      <td className="w-5/6 md:w-auto px-4 py-3 md:px-4 md:py-1 font-bold text-neutral-900 flex flex-col gap-1 justify-center md:table-cell md:whitespace-nowrap rounded-tr-xl md:rounded-none bg-neutral-50/50 md:bg-transparent border-b border-neutral-100 md:border-none">
+                      <td className={cn("w-5/6 md:w-auto px-4 py-3 md:px-4 md:py-1 font-bold text-neutral-900 flex flex-col gap-1 justify-center md:table-cell md:whitespace-nowrap rounded-tr-xl md:rounded-none border-b border-neutral-100 md:border-none", !isMyTeam && "bg-neutral-50/50 md:bg-transparent")}>
                         <div className="flex items-center gap-1 md:inline">
                           <span className="text-[15px] md:text-[11px]">{name}</span> <span className="text-neutral-400 font-normal text-[11px] md:text-[9px]">&lt;{data.ronda || "-"}&gt;</span>
                         </div>
                       </td>
                       <td className="w-1/2 md:w-auto px-4 py-3 md:px-4 md:py-1 text-neutral-600 flex flex-col justify-center items-start md:table-cell text-left md:whitespace-nowrap border-r md:border-none border-neutral-100">
                         <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider mb-1">Equipo</span>
-                        <span className="font-medium text-[13px] md:text-[11px] truncate w-full">{data.equipo}</span>
+                        <span className="font-medium text-[13px] md:text-[11px] truncate inline-flex items-center gap-1 max-w-full">
+                          {isMyTeam && <MyTeamBadge compact />}
+                          <span className="truncate">{data.equipo}</span>
+                        </span>
                       </td>
                       <td className="w-1/2 md:w-auto px-4 py-2 md:px-3 md:py-1 text-base flex flex-col justify-center items-center md:table-cell md:text-center text-center" title={data.pais}>
                         <span className="text-[10px] font-semibold text-neutral-400 uppercase md:hidden tracking-wider mb-1">País</span>

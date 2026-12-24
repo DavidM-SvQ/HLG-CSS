@@ -126,38 +126,51 @@ Trabajaremos **fase por fase** y en **lotes pequeños** (1 a 3 tareas relacionad
 - [x] **Clasificación Generacional ("Maillot Blanco de Mánagers")**:
   - Gráfica apilada (`%` o `pts`) y ranking por tramos de edad (`Sub-25`, `26–29`, `30+`), edad media ponderada y mejor corredor Sub-25 por equipo (alineado con el criterio oficial del Salón de la Fama).
 
-### 5.2 Rendimiento de Ciclistas y Carreras
-- [ ] **Factor "Clutch" en Grandes Vueltas**:
-  - Comparativa de puntos en Semana 1 (Et. 1–7) vs. Semana 2 (Et. 8–14) vs. Semana 3 (Et. 15–21 + CG).
-- [ ] **Tasa de Puntuación por Día (`días puntuando / días competidos`)**:
-  - Métrica complementaria al PPD bruto para detectar regularidad real frente a picos de una sola CG.
-- [ ] **Índice "Poulidor" (Casi-éxitos)**:
-  - Ranking de ciclistas y mánagers con más podios/Top-5 sin victoria de etapa o carrera.
-- [ ] **Ritmo Proyectado y Paridad de la Liga**:
-  - Proyección de puntos a final de temporada, jornadas vestido de líder por mánager y margen medio de victoria por categoría.
+### 5.2 Rendimiento de Ciclistas y Carreras (`Temporada → Rendimiento`)
+- [x] **Factor "Clutch" en Grandes Vueltas**:
+  - Comparativa con gráfica apilada y tablas (por Equipos y por Ciclistas, filtrable por Giro/Tour/Vuelta) de Semana 1 (Et. 1–7) vs. Semana 2 (Et. 8–14) vs. Semana 3 (Et. 15–21 + CG/Maillots) y `Δ Etapas S3−S1`.
+- [x] **Tasa de Puntuación por Día (`días puntuando / días competidos`)**:
+  - Vista por Ciclistas (con filtro de mínimo de días y equipo) y por Equipos, complementando el PPD bruto con `Tasa / Día %` y `Pts / Día Puntuado`.
+- [x] **Índice "Poulidor" (Casi-éxitos)**:
+  - Ranking ponderado `(2º × 3 + 3º × 2 + 4º–5º × 1)` para ciclistas (con filtro Puros sin victoria / Todos) y para mánagers según sus puestos 2º–5º en clasificaciones de carrera.
+- [x] **Ritmo Proyectado y Paridad de la Liga**:
+  - Proyección de puntos a final de temporada con gráfica comparativa, forma reciente (últimas 5 carreras), jornadas vestido de líder por mánager y margen medio de victoria (1º vs 2º) por categoría con carrera más apretada y mayor diferencia.
 
-### 5.3 Analítica de Producto (`AdminAnalyticsView`)
-- [ ] **Eventos de interés real de la liga**:
-  - Registrar equipos, ciclistas y carreras más consultados y qué tablas/infografías se exportan o comparten más.
-- [ ] **Panel de Salud de Datos**:
-  - Métrica visible en Admin de `% de filas sin asignar`, carreras en `startlist` sin clasificación final y avisos de nombres no normalizados.
+### 5.3 Analítica de Producto (`Admin → Estadísticas`)
+- [x] **Eventos de interés real de la liga**:
+  - Corregido y ampliado el registro real de equipos, ciclistas (`entity_view`), carreras (clasificación y startlist), subpestañas y tablas/infografías más exportadas o compartidas, visualizados con explicaciones en `AdminAnalyticsView` y RPC actualizado en `supabase-schema.sql`.
+- [x] **Panel de Salud de Datos**:
+  - Nueva vista `Salud de Datos` dentro de `Admin → Estadísticas` con puntuación global (0–100), `% de filas sin asignar` agrupado por motivo con filas de ejemplo, startlists sin clasificación final (marcando atrasadas vs. próximas) y avisos de nombres no normalizados con sugerencia canónica.
 
 ---
 
 ## Fase 6 — Nuevas Funcionalidades de Alto Impacto
 
-- [ ] **Activar Cronista IA + Caché en Supabase**:
-  - Conectar el endpoint `/api/generate-narrative` a `RaceAnalysis` con botón para el admin, guardando la crónica generada en Supabase para lectura instantánea de todos los mánagers sin gastar cuota repetida.
-  - Añadir generador de **Previas de Carrera IA** basado en `startlist` + historial de los corredores convocados.
-- [ ] **Buscador Global Instantáneo (`Cmd+K` / `Ctrl+K`)**:
-  - Aprovechar `cmdk` (ya instalado) para saltar en milisegundos a cualquier ciclista, equipo, carrera o startlist desde cualquier pantalla.
-- [ ] **Predictor de Carrera (xPts antes de la salida)**:
-  - Calcular puntos esperados por equipo a partir de la `startlist`, el histórico de rendimiento de cada corredor en esa categoría y el baremo de puntos.
-- [ ] **Liga Cara a Cara (H2H) y Matriz de Rivalidades**:
-  - Matriz `N × N` entre mánagers (duelos ganados/perdidos por carrera o etapa) + tabla de clasificación virtual H2H.
-- [ ] **Modo "Mi Equipo" (Seguimiento Personalizado)**:
-  - Permitir marcar equipo favorito (persistido en `localStorage` o perfil) para resaltarlo en todas las vistas y mostrar un resumen rápido de sus próximos corredores convocados y puntos recientes.
-- [ ] **Radar de Agentes Libres + Simulador "¿Y si...?"**:
-  - Panel de mejores corredores `No draft` por mes, Sub-23 y categoría + simulador de impacto en tabla si un mánager hubiese fichado a X en una ronda concreta.
-- [ ] **Comparador Multi-Temporada**:
-  - Comparar la curva acumulada de un mánager o ciclista entre temporadas (p. ej. 2026 vs. 2027) a la misma fecha del calendario.
+- [x] **Activar Cronista IA + Caché en Supabase**:
+  - Migrado `/api/generate-narrative` a `@google/genai` (`ai.interactions.create`, `gemini-helium`, `store: false`, solo admin con verificación JWT y rate limit) y añadido `/api/generate-preview` para **Previas de Carrera IA** basadas en `startlist` + Predictor xPts + historial de los corredores convocados.
+  - Conectado **Cronista IA** como pestaña en `Resultados carrera → Crónica y Análisis` (`RaceAiChroniclePanel.tsx`) y **Previa de Carrera IA** en `Startlist carrera → Startlist y Previa xPts` (`RaceAiPreviewCard.tsx`), con selector de tono editorial (`Periodística`, `Épica`, `Analítica`), edición manual, borrado, copia rápida para compartir, renderizado Markdown seguro (`SafeMarkdown.tsx`) y caché persistente en Supabase (`public.ai_narratives` en `supabase-schema.sql` con fallback automático a `global_files` e IndexedDB) para lectura instantánea por toda la liga sin gastar cuota repetida.
+- [x] **Buscador Global Instantáneo (`Cmd+K` / `Ctrl+K`)**:
+  - Implementado con `cmdk` (`GlobalCommandPalette.tsx`) accesible desde cabecera o atajos `Cmd+K` / `Ctrl+K` / `/` con búsqueda sin acentos, filtros por categoría y salto directo a cualquier ciclista, equipo, carrera, startlist, predictor xPts o sección.
+- [x] **Predictor de Carrera (`xPts` antes de la salida)**:
+  - Integrado en `Startlist carrera → Predictor xPts (Previa)` (`useRacePredictorData.ts` + `RacePredictorPanel.tsx`) con motor estadístico (histórico por categoría con contracción bayesiana, escala de categoría, forma reciente, base de ronda para debutantes, calibración al baremo, horquilla P25–P75, probabilidad de victoria y modo auditoría `xPts vs Real` en carreras finalizadas).
+- [x] **Liga Cara a Cara (H2H) y Matriz de Rivalidades (`Temporada → Rivalidades (H2H)`)**:
+  - Implementada clasificación virtual todos contra todos con el mismo número de duelos para todos los equipos (`V×3 + E×1`, compitiendo siempre con `0 pts` si no se llevan ciclistas o no se puntúa, `% Efectividad`, `Δ Pos vs Real`, rivales dominados, rival favorito y bestia negra), matriz interactiva `N × N` con mapa de calor y tooltips, e inspector Cara a Cara (`A vs B`) carrera a carrera o etapa a etapa con filtro de categoría (`SeasonH2HTab.tsx`).
+- [x] **Modo "Mi Equipo" (Seguimiento Personalizado)**:
+  - Implementado selector persistente en `localStorage` desde la cabecera (`MyTeamSelector.tsx`) y desde `Equipos` (`TeamView.tsx`), resaltado automático con estrella en Clasificación General, Carreras, Startlist, Previa xPts y Liga H2H, más panel rápido colapsable (`MyTeamSummaryBanner.tsx`) con situación en liga, puntos de las últimas 3 carreras y próximos ciclistas convocados.
+- [x] **Radar de Agentes Libres + Simulador "¿Y si...?"**:
+  - Evolucionado `Draft → Draft fantasma` en 4 subpestañas conectadas (`Por puntos`, `Por rondas`, `Simulador "¿Y si...?"` y `Radar Agentes Libres`) con interruptor de inclusión de Agentes Libres (`No draft`) en el motor fantasma, simulador interactivo multipick con modo **Aislado** y **Efecto Robo** que recalcula al instante la Clasificación General, y Radar de Agentes Libres con MVP por mes, especialistas por categoría, filtros Sub-23/Sub-25, ranking del Equipo Virtual No Draft y salto directo en 1 clic al Simulador.
+- [x] **Comparador Multi-Temporada (`Temporada → Multi-Temporada`)**:
+  - Implementado motor multi-temporada bajo demanda (caché IndexedDB + Supabase sin alterar la temporada activa) que alinea automáticamente todas las temporadas al mismo eje de calendario (`DD/MM`), con deslizador interactivo de fecha de corte y accesos rápidos, modo **Mánager/Equipo** y **Ciclista** (emparejado automático entre años), filtro por categoría, curva acumulada con superposición de **Media de la Liga**, ritmo mensual `Ene–Dic`, desglose por temporada, tabla comparativa global al corte con resaltado de **Mi Equipo**, exportación PNG/texto y guía explicativa integrada en la propia interfaz.
+
+---
+
+## Fase 7 — Gamificación, Pulido y Experiencia Compartible
+
+- [x] **Resumen Visual "Recap" estilo Wrapped (`Temporada → Recap` y `Clasificación → Recap Visual`)**:
+  - Presentación interactiva de 6 diapositivas animadas (con barras de progreso superiores, reproducción automática, navegación por teclado/gestos táctiles, selector de formato **Panorámica** y **Story 9:16**, selector de tarjeta personalizada por mánager / **Mi Equipo** con arquetipo automático, guía explicativa en pantalla y exportación en 1 clic: copiar tarjeta, descargar PNG, **Póster Completo 6 en 1** y resumen formateado para WhatsApp).
+  - **Calendario de visibilidad, Zona Admin y Avisos**: oculto al público durante el año y activado automáticamente en **diciembre** por defecto, totalmente configurable desde `Admin → Configuración` (modo automático diciembre, ventana personalizada `DD/MM`, siempre visible o siempre oculto, alcance del Recap de carrera, textos del aviso y botón de relanzamiento), con **banner destacado en la web**, **notificación interactiva** al activarse, **avisos nativos del navegador** y vista previa exclusiva para administradores.
+- [x] **Álbum de Logros y Medallas Pixel Art por Mánager (`Temporada → Logros` y `Equipos`)**:
+  - Motor de 20 logros automáticos en 4 categorías (`Dominio`, `Especialidad`, `Draft y Estrategia`, `Épica y Drama`) y 4 rarezas (`Leyenda`, `Épico`, `Raro`, `Común`) con puntos de prestigio (XP), tooltips interactivos al pasar el cursor (explicación, criterio exacto, progreso y porcentaje de la liga que lo posee), barras de progreso en logros pendientes, listado de quién lo tiene, **Medallero Oficial de Coleccionistas**, vitrina integrada en `Equipos`, exportación PNG/WhatsApp y **Calibrador de baremos en directo** en `Admin → Configuración` para personalizar título, categoría, rareza, descripción, activar/desactivar logros, ajustar cada criterio numérico y ver al instante cuántos equipos lo desbloquean.
+- [ ] **App Instalable en Móvil (PWA)**:
+  - Web App Manifest, iconos pixel art, soporte offline con caché inteligente y aviso de instalación en móvil.
+

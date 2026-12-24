@@ -15,6 +15,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover";
 import { Button } from "../../ui/button";
 import { MultiSelectDropdown } from "../../ui/MultiSelectDropdown";
 import { useTheme } from "../../../lib/theme/ThemeContext";
+import { useIsMyTeam, MY_TEAM_ROW_CLASS, MY_TEAM_STICKY_CELL_CLASS } from "../../../lib/stores/useMyTeamStore";
+import { MyTeamBadge } from "../../ui/MyTeamBadge";
 
 export interface DraftElectionsProps {
   files: AppState;
@@ -42,6 +44,7 @@ export const DraftElections: React.FC<DraftElectionsProps> = ({
   draftComputedData,
 }) => {
   const { isDark } = useTheme();
+  const isMyTeamFn = useIsMyTeam();
   const getDraftPointsStyle = (puntos: number): React.CSSProperties => {
     if (puntos === 0) {
       return isDark
@@ -400,7 +403,7 @@ export const DraftElections: React.FC<DraftElectionsProps> = ({
                   })}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-50/50 hover:[&>tr]:bg-neutral-50/50">
+              <tbody className="divide-y divide-neutral-50/50">
                 {isDraftTableCopyingState ? (
                   // BYPASS VIRTUALIZER PARA LA CAPTURA DE IMAGEN
                   (() => {
@@ -412,11 +415,21 @@ export const DraftElections: React.FC<DraftElectionsProps> = ({
                       const ciclista = getVal(row, "Ciclista") || "";
                       const stats = draftCyclistStats[ciclista] || { puntos: 0, victorias: 0 };
                       const pointsStyle = getDraftPointsStyle(stats.puntos);
+                      const teamEq = getVal(row, "Nombre_Equipo");
+                      const teamTg = getVal(row, "Nombre_TG");
+                      const isMyTeam = isMyTeamFn(teamEq, teamTg);
 
                       return (
-                        <tr key={idx} className="draft-row bg-white h-6">
+                        <tr key={idx} className={cn("draft-row h-6 group", isMyTeam ? MY_TEAM_ROW_CLASS : "bg-white")}>
                           {draftVisibleCols.includes("Elección") && <td className="px-1 py-0.5 font-medium text-neutral-900 text-center">{getVal(row, "Elección")}</td>}
-                          {draftVisibleCols.includes("Nombre_Equipo") && <td className="px-1 py-0.5 text-left min-w-0 sticky left-0 bg-white z-10 shadow-[1px_0_0_0_#e5e5e5]">{getVal(row, "Nombre_Equipo") || getVal(row, "Nombre_TG")}</td>}
+                          {draftVisibleCols.includes("Nombre_Equipo") && (
+                            <td className={cn("px-1 py-0.5 text-left min-w-0 sticky left-0 z-10 shadow-[1px_0_0_0_#e5e5e5]", isMyTeam ? MY_TEAM_STICKY_CELL_CLASS : "bg-white")}>
+                              <span className="inline-flex items-center gap-1">
+                                {isMyTeam && <MyTeamBadge compact />}
+                                <span className={cn(isMyTeam && "font-semibold")}>{teamEq || teamTg}</span>
+                              </span>
+                            </td>
+                          )}
                           {draftVisibleCols.includes("Orden_Draft") && <td className="px-1 py-0.5 text-center">{getVal(row, "Orden_Draft")}</td>}
                           {draftVisibleCols.includes("Ronda") && <td className="px-1 py-0.5 text-center"><span className="inline-flex items-center justify-center bg-neutral-100 text-neutral-600 px-1 py-px rounded text-[9px] font-bold">{getVal(row, "Ronda")}</span></td>}
                           {draftVisibleCols.includes("Ciclista") && <td className="px-1 py-0.5 font-medium text-blue-600 text-[10px]">{ciclista}</td>}
@@ -444,11 +457,21 @@ export const DraftElections: React.FC<DraftElectionsProps> = ({
                       const ciclista = getVal(row, "Ciclista") || "";
                       const stats = draftCyclistStats[ciclista] || { puntos: 0, victorias: 0 };
                       const pointsStyle = getDraftPointsStyle(stats.puntos);
+                      const teamEq = getVal(row, "Nombre_Equipo");
+                      const teamTg = getVal(row, "Nombre_TG");
+                      const isMyTeam = isMyTeamFn(teamEq, teamTg);
 
                       return (
-                        <tr key={idx} className="draft-row hover:bg-neutral-50 transition-colors h-6">
+                        <tr key={idx} className={cn("draft-row transition-colors h-6 group", isMyTeam ? MY_TEAM_ROW_CLASS : "bg-white hover:bg-neutral-50")}>
                           {draftVisibleCols.includes("Elección") && <td className="px-1 py-0.5 font-medium text-neutral-900 text-center">{getVal(row, "Elección")}</td>}
-                          {draftVisibleCols.includes("Nombre_Equipo") && <td className="px-1 py-0.5 text-left min-w-0 sticky left-0 bg-white z-10 shadow-[1px_0_0_0_#e5e5e5]">{getVal(row, "Nombre_Equipo") || getVal(row, "Nombre_TG")}</td>}
+                          {draftVisibleCols.includes("Nombre_Equipo") && (
+                            <td className={cn("px-1 py-0.5 text-left min-w-0 sticky left-0 z-10 shadow-[1px_0_0_0_#e5e5e5]", isMyTeam ? MY_TEAM_STICKY_CELL_CLASS : "bg-white group-hover:bg-neutral-50")}>
+                              <span className="inline-flex items-center gap-1">
+                                {isMyTeam && <MyTeamBadge compact />}
+                                <span className={cn(isMyTeam && "font-semibold")}>{teamEq || teamTg}</span>
+                              </span>
+                            </td>
+                          )}
                           {draftVisibleCols.includes("Orden_Draft") && <td className="px-1 py-0.5 text-center">{getVal(row, "Orden_Draft")}</td>}
                           {draftVisibleCols.includes("Ronda") && <td className="px-1 py-0.5 text-center"><span className="inline-flex items-center justify-center bg-neutral-100 text-neutral-600 px-1 py-px rounded text-[9px] font-bold">{getVal(row, "Ronda")}</span></td>}
                           {draftVisibleCols.includes("Ciclista") && <td className="px-1 py-0.5 font-medium text-blue-600 text-[10px]">{ciclista}</td>}
