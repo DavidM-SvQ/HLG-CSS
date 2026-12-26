@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { FILE_TYPES } from "../../../lib/config/fileTypes";
-import { FileSpreadsheet, RefreshCcw, Save, ExternalLink, Calculator, Trophy, ChevronDown, ChevronRight, Users, AlertTriangle, CheckCircle } from "lucide-react";
+import { FileSpreadsheet, RefreshCcw, ExternalLink, Calculator, Trophy, ChevronDown, ChevronRight, AlertTriangle, CheckCircle, Calendar } from "lucide-react";
 import { useDataStore, isLegacyOwnerSeason } from "../../../lib/stores/useDataStore";
 import { useComputedStore } from "../../../lib/stores/useComputedStore";
 import { useShallow } from "zustand/react/shallow";
@@ -158,10 +158,65 @@ const TeamRow = ({ team, idx, playerByCyclist, cyclistMetadata }: any) => {
   );
 };
 
+type SeasonUrlMap = Record<string, Record<string, string>>;
+
+function parseStoredSheetUrls(raw: unknown): SeasonUrlMap {
+  if (!raw || typeof raw !== "object") return {};
+  const obj = raw as Record<string, unknown>;
+  const bySeason: SeasonUrlMap = {};
+
+  if (obj._bySeason && typeof obj._bySeason === "object") {
+    for (const [seasonKey, urlMap] of Object.entries(obj._bySeason as Record<string, unknown>)) {
+      if (urlMap && typeof urlMap === "object") {
+        const cleanMap: Record<string, string> = {};
+        for (const [fileId, urlVal] of Object.entries(urlMap as Record<string, unknown>)) {
+          if (typeof urlVal === "string" && urlVal.trim() !== "") {
+            cleanMap[fileId] = urlVal;
+          }
+        }
+        bySeason[seasonKey] = cleanMap;
+      }
+    }
+  }
+
+  // Backwards-compatible fallback for legacy flat { resultados: "...", ... } mapped to 2026
+  const legacyFlat: Record<string, string> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (k !== "_bySeason" && typeof v === "string" && v.trim() !== "") {
+      legacyFlat[k] = v;
+    }
+  }
+  if (Object.keys(legacyFlat).length > 0 && (!bySeason["2026"] || Object.keys(bySeason["2026"]).length === 0)) {
+    bySeason["2026"] = legacyFlat;
+  }
+
+  return bySeason;
+}
+
+function serializeSheetUrls(bySeason: SeasonUrlMap): Record<string, unknown> {
+  return {
+    ...(bySeason["2026"] || {}),
+    _bySeason: bySeason,
+  };
+}
+
 export const AdminDatosV2Tab = () => {
-  const { files, updateFile } = useDataStore(useShallow((s) => ({
+  const {
+    files,
+    updateFile,
+    selectedSeason,
+    setSelectedSeason,
+    activeSeason,
+    availableSeasons,
+    seasonOptions,
+  } = useDataStore(useShallow((s) => ({
     files: s.files,
     updateFile: s.updateFile,
+    selectedSeason: s.selectedSeason,
+    setSelectedSeason: s.setSelectedSeason,
+    activeSeason: s.activeSeason,
+    availableSeasons: s.availableSeasons,
+    seasonOptions: s.seasonOptions,
   })));
   const { leaderboard, cyclistMetadata, unassignedPointsLog, assignedPointsLog, debugLastRows, playerByCyclist } = useComputedStore(useShallow((s) => ({
     leaderboard: s.leaderboard,
@@ -171,18 +226,36 @@ export const AdminDatosV2Tab = () => {
     debugLastRows: s.debugLastRows,
     playerByCyclist: s.playerByCyclist,
   })));
-  const [expandedTeams, setExpandedTeams] = useState<Record<string, boolean>>({});
   const [expandedIframes, setExpandedIframes] = useState<Record<string, boolean>>({});
   
-  // Guardamos las URLs de los Google Sheets publicos (CSV export format or standard)
-  const [sheetUrls, setSheetUrls] = useState<Record<string, string>>({});
+  // Guardamos las URLs de los Google Sheets publicos separadas por temporada
+  const [urlsBySeason, setUrlsBySeason] = useState<SeasonUrlMap>({});
   const [loading, setLoading] = useState<Record<string, boolean>>({});
   const [syncStatusMsg, setSyncStatusMsg] = useState<string>("");
   const [avisosFilter, setAvisosFilter] = useState<'todos' | 'errores'>('todos');
+  const saveTimerRef = useRef<number | null>(null);
 
   const isSupabaseConfigured =
     !!(import.meta as any).env.VITE_SUPABASE_URL &&
     !!(import.meta as any).env.VITE_SUPABASE_ANON_KEY;
+
+  const seasonSelectOptions = useMemo(() => {
+    if (seasonOptions && seasonOptions.length > 0) return seasonOptions;
+    return availableSeasons.map((s) => ({
+      id: s,
+      label: `${s} ${s === activeSeason ? "(En curso)" : "(Histórico)"}`,
+      visible: true,
+    }));
+  }, [seasonOptions, availableSeasons, activeSeason]);
+
+  const currentSeasonKey = selectedSeason || activeSeason || "2026";
+  const sheetUrls = useMemo(() => {
+    if (urlsBySeason[currentSeasonKey]) return urlsBySeason[currentSeasonKey];
+    if (isLegacyOwnerSeason(currentSeasonKey, seasonOptions, activeSeason) && urlsBySeason["2026"]) {
+      return urlsBySeason["2026"];
+    }
+    return {};
+  }, [urlsBySeason, currentSeasonKey, seasonOptions, activeSeason]);
 
   const displayUnassigned = useMemo(() => {
     if (!unassignedPointsLog) return [];
@@ -205,7 +278,7 @@ export const AdminDatosV2Tab = () => {
     const saved = localStorage.getItem('googleSheetsUrls');
     if (saved) {
       try {
-        setSheetUrls(JSON.parse(saved));
+        setUrlsBySeason(parseStoredSheetUrls(JSON.parse(saved)));
       } catch(e) {}
     }
 
@@ -220,8 +293,9 @@ export const AdminDatosV2Tab = () => {
             .single();
 
           if (!error && data && data.data) {
-            setSheetUrls(data.data as Record<string, string>);
-            localStorage.setItem('googleSheetsUrls', JSON.stringify(data.data));
+            const parsed = parseStoredSheetUrls(data.data);
+            setUrlsBySeason(parsed);
+            localStorage.setItem('googleSheetsUrls', JSON.stringify(serializeSheetUrls(parsed)));
           }
         } catch (err) {
           console.error("Error cargando URLs de Google Sheets desde Supabase:", err);
@@ -229,35 +303,51 @@ export const AdminDatosV2Tab = () => {
       };
       fetchUrls();
     }
+
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+      }
+    };
   }, [isSupabaseConfigured]);
 
-  const saveUrls = async (urls: Record<string, string>) => {
-    setSheetUrls(urls);
-    localStorage.setItem('googleSheetsUrls', JSON.stringify(urls));
-
-    // Si Supabase está configurado, guardamos las URLs en la base de datos
-    if (isSupabaseConfigured) {
-      try {
-        const { error } = await supabase
-          .from("global_files")
-          .upsert({
-            id: "google_sheets_urls",
-            data: urls,
-            updated_at: new Date().toISOString()
-          });
-        if (error) {
-          console.error("Error al guardar URLs en Supabase:", error);
-          throw new Error(`Error Supabase: ${error.message || JSON.stringify(error)}`);
-        }
-      } catch (err: any) {
-        console.error("Error al guardar URLs en Supabase:", err);
-        throw new Error(err.message || "Error al guardar URLs en Supabase");
+  const persistUrlsToSupabase = useCallback(async (nextBySeason: SeasonUrlMap) => {
+    if (!isSupabaseConfigured) return;
+    try {
+      const payload = serializeSheetUrls(nextBySeason);
+      const { error } = await supabase
+        .from("global_files")
+        .upsert({
+          id: "google_sheets_urls",
+          data: payload,
+          updated_at: new Date().toISOString()
+        });
+      if (error) {
+        console.error("Error al guardar URLs en Supabase:", error);
       }
+    } catch (err) {
+      console.error("Error al guardar URLs en Supabase:", err);
     }
+  }, [isSupabaseConfigured]);
+
+  const saveUrlsForCurrentSeason = (nextSeasonUrls: Record<string, string>) => {
+    const nextBySeason: SeasonUrlMap = {
+      ...urlsBySeason,
+      [currentSeasonKey]: nextSeasonUrls,
+    };
+    setUrlsBySeason(nextBySeason);
+    localStorage.setItem('googleSheetsUrls', JSON.stringify(serializeSheetUrls(nextBySeason)));
+
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = window.setTimeout(() => {
+      persistUrlsToSupabase(nextBySeason);
+    }, 450);
   };
 
   const handleUrlChange = (id: string, url: string) => {
-    saveUrls({ ...sheetUrls, [id]: url });
+    saveUrlsForCurrentSeason({ ...sheetUrls, [id]: url });
   };
 
   const extractCsvExportUrl = (url: string) => {
@@ -487,14 +577,41 @@ export const AdminDatosV2Tab = () => {
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-2xl border border-neutral-200 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-3">
           <h2 className="text-xl font-bold flex items-center gap-2">
             <FileSpreadsheet className="w-6 h-6 text-green-600" />
             Integración Directa con Google Sheets (Datos v2)
           </h2>
+
+          <div className="flex items-center gap-2 bg-neutral-100 p-1.5 rounded-xl border border-neutral-200 w-fit">
+            <Calendar className="w-4 h-4 text-neutral-500 ml-1.5" />
+            <span className="text-xs font-semibold text-neutral-600">Temporada:</span>
+            <select
+              value={currentSeasonKey}
+              onChange={(e) => setSelectedSeason(e.target.value, isSupabaseConfigured)}
+              className="bg-white text-xs font-bold text-neutral-800 rounded-lg px-2.5 py-1 border border-neutral-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 cursor-pointer"
+            >
+              {seasonSelectOptions.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
+
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span>
+            Enlaces y sincronización aislados para la <strong>Temporada {currentSeasonKey}</strong>
+            {currentSeasonKey === activeSeason ? " (Temporada activa)" : " (Archivo histórico / futura)"}
+          </span>
+          <span className="text-[11px] text-amber-700 font-medium">
+            Cada temporada guarda sus propias URLs y no sobrescribe a las demás.
+          </span>
+        </div>
+
         <p className="text-sm text-neutral-600 mb-6">
-           Pega la URL de tu Google Sheet para cada archivo. Si editas los datos directamente en el cuadro de abajo, <strong className="text-indigo-700 font-bold">debes hacer click en el botón de "Sincronizar"</strong> correspondiente o en "Sincronizar Todo" para que la app lea los nuevos datos y actualice los puntos.
+           Pega la URL de tu Google Sheet para cada archivo de la temporada <strong>{currentSeasonKey}</strong>. Si editas los datos directamente en el cuadro de abajo, <strong className="text-indigo-700 font-bold">debes hacer click en el botón de "Sincronizar"</strong> correspondiente o en "Sincronizar Todo" para que la app lea los nuevos datos y actualice los puntos.
         </p>
 
         <div className="grid grid-cols-1 gap-8">
@@ -503,6 +620,7 @@ export const AdminDatosV2Tab = () => {
             const iframeUrl = extractIframeUrl(url);
             const isIframeExpanded = !!expandedIframes[ft.id];
             const currentRows = Array.isArray(files[ft.id]?.data) ? files[ft.id].data.length : 0;
+            const displayFileName = ft.name.replace("2026", currentSeasonKey);
 
             return (
               <div key={ft.id} className="border border-neutral-200 rounded-xl overflow-hidden bg-neutral-50 flex flex-col">
@@ -512,7 +630,7 @@ export const AdminDatosV2Tab = () => {
                        {isIframeExpanded ? <ChevronDown className="w-5 h-5 text-neutral-400" /> : <ChevronRight className="w-5 h-5 text-neutral-400" />}
                        <div>
                          <h3 className="font-bold text-neutral-900 flex items-center gap-2">
-                           {ft.name}
+                           {displayFileName}
                            {currentRows > 0 && (
                              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                                {currentRows.toLocaleString()} filas sincronizadas
