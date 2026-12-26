@@ -98,8 +98,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          enabled: false,
         },
       }),
     ],
@@ -107,68 +106,100 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (!id.includes('node_modules')) return;
+            const normalizedId = id.replace(/\\/g, '/');
+            const nmIndex = normalizedId.lastIndexOf('/node_modules/');
+            if (nmIndex === -1) return;
+
+            const pkgPath = normalizedId.slice(nmIndex + '/node_modules/'.length);
+            const hasPkg = (prefixes: string[]) =>
+              prefixes.some((p) => pkgPath.startsWith(p));
 
             if (
-              id.includes('/react/') ||
-              id.includes('/react-dom/') ||
-              id.includes('/react-router/') ||
-              id.includes('/react-router-dom/') ||
-              id.includes('/scheduler/') ||
-              id.includes('/react-is/')
+              hasPkg([
+                'react/',
+                'react-dom/',
+                'react-router/',
+                'react-router-dom/',
+                'scheduler/',
+                'react-is/',
+                'cookie/',
+                'set-cookie-parser/',
+              ])
             ) {
               return 'vendor-react';
             }
 
-            if (id.includes('/@supabase/')) {
+            if (hasPkg(['@supabase/'])) {
               return 'vendor-supabase';
             }
 
             if (
-              id.includes('/@tiptap/') ||
-              id.includes('/prosemirror-') ||
-              id.includes('/orderedmap/') ||
-              id.includes('/rope-sequence/') ||
-              id.includes('/w3c-keyname/')
+              hasPkg([
+                '@tiptap/',
+                'prosemirror-',
+                'orderedmap/',
+                'rope-sequence/',
+                'w3c-keyname/',
+                'linkifyjs/',
+              ])
             ) {
               return 'vendor-editor';
             }
 
             if (
-              id.includes('/recharts/') ||
-              id.includes('/d3-') ||
-              id.includes('/victory-vendor/') ||
-              id.includes('/react-smooth/')
+              hasPkg([
+                'recharts/',
+                'd3-',
+                'victory-vendor/',
+                'react-smooth/',
+                'es-toolkit/',
+                'decimal.js-light/',
+                'eventemitter3/',
+                'tiny-invariant/',
+                '@reduxjs/toolkit/',
+                'redux/',
+                'react-redux/',
+                'reselect/',
+                'immer/',
+              ])
             ) {
               return 'vendor-charts';
             }
 
-            if (id.includes('/motion/') || id.includes('/framer-motion/')) {
+            if (hasPkg(['motion/', 'framer-motion/', 'motion-dom/', 'motion-utils/'])) {
               return 'vendor-motion';
             }
 
-            if (id.includes('/lucide-react/')) {
+            if (hasPkg(['lucide-react/'])) {
               return 'vendor-icons';
             }
 
             if (
-              id.includes('/@base-ui/') ||
-              id.includes('/cmdk/') ||
-              id.includes('/sonner/') ||
-              id.includes('/canvas-confetti/') ||
-              id.includes('/class-variance-authority/') ||
-              id.includes('/clsx/') ||
-              id.includes('/tailwind-merge/')
+              hasPkg([
+                '@base-ui/',
+                '@floating-ui/',
+                'tabbable/',
+                'cmdk/',
+                'sonner/',
+                'canvas-confetti/',
+                'class-variance-authority/',
+                'clsx/',
+                'tailwind-merge/',
+              ])
             ) {
               return 'vendor-ui';
             }
 
             if (
-              id.includes('/zustand/') ||
-              id.includes('/localforage/') ||
-              id.includes('/papaparse/') ||
-              id.includes('/@tanstack/react-virtual/') ||
-              id.includes('/modern-screenshot/')
+              hasPkg([
+                'zustand/',
+                'use-sync-external-store/',
+                'localforage/',
+                'papaparse/',
+                '@tanstack/react-virtual/',
+                '@tanstack/virtual-core/',
+                'modern-screenshot/',
+              ])
             ) {
               return 'vendor-data';
             }
@@ -177,6 +208,7 @@ export default defineConfig(() => {
       },
     },
     resolve: {
+      dedupe: ['react', 'react-dom', 'react-router', 'react-router-dom'],
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
@@ -184,14 +216,31 @@ export default defineConfig(() => {
     optimizeDeps: {
       include: [
         'react',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
         'react-dom',
         'react-dom/client',
+        'react-is',
         'react-router-dom',
         'lucide-react',
         'recharts',
         'zustand',
         'zustand/react/shallow',
         '@supabase/supabase-js',
+        '@base-ui/react/button',
+        '@base-ui/react/checkbox',
+        '@base-ui/react/dialog',
+        '@base-ui/react/input',
+        '@base-ui/react/menu',
+        '@base-ui/react/merge-props',
+        '@base-ui/react/popover',
+        '@base-ui/react/preview-card',
+        '@base-ui/react/select',
+        '@base-ui/react/tooltip',
+        '@base-ui/react/use-render',
+        '@tiptap/react',
+        '@tiptap/starter-kit',
+        'class-variance-authority',
         'cmdk',
         'sonner',
         'localforage',

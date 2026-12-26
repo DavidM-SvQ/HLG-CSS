@@ -13,7 +13,6 @@ import {
   PixelSpreadsheet,
 } from './ui/PixelArtIcons';
 import { ScrollableTabStrip } from './ui/ScrollableTabStrip';
-import { ScrollableTabStrip } from './ui/ScrollableTabStrip';
 
 type AdminTabId =
   | "configuracion"

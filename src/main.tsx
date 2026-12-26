@@ -9,24 +9,46 @@ import { AuthProvider } from './lib/auth/AuthContext';
 import { TooltipProvider } from './components/ui/tooltip';
 import { ThemeProvider } from './lib/theme/ThemeContext';
 
-// Register PWA Service Worker with silent automatic updates and periodic checks
+// Register PWA Service Worker in production; unregister any stale dev SW in development
 if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-  try {
-    registerSW({
-      immediate: true,
-      onRegisteredSW(_swUrl, registration) {
-        if (!registration) return;
-        // Check for SW updates every 60 minutes while app stays open
-        window.setInterval(() => {
-          registration.update().catch(() => {});
-        }, 60 * 60 * 1000);
-      },
-      onRegisterError(err) {
-        console.warn("[PWA] Service worker registration skipped:", err);
-      },
-    });
-  } catch {
-    // Ignore in restricted iframe/sandbox contexts
+  if (import.meta.env.DEV) {
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((registrations) => {
+        registrations.forEach((reg) => {
+          reg.unregister().catch(() => {});
+        });
+      })
+      .catch(() => {});
+  } else {
+    try {
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let reloadingFromSwUpdate = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!hadController || reloadingFromSwUpdate) return;
+        const rootEl = document.getElementById("root");
+        if (rootEl && rootEl.childElementCount === 0) {
+          reloadingFromSwUpdate = true;
+          window.location.reload();
+        }
+      });
+
+      registerSW({
+        immediate: true,
+        onRegisteredSW(_swUrl, registration) {
+          if (!registration) return;
+          // Check for SW updates every 60 minutes while app stays open
+          window.setInterval(() => {
+            registration.update().catch(() => {});
+          }, 60 * 60 * 1000);
+        },
+        onRegisterError(err) {
+          console.warn("[PWA] Service worker registration skipped:", err);
+        },
+      });
+    } catch {
+      // Ignore in restricted iframe/sandbox contexts
+    }
   }
 }
 
