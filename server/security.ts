@@ -31,7 +31,8 @@ export const GOOGLE_SHEETS_REDIRECT_POLICY: UrlAllowlistPolicy = {
   allowedHosts: [
     "docs.google.com",
     "sheets.googleapis.com",
-    /^[a-z0-9-]+\.googleusercontent\.com$/i,
+    /^[a-z0-9-]+(\.[a-z0-9-]+)*\.googleusercontent\.com$/i,
+    /^[a-z0-9-]+(\.[a-z0-9-]+)*\.usercontent\.google\.com$/i,
   ],
 };
 
@@ -116,6 +117,12 @@ export async function validateExternalUrl(
   const hostname = parsed.hostname.toLowerCase().replace(/\.$/, "");
   if (!hostname || net.isIP(hostname) !== 0) {
     throw new Error("No se permiten direcciones IP directas.");
+  }
+
+  if (hostname === "accounts.google.com") {
+    throw new Error(
+      "El documento pide iniciar sesión en Google. Configúralo como 'Cualquier usuario con el enlace puede leer'."
+    );
   }
 
   if (!matchesHostPolicy(hostname, policy)) {

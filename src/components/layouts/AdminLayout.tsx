@@ -1,8 +1,9 @@
 import React, { Suspense, useState } from "react";
-import { AdminNav } from "../AdminNav";
+import { AdminNav, type AdminTabId } from "../AdminNav";
 import { TableSkeleton } from "../ui/Skeleton";
 import { lazyWithRetry } from "../../lib/utils/lazyWithRetry";
 
+const AdminSeasonsView = lazyWithRetry(() => import("../tabs/admin/AdminSeasonsView").then(m => ({ default: m.AdminSeasonsView })));
 const AdminDatosTab = lazyWithRetry(() => import("../tabs/admin/AdminDatosTab").then(m => ({ default: m.AdminDatosTab })));
 const AdminDatosV2Tab = lazyWithRetry(() => import("../tabs/admin/AdminDatosV2Tab").then(m => ({ default: m.AdminDatosV2Tab })));
 const GestionStartlists = lazyWithRetry(() => import("../tabs/admin/GestionStartlists").then(m => ({ default: m.GestionStartlists })));
@@ -15,22 +16,17 @@ const TestsView = lazyWithRetry(() => import("../tabs/TestsView").then(m => ({ d
 const AdminAnalyticsView = lazyWithRetry(() => import("../tabs/AdminAnalyticsView").then(m => ({ default: m.AdminAnalyticsView })));
 
 export function AdminLayout() {
-  const [adminTab, setAdminTab] = useState<
-    | "configuracion"
-    | "hall-of-fame"
-    | "datos"
-    | "datos-v2"
-    | "gestion-startlists"
-    | "reporte-carrera"
-    | "reporte-mes"
-    | "reporte-temporada"
-    | "pruebas"
-    | "estadisticas"
-  >("configuracion");
+  const [adminTab, setAdminTab] = useState<AdminTabId>("temporadas");
 
   return (
     <div className="space-y-6">
       <AdminNav adminTab={adminTab} setAdminTab={setAdminTab} />
+
+      {adminTab === "temporadas" && (
+        <Suspense fallback={<div className="p-8"><TableSkeleton rows={4} /></div>}>
+          <AdminSeasonsView onNavigateTab={setAdminTab} />
+        </Suspense>
+      )}
       
       {adminTab === "configuracion" && (
         <Suspense fallback={<div className="p-8"><TableSkeleton rows={4} /></div>}>

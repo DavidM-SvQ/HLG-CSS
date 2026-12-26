@@ -1,18 +1,16 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useDataStore, parseSeasonConfigFromData } from "../../../lib/stores/useDataStore";
+import { useDataStore } from "../../../lib/stores/useDataStore";
 import { useShallow } from "zustand/react/shallow";
-import { SeasonOption } from "../../../lib/types";
-import { supabase } from "../../../supabase";
 import { toast } from "sonner";
 import { Save, Loader2, Palette, Image as ImageIcon, Zap } from "lucide-react";
 import { Button } from "../../ui/button";
 import { MILESTONE_DEFINITIONS } from "./milestonesConfigData";
 import { DEFAULT_BANNER_IMAGES } from "./configuracion/bannerDefaults";
-import { SeasonsConfigCard } from "./configuracion/SeasonsConfigCard";
 import { RecapVisibilityConfigCard } from "./configuracion/RecapVisibilityConfigCard";
 import { AchievementsCriteriaConfigCard } from "./configuracion/AchievementsCriteriaConfigCard";
 import { HeroBannerConfigSection } from "./configuracion/HeroBannerConfigSection";
 import { MilestonesConfigSection } from "./configuracion/MilestonesConfigSection";
+import { upsertGlobalConfigKeys } from "../../../lib/config/configStorage";
 import {
   RECAP_CONFIG_KEY,
   RecapVisibilityConfig,
@@ -24,25 +22,12 @@ import {
   parseAchievementsCriteria,
 } from "../../../lib/achievements/achievementsConfig";
 
-const parseStoredSeasons = (raw: any): string[] => {
-  if (!raw) return ["2026", "2027"];
-  try {
-    const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-  } catch {
-    if (typeof raw === "string") return raw.split(",").map((s: string) => s.trim()).filter(Boolean);
-  }
-  return ["2026", "2027"];
-};
-
 export function ConfiguracionView() {
-  const { files, fetchGlobalFile, setActiveSeason, setAvailableSeasons, setSeasonOptions } = useDataStore(
+  const { files, fetchGlobalFile, activeSeason } = useDataStore(
     useShallow((s) => ({
       files: s.files,
       fetchGlobalFile: s.fetchGlobalFile,
-      setActiveSeason: s.setActiveSeason,
-      setAvailableSeasons: s.setAvailableSeasons,
-      setSeasonOptions: s.setSeasonOptions,
+      activeSeason: s.activeSeason,
     }))
   );
   const configuracionData = files.configuracion?.data || [];
@@ -57,23 +42,6 @@ export function ConfiguracionView() {
     },
     [configuracionData]
   );
-
-  const [activeSeasonConfig, setActiveSeasonConfig] = useState<string>(() => getValue("active_season", "2026"));
-  const [seasonOptionsConfig, setSeasonOptionsConfig] = useState<SeasonOption[]>(() => {
-    const { seasonOptions } = parseSeasonConfigFromData(configuracionData);
-    if (seasonOptions && seasonOptions.length > 0) return seasonOptions;
-    const initialAvailable = parseStoredSeasons(getValue("available_seasons", ["2026", "2027"]));
-    const active = getValue("active_season", "2026");
-    return initialAvailable.map((s) => ({
-      id: s,
-      label: s === active ? `${s} (En curso)` : `${s} (Histórico)`,
-      visible: true,
-    }));
-  });
-
-  const [newSeasonId, setNewSeasonId] = useState("");
-  const [newSeasonLabel, setNewSeasonLabel] = useState("");
-  const [newSeasonVisible, setNewSeasonVisible] = useState(true);
 
   const [themesEnabled, setThemesEnabled] = useState<boolean>(getValue("themes_enabled", true));
   const [animationsEnabled, setAnimationsEnabled] = useState<boolean>(getValue("animations_enabled", true));
@@ -115,23 +83,6 @@ export function ConfiguracionView() {
   const configuracionDataString = JSON.stringify(configuracionData);
 
   useEffect(() => {
-    const { activeSeason, seasonOptions } = parseSeasonConfigFromData(configuracionData);
-    setActiveSeasonConfig(activeSeason || getValue("active_season", "2026"));
-
-    if (seasonOptions && seasonOptions.length > 0) {
-      setSeasonOptionsConfig(seasonOptions);
-    } else {
-      const initialAvailable = parseStoredSeasons(getValue("available_seasons", ["2026", "2027"]));
-      const active = activeSeason || getValue("active_season", "2026");
-      setSeasonOptionsConfig(
-        initialAvailable.map((s) => ({
-          id: s,
-          label: s === active ? `${s} (En curso)` : `${s} (Histórico)`,
-          visible: true,
-        }))
-      );
-    }
-
     setThemesEnabled(getValue("themes_enabled", true));
     setAnimationsEnabled(getValue("animations_enabled", true));
     setHeroBannerEnabled(getValue("hero_banner_enabled", true));
@@ -151,70 +102,12 @@ export function ConfiguracionView() {
     setAchievementsCriteria(parseAchievementsCriteria(configuracionData));
   }, [configuracionDataString]);
 
-  const handleAddSeason = useCallback(() => {
-    const idTrimmed = newSeasonId.trim();
-    if (!idTrimmed) {
-      toast.error("Introduce el identificador / año de la temporada (ej. 2025)");
-      return;
-    }
-    if (seasonOptionsConfig.some((s) => s.id === idTrimmed)) {
-      toast.error(`La temporada ${idTrimmed} ya existe en la lista`);
-      return;
-    }
-    const labelTrimmed = newSeasonLabel.trim() || `${idTrimmed}`;
-    setSeasonOptionsConfig((prev) => [...prev, { id: idTrimmed, label: labelTrimmed, visible: newSeasonVisible }]);
-    setNewSeasonId("");
-    setNewSeasonLabel("");
-    setNewSeasonVisible(true);
-    toast.success(`Temporada ${idTrimmed} añadida a la lista`);
-  }, [newSeasonId, newSeasonLabel, newSeasonVisible, seasonOptionsConfig]);
-
-  const handleUpdateSeasonLabel = useCallback((id: string, label: string) => {
-    setSeasonOptionsConfig((prev) => prev.map((s) => (s.id === id ? { ...s, label } : s)));
-  }, []);
-
-  const handleToggleSeasonVisibility = useCallback((id: string, visible: boolean) => {
-    setSeasonOptionsConfig((prev) => prev.map((s) => (s.id === id ? { ...s, visible } : s)));
-  }, []);
-
-  const handleRemoveSeason = useCallback(
-    (idToRemove: string) => {
-      if (idToRemove === activeSeasonConfig) {
-        toast.error("No puedes eliminar la temporada activa actual. Cambia primero la temporada activa.");
-        return;
-      }
-      if (seasonOptionsConfig.length <= 1) {
-        toast.error("Debe existir al menos una temporada configurada");
-        return;
-      }
-      setSeasonOptionsConfig((prev) => prev.filter((s) => s.id !== idToRemove));
-      toast.success(`Temporada ${idToRemove} eliminada`);
-    },
-    [activeSeasonConfig, seasonOptionsConfig.length]
-  );
-
-  const handleMoveSeason = useCallback((index: number, direction: "up" | "down") => {
-    setSeasonOptionsConfig((prev) => {
-      const targetIndex = direction === "up" ? index - 1 : index + 1;
-      if (targetIndex < 0 || targetIndex >= prev.length) return prev;
-      const updated = [...prev];
-      const item = updated[index];
-      updated[index] = updated[targetIndex];
-      updated[targetIndex] = item;
-      return updated;
-    });
-  }, []);
-
   const persistConfig = useCallback(
     async (overrideRecapConfig?: RecapVisibilityConfig, successMessage?: string) => {
       setIsSaving(true);
       try {
         const effectiveRecapConfig = overrideRecapConfig ?? recapConfig;
-        const availableSeasonsIds = seasonOptionsConfig.map((s) => s.id);
-        const updatedData = [
-          { key: "active_season", value: activeSeasonConfig },
-          { key: "available_seasons", value: JSON.stringify(availableSeasonsIds) },
-          { key: "season_options", value: JSON.stringify(seasonOptionsConfig) },
+        await upsertGlobalConfigKeys([
           { key: RECAP_CONFIG_KEY, value: JSON.stringify(effectiveRecapConfig) },
           {
             key: ACHIEVEMENTS_CONFIG_KEY,
@@ -233,21 +126,11 @@ export function ConfiguracionView() {
             key: `milestone_${m.id}`,
             value: (individualMilestones[m.id] ?? true).toString(),
           })),
-        ];
+        ]);
 
-        const { error } = await supabase.from("global_files").upsert({
-          id: "configuracion",
-          data: updatedData,
-          updated_at: new Date().toISOString(),
-        });
-
-        if (error) throw error;
         if (overrideRecapConfig) {
           setRecapConfig(overrideRecapConfig);
         }
-        setActiveSeason(activeSeasonConfig);
-        setAvailableSeasons(availableSeasonsIds);
-        setSeasonOptions(seasonOptionsConfig);
         toast.success(successMessage || "Configuración guardada correctamente");
         fetchGlobalFile("configuracion", true, true);
       } catch (e) {
@@ -258,8 +141,6 @@ export function ConfiguracionView() {
       }
     },
     [
-      activeSeasonConfig,
-      seasonOptionsConfig,
       recapConfig,
       achievementsCriteria,
       themesEnabled,
@@ -272,9 +153,6 @@ export function ConfiguracionView() {
       activeHeroBanner,
       masterMilestonesEnabled,
       individualMilestones,
-      setActiveSeason,
-      setAvailableSeasons,
-      setSeasonOptions,
       fetchGlobalFile,
     ]
   );
@@ -381,29 +259,10 @@ export function ConfiguracionView() {
 
   return (
     <div className="space-y-6">
-      <SeasonsConfigCard
-        activeSeasonConfig={activeSeasonConfig}
-        setActiveSeasonConfig={setActiveSeasonConfig}
-        seasonOptionsConfig={seasonOptionsConfig}
-        newSeasonId={newSeasonId}
-        setNewSeasonId={setNewSeasonId}
-        newSeasonLabel={newSeasonLabel}
-        setNewSeasonLabel={setNewSeasonLabel}
-        newSeasonVisible={newSeasonVisible}
-        setNewSeasonVisible={setNewSeasonVisible}
-        isSaving={isSaving}
-        onSave={handleSave}
-        onAddSeason={handleAddSeason}
-        onUpdateSeasonLabel={handleUpdateSeasonLabel}
-        onToggleSeasonVisibility={handleToggleSeasonVisibility}
-        onRemoveSeason={handleRemoveSeason}
-        onMoveSeason={handleMoveSeason}
-      />
-
       <RecapVisibilityConfigCard
         recapConfig={recapConfig}
         setRecapConfig={setRecapConfig}
-        activeSeason={activeSeasonConfig}
+        activeSeason={activeSeason || "2026"}
         isSaving={isSaving}
         onSave={handleSave}
         onRelaunchAnnouncement={handleRelaunchRecapAnnouncement}

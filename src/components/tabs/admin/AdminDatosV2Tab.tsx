@@ -350,18 +350,28 @@ export const AdminDatosV2Tab = () => {
     saveUrlsForCurrentSeason({ ...sheetUrls, [id]: url });
   };
 
-  const extractCsvExportUrl = (url: string) => {
-    // Convierte https://docs.google.com/spreadsheets/d/123...456/edit#gid=0 
-    // a https://docs.google.com/spreadsheets/d/123...456/export?format=csv&gid=0
-    const match = url.match(/\/d\/([a-zA-Z0-9-_]+)/);
-    if (!match) return url;
+  const extractCsvExportUrl = (rawUrl: string) => {
+    const trimmed = rawUrl.trim();
+    // Soporte para enlaces "Publicar en la web" (/spreadsheets/d/e/2PACX-.../pubhtml)
+    const pubMatch = trimmed.match(/\/spreadsheets\/d\/e\/([a-zA-Z0-9-_]+)/);
+    if (pubMatch) {
+      let pubCsv = `https://docs.google.com/spreadsheets/d/e/${pubMatch[1]}/pub?output=csv`;
+      const gidMatch = trimmed.match(/gid=([0-9]+)/);
+      if (gidMatch) {
+        pubCsv += `&gid=${gidMatch[1]}&single=true`;
+      }
+      return `${pubCsv}&t=${Date.now()}`;
+    }
+
+    // Enlace estándar /spreadsheets/d/<ID>/edit#gid=0 -> /export?format=csv
+    const match = trimmed.match(/\/d\/([a-zA-Z0-9-_]+)/);
+    if (!match) return trimmed;
     
     // We use /export instead of /gviz/tq to prevent Google Sheets from automatically 
     // casting columns with mostly numbers to numeric, which silently drops strings like "DNF"
     let csvUrl = `https://docs.google.com/spreadsheets/d/${match[1]}/export?format=csv`;
     
-    // extraemos el gid si existe para descargar la hoja correcta
-    const gidMatch = url.match(/gid=([0-9]+)/);
+    const gidMatch = trimmed.match(/gid=([0-9]+)/);
     if (gidMatch) {
       csvUrl += `&gid=${gidMatch[1]}`;
     }
@@ -413,13 +423,19 @@ export const AdminDatosV2Tab = () => {
       });
       if (!res.ok) {
         let serverMsg = "";
-        try {
-          const errJson = await res.json();
-          serverMsg = errJson?.error || "";
-        } catch {
-          // ignore non-JSON error
+        const rawErrBody = await res.text().catch(() => "");
+        if (rawErrBody) {
+          try {
+            const errJson = JSON.parse(rawErrBody);
+            serverMsg = errJson?.error || "";
+          } catch {
+            const cleanedText = rawErrBody.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+            if (cleanedText) {
+              serverMsg = `HTTP ${res.status}: ${cleanedText.slice(0, 140)}`;
+            }
+          }
         }
-        throw new Error(serverMsg || "Fallo al descargar el archivo. ¿Está configurado como Público?");
+        throw new Error(serverMsg || `HTTP ${res.status}: Fallo al descargar el archivo. ¿Está configurado como Público?`);
       }
       const text = await res.text();
       
@@ -557,11 +573,12 @@ export const AdminDatosV2Tab = () => {
       });
     }
 
-    let sum = 0;
-    Object.values(counts).forEach(c => sum += c);
-    let msg = `Sincronización completada. Tablas principales leídas correctamente.`;
+    const syncedCount = Object.keys(counts).length;
+    let msg = syncedCount > 0
+      ? `Sincronización completada (${syncedCount} tablas).`
+      : `No se pudo sincronizar ninguna tabla.`;
     if (counts['resultados']) {
-      msg = `Sincronización completada. Resultados: ${counts['resultados']} filas leídas.`;
+      msg = `Sincronización completada (${syncedCount} tablas). Resultados: ${counts['resultados']} filas leídas.`;
     }
     if (errors.length > 0) {
        msg += ` Errores: ${errors.join(' | ')}`;

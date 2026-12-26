@@ -14,17 +14,18 @@ import {
 } from './ui/PixelArtIcons';
 import { ScrollableTabStrip } from './ui/ScrollableTabStrip';
 
-type AdminTabId =
+export type AdminTabId =
+  | "temporadas"
   | "configuracion"
-  | "hall-of-fame"
-  | "datos"
   | "datos-v2"
+  | "datos"
   | "gestion-startlists"
+  | "hall-of-fame"
   | "reporte-carrera"
   | "reporte-mes"
   | "reporte-temporada"
-  | "pruebas"
-  | "estadisticas";
+  | "estadisticas"
+  | "pruebas";
 
 interface AdminNavProps {
   adminTab: AdminTabId;
@@ -32,16 +33,17 @@ interface AdminNavProps {
 }
 
 const ADMIN_TABS: { id: AdminTabId; label: string; icon: React.ComponentType<{ className?: string }>; accent?: "emerald" | "purple" }[] = [
+  { id: "temporadas", label: "Temporadas", icon: PixelCalendar, accent: "emerald" },
   { id: "configuracion", label: "Configuración", icon: PixelGear },
-  { id: "hall-of-fame", label: "Salón de la Fama", icon: PixelCrown },
   { id: "datos-v2", label: "Datos v2 (Sheets)", icon: PixelCloudSync, accent: "emerald" },
+  { id: "datos", label: "Datos v1", icon: PixelSpreadsheet },
   { id: "gestion-startlists", label: "Gestor de startlist", icon: PixelClipboard },
+  { id: "hall-of-fame", label: "Salón de la Fama", icon: PixelCrown },
   { id: "reporte-carrera", label: "Reporte carrera", icon: PixelCheckeredFlag },
   { id: "reporte-mes", label: "Reporte mes", icon: PixelCalendar },
   { id: "reporte-temporada", label: "Reporte temporada", icon: PixelTrophy },
-  { id: "pruebas", label: "Pruebas", icon: PixelFlask },
   { id: "estadisticas", label: "Estadísticas", icon: PixelBarChart },
-  { id: "datos", label: "Datos v1", icon: PixelSpreadsheet },
+  { id: "pruebas", label: "Pruebas", icon: PixelFlask },
 ];
 
 export function AdminNav({ adminTab, setAdminTab }: AdminNavProps) {
