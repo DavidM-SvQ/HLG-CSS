@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import localforage from 'localforage';
+import { useShallow } from 'zustand/react/shallow';
 import { useDataStore } from '../stores/useDataStore';
 import { useComputedStore } from '../stores/useComputedStore';
 import {
@@ -7,6 +8,12 @@ import {
   type ComputeSeasonInput,
   type ComputedSeasonPayload,
 } from '../computations/computeSeasonData';
+import {
+  computeLeagueAchievements,
+  type ComputeLeagueAchievementsInput,
+} from '../achievements/achievementsEngine';
+import { parseAchievementsCriteria } from '../achievements/achievementsConfig';
+import type { LeagueAchievementsReport } from '../achievements/types';
 import type {
   ComputeWorkerRequest,
   ComputeWorkerResponse,
@@ -64,13 +71,57 @@ export function useAppComputations() {
   const equiposFile = useDataStore((s) => s.files.equipos);
   const puntosFile = useDataStore((s) => s.files.puntos);
   const resultadosFile = useDataStore((s) => s.files.resultados);
+  const configuracionFile = useDataStore((s) => s.files.configuracion);
   const selectedSeason = useDataStore((s) => s.selectedSeason);
-  const setComputedData = useComputedStore((s) => s.setComputedData);
-  const setIsComputing = useComputedStore((s) => s.setIsComputing);
+
+  const {
+    leaderboard,
+    uniqueRaces,
+    raceWinners,
+    cyclistMetadata,
+    playerByCyclist,
+    cyclistRoundMap,
+    raceCategoryByName,
+    globalTeamWinsCount,
+    globalTeamPartialWinsCount,
+    setComputedData,
+    setIsComputing,
+    setAchievementsData,
+    setIsComputingAchievements,
+  } = useComputedStore(
+    useShallow((s) => ({
+      leaderboard: s.leaderboard,
+      uniqueRaces: s.uniqueRaces,
+      raceWinners: s.raceWinners,
+      cyclistMetadata: s.cyclistMetadata,
+      playerByCyclist: s.playerByCyclist,
+      cyclistRoundMap: s.cyclistRoundMap,
+      raceCategoryByName: s.raceCategoryByName,
+      globalTeamWinsCount: s.globalTeamWinsCount,
+      globalTeamPartialWinsCount: s.globalTeamPartialWinsCount,
+      setComputedData: s.setComputedData,
+      setIsComputing: s.setIsComputing,
+      setAchievementsData: s.setAchievementsData,
+      setIsComputingAchievements: s.setIsComputingAchievements,
+    }))
+  );
 
   const lastDataSig = useRef<string>('');
+  const lastAchievementsSig = useRef<string>('');
   const workerRef = useRef<Worker | null>(null);
-  const activeRequestIdRef = useRef<number>(0);
+  const activeSeasonRequestIdRef = useRef<number>(0);
+  const activeAchievementsRequestIdRef = useRef<number>(0);
+
+  const getOrCreateWorker = (): Worker | null => {
+    if (typeof Worker === 'undefined') return null;
+    if (!workerRef.current) {
+      workerRef.current = new Worker(
+        new URL('../workers/appComputations.worker.ts', import.meta.url),
+        { type: 'module' }
+      );
+    }
+    return workerRef.current;
+  };
 
   // Terminate worker cleanly on unmount
   useEffect(() => {
@@ -82,6 +133,7 @@ export function useAppComputations() {
     };
   }, []);
 
+  // 1. Season scoring & metadata computation (Web Worker + IndexedDB cache)
   useEffect(() => {
     const anyLoading = Boolean(
       resultadosFile?.loading ||
@@ -103,6 +155,7 @@ export function useAppComputations() {
     if (!hasMinimumFiles) {
       if (!anyLoading) {
         lastDataSig.current = '';
+        lastAchievementsSig.current = '';
         setComputedData({
           leaderboard: [],
           raceWinners: {},
@@ -119,6 +172,8 @@ export function useAppComputations() {
           unassignedPointsLog: [],
           assignedPointsLog: [],
           debugLastRows: [],
+          achievementsReport: null,
+          achievementsSignature: '',
         });
         setIsComputing(false);
       }
@@ -140,13 +195,13 @@ export function useAppComputations() {
     }
 
     let cancelled = false;
-    const requestId = ++activeRequestIdRef.current;
+    const requestId = ++activeSeasonRequestIdRef.current;
     const cacheKey = `${COMPUTED_CACHE_PREFIX}${currentSig}`;
 
     const runComputation = async () => {
       // 1. Try IndexedDB cache first (no 5MB sessionStorage cap)
       const cachedPayload = await readComputedCache(cacheKey);
-      if (cancelled || activeRequestIdRef.current !== requestId) return;
+      if (cancelled || activeSeasonRequestIdRef.current !== requestId) return;
 
       if (cachedPayload) {
         lastDataSig.current = currentSig;
@@ -169,26 +224,18 @@ export function useAppComputations() {
       };
 
       const applyResult = (payload: ComputedSeasonPayload) => {
-        if (cancelled || activeRequestIdRef.current !== requestId) return;
+        if (cancelled || activeSeasonRequestIdRef.current !== requestId) return;
         setComputedData(payload);
         setIsComputing(false);
         void persistComputedCache(cacheKey, payload);
       };
 
-      if (typeof Worker !== 'undefined') {
-        try {
-          if (!workerRef.current) {
-            workerRef.current = new Worker(
-              new URL('../workers/appComputations.worker.ts', import.meta.url),
-              { type: 'module' }
-            );
-          }
-
-          const worker = workerRef.current;
-
+      try {
+        const worker = getOrCreateWorker();
+        if (worker) {
           const handleMessage = (event: MessageEvent<ComputeWorkerResponse>) => {
             const msg = event.data;
-            if (!msg || msg.requestId !== requestId) return;
+            if (!msg || msg.type !== 'COMPUTE_SEASON' || msg.requestId !== requestId) return;
             worker.removeEventListener('message', handleMessage);
             worker.removeEventListener('error', handleError);
 
@@ -212,12 +259,16 @@ export function useAppComputations() {
           worker.addEventListener('message', handleMessage);
           worker.addEventListener('error', handleError);
 
-          const message: ComputeWorkerRequest = { requestId, payload: input };
+          const message: ComputeWorkerRequest = {
+            type: 'COMPUTE_SEASON',
+            requestId,
+            payload: input,
+          };
           worker.postMessage(message);
           return;
-        } catch (err) {
-          console.warn('Unable to spawn Web Worker, computing on main thread:', err);
         }
+      } catch (err) {
+        console.warn('Unable to spawn Web Worker, computing on main thread:', err);
       }
 
       // Fallback when Web Workers are unavailable
@@ -242,5 +293,121 @@ export function useAppComputations() {
     selectedSeason,
     setComputedData,
     setIsComputing,
+  ]);
+
+  // 2. Precompute league achievements off the main thread in the same Web Worker
+  useEffect(() => {
+    if (!leaderboard.length) {
+      lastAchievementsSig.current = '';
+      return;
+    }
+
+    const parsedCriteria = parseAchievementsCriteria(configuracionFile?.data);
+    const criteriaKey = JSON.stringify(parsedCriteria);
+    const sig = [
+      selectedSeason,
+      leaderboard.length,
+      leaderboard[0]?.puntos ?? 0,
+      uniqueRaces.length,
+      eleccionesFile?.data?.length ?? 0,
+      criteriaKey,
+    ].join('|');
+
+    if (sig === lastAchievementsSig.current) {
+      return;
+    }
+
+    let cancelled = false;
+    const requestId = ++activeAchievementsRequestIdRef.current;
+
+    const input: ComputeLeagueAchievementsInput = {
+      season: selectedSeason,
+      elecciones: eleccionesFile?.data ?? [],
+      leaderboard,
+      uniqueRaces,
+      raceWinners,
+      cyclistMetadata,
+      playerByCyclist,
+      cyclistRoundMap,
+      raceCategoryByName,
+      globalTeamWinsCount,
+      globalTeamPartialWinsCount,
+      criteria: parsedCriteria,
+      includeDisabled: false,
+    };
+
+    const applyAchievements = (report: LeagueAchievementsReport) => {
+      if (cancelled || activeAchievementsRequestIdRef.current !== requestId) return;
+      lastAchievementsSig.current = sig;
+      setAchievementsData(report, sig);
+    };
+
+    setIsComputingAchievements(true);
+
+    const timer = setTimeout(() => {
+      if (cancelled) return;
+      try {
+        const worker = getOrCreateWorker();
+        if (worker) {
+          const handleMessage = (event: MessageEvent<ComputeWorkerResponse>) => {
+            const msg = event.data;
+            if (!msg || msg.type !== 'COMPUTE_ACHIEVEMENTS' || msg.requestId !== requestId) return;
+            worker.removeEventListener('message', handleMessage);
+            worker.removeEventListener('error', handleError);
+
+            if (msg.ok && msg.result) {
+              applyAchievements(msg.result);
+            } else {
+              console.warn('Achievements worker returned error, falling back to main thread:', msg.error);
+              applyAchievements(computeLeagueAchievements(input));
+            }
+          };
+
+          const handleError = (err: ErrorEvent) => {
+            worker.removeEventListener('message', handleMessage);
+            worker.removeEventListener('error', handleError);
+            console.warn('Achievements worker failed, falling back to main thread:', err.message);
+            workerRef.current?.terminate();
+            workerRef.current = null;
+            applyAchievements(computeLeagueAchievements(input));
+          };
+
+          worker.addEventListener('message', handleMessage);
+          worker.addEventListener('error', handleError);
+
+          const message: ComputeWorkerRequest = {
+            type: 'COMPUTE_ACHIEVEMENTS',
+            requestId,
+            payload: input,
+          };
+          worker.postMessage(message);
+          return;
+        }
+      } catch (err) {
+        console.warn('Unable to dispatch achievements to Web Worker, computing on main thread:', err);
+      }
+
+      applyAchievements(computeLeagueAchievements(input));
+    }, 50);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [
+    selectedSeason,
+    leaderboard,
+    uniqueRaces,
+    raceWinners,
+    cyclistMetadata,
+    playerByCyclist,
+    cyclistRoundMap,
+    raceCategoryByName,
+    globalTeamWinsCount,
+    globalTeamPartialWinsCount,
+    eleccionesFile?.data,
+    configuracionFile?.data,
+    setAchievementsData,
+    setIsComputingAchievements,
   ]);
 }

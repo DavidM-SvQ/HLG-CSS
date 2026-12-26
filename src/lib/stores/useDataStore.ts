@@ -75,6 +75,39 @@ function getCandidateIds(
   return candidates;
 }
 
+const SEASONAL_FILE_KEYS: (keyof AppState)[] = [
+  "carreras",
+  "ciclistas",
+  "elecciones",
+  "equipos",
+  "puntos",
+  "resultados",
+  "startlist",
+];
+
+/**
+ * Maps a raw Supabase `global_files.id` (e.g. "2026_resultados", "resultados", "configuracion")
+ * to its logical `AppState` key ONLY if it belongs to the currently selected season (or global config).
+ * Returns `null` for chunk rows or updates belonging to a different season.
+ */
+export function resolveRealtimeFileKey(
+  recordId: string,
+  selectedSeason: string,
+  seasonOptions: SeasonOption[],
+  activeSeason: string
+): keyof AppState | null {
+  if (!recordId || recordId.includes("__chunk_")) return null;
+  if (recordId === "configuracion") return "configuracion";
+
+  for (const key of SEASONAL_FILE_KEYS) {
+    const candidates = getCandidateIds(key, selectedSeason, seasonOptions, activeSeason);
+    if (candidates.includes(recordId)) {
+      return key;
+    }
+  }
+  return null;
+}
+
 export const parseSeasonConfigFromData = (
   data: any[]
 ): { activeSeason?: string; availableSeasons?: string[]; seasonOptions?: SeasonOption[] } => {
@@ -342,7 +375,6 @@ export const useDataStore = create<DataStore>((set, get) => ({
       const season = seasonOverride || stateSnapshot.selectedSeason || stateSnapshot.activeSeason || "2026";
       const candidates = getCandidateIds(id, season, stateSnapshot.seasonOptions, stateSnapshot.activeSeason);
       const seasonScopedId = candidates[0];
-      const allowLegacy = isLegacyOwnerSeason(season, stateSnapshot.seasonOptions, stateSnapshot.activeSeason);
 
       // 1. Try localforage across ordered candidates (prefer non-empty arrays)
       let cachedEntry: any = null;
@@ -430,55 +462,58 @@ export const useDataStore = create<DataStore>((set, get) => ({
 
       beginSync();
 
-      // 2. Query Supabase across candidate IDs in priority order (single batch query)
+      // 2. Query Supabase by priority without downloading full payloads for lower-priority legacy duplicates
       let remoteData: any = null;
       let remoteUpdatedAt: string | undefined;
-      let matchedRecordId: string = seasonScopedId;
 
-      const { data: candidateRecords, error: queryError } = await supabase
-        .from("global_files")
-        .select("*")
-        .in("id", candidates);
+      let orderedCandidateIds: string[] = candidates;
+      if (candidates.length > 1) {
+        const { data: metaRecords, error: metaQueryError } = await supabase
+          .from("global_files")
+          .select("id")
+          .in("id", candidates);
 
-      if (queryError) {
-        console.warn(`Supabase query error for ${id} (${candidates.join(", ")}):`, queryError);
+        if (metaQueryError) {
+          console.warn(`Supabase metadata query error for ${id} (${candidates.join(", ")}):`, metaQueryError);
+        } else if (Array.isArray(metaRecords)) {
+          const existingSet = new Set(metaRecords.map((r: any) => r.id));
+          orderedCandidateIds = candidates.filter((cid) => existingSet.has(cid));
+        }
       }
 
-      if (Array.isArray(candidateRecords) && candidateRecords.length > 0) {
-        // Pick highest-priority candidate that has non-empty data (fall back to empty array only if all are empty)
-        const orderedRecords = candidates
-          .map((cid) => candidateRecords.find((r) => r.id === cid))
-          .filter(Boolean);
+      for (const cid of orderedCandidateIds) {
+        const { data: rec, error: queryError } = await supabase
+          .from("global_files")
+          .select("*")
+          .eq("id", cid)
+          .maybeSingle();
 
-        for (const rec of orderedRecords) {
-          const loaded = await loadGlobalFileData(supabase, rec);
-          if (loaded?.data && Array.isArray(loaded.data)) {
-            if (loaded.data.length > 0) {
-              remoteData = loaded.data;
-              remoteUpdatedAt = loaded.updated_at;
-              matchedRecordId = rec.id;
-              break;
-            }
-            if (!remoteData) {
-              remoteData = loaded.data;
-              remoteUpdatedAt = loaded.updated_at;
-              matchedRecordId = rec.id;
-            }
+        if (queryError) {
+          console.warn(`Supabase query error for ${id} (${cid}):`, queryError);
+          continue;
+        }
+        if (!rec) continue;
+
+        const loaded = await loadGlobalFileData(supabase, rec);
+        if (loaded?.data && Array.isArray(loaded.data)) {
+          if (loaded.data.length > 0) {
+            remoteData = loaded.data;
+            remoteUpdatedAt = loaded.updated_at;
+            break;
+          }
+          if (!remoteData) {
+            remoteData = loaded.data;
+            remoteUpdatedAt = loaded.updated_at;
           }
         }
       }
 
       if (remoteData && Array.isArray(remoteData)) {
+        // Store once under the canonical seasonScopedId (checked first on read) to avoid doubling IndexedDB usage
         await localforage.setItem(`global_file_${seasonScopedId}`, {
           data: remoteData,
           updated_at: remoteUpdatedAt,
         });
-        if (allowLegacy && matchedRecordId !== seasonScopedId) {
-          await localforage.setItem(`global_file_${matchedRecordId}`, {
-            data: remoteData,
-            updated_at: remoteUpdatedAt,
-          });
-        }
 
         // Only apply if user hasn't switched to a different season mid-flight
         if (get().selectedSeason === season) {

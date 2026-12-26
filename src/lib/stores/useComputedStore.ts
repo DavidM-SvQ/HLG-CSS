@@ -6,6 +6,7 @@ import {
   PlayerScore,
   UnassignedPointLogEntry,
 } from '../types';
+import type { LeagueAchievementsReport } from '../achievements/types';
 
 export interface PartialWinsSummary {
   totals: Record<string, number>;
@@ -14,6 +15,7 @@ export interface PartialWinsSummary {
 
 interface ComputedStore {
   isComputing: boolean;
+  isComputingAchievements: boolean;
   leaderboard: PlayerScore[];
   raceWinners: Record<string, string>;
   globalTeamWinsCount: Record<string, number>;
@@ -29,13 +31,18 @@ interface ComputedStore {
   unassignedPointsLog?: UnassignedPointLogEntry[];
   assignedPointsLog?: AssignedPointLogEntry[];
   debugLastRows?: DebugRowSummary[];
+  achievementsReport: LeagueAchievementsReport | null;
+  achievementsSignature: string;
 
   setComputedData: (data: Partial<ComputedStore>) => void;
   setIsComputing: (val: boolean) => void;
+  setAchievementsData: (report: LeagueAchievementsReport | null, signature: string) => void;
+  setIsComputingAchievements: (val: boolean) => void;
 }
 
 export const useComputedStore = create<ComputedStore>((set) => ({
   isComputing: false,
+  isComputingAchievements: false,
   leaderboard: [],
   raceWinners: {},
   globalTeamWinsCount: {},
@@ -51,7 +58,12 @@ export const useComputedStore = create<ComputedStore>((set) => ({
   unassignedPointsLog: [],
   assignedPointsLog: [],
   debugLastRows: [],
+  achievementsReport: null,
+  achievementsSignature: '',
 
   setComputedData: (data) => set((state) => ({ ...state, ...data })),
   setIsComputing: (val) => set({ isComputing: val }),
+  setAchievementsData: (achievementsReport, achievementsSignature) =>
+    set({ achievementsReport, achievementsSignature, isComputingAchievements: false }),
+  setIsComputingAchievements: (val) => set({ isComputingAchievements: val }),
 }));

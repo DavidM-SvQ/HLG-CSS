@@ -2,11 +2,33 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
 import { AuthProvider } from './lib/auth/AuthContext';
 import { TooltipProvider } from './components/ui/tooltip';
 import { ThemeProvider } from './lib/theme/ThemeContext';
+
+// Register PWA Service Worker with silent automatic updates and periodic checks
+if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+  try {
+    registerSW({
+      immediate: true,
+      onRegisteredSW(_swUrl, registration) {
+        if (!registration) return;
+        // Check for SW updates every 60 minutes while app stays open
+        window.setInterval(() => {
+          registration.update().catch(() => {});
+        }, 60 * 60 * 1000);
+      },
+      onRegisterError(err) {
+        console.warn("[PWA] Service worker registration skipped:", err);
+      },
+    });
+  } catch {
+    // Ignore in restricted iframe/sandbox contexts
+  }
+}
 
 if (typeof window.ResizeObserver !== "undefined") {
   const _ResizeObserver = window.ResizeObserver;

@@ -2,16 +2,28 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Fantasy Ciclismo HLG</title>
     <meta name="description" content="Calculadora de puntos para juego de draft de ciclismo basado en resultados y reglas personalizadas." />
     <meta property="og:title" content="Fantasy Ciclismo HLG" />
     <meta property="og:description" content="Calculadora de puntos para juego de draft de ciclismo basado en resultados y reglas personalizadas." />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Fantasy HLG" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <script>
       (function () {
         try {
-          if (localStorage.getItem("fantasy_hlg_theme") === "dark") {
+          var isDark = localStorage.getItem("fantasy_hlg_theme") === "dark";
+          if (isDark) {
             document.documentElement.classList.add("dark");
+          }
+          var themeMeta = document.querySelector('meta[name="theme-color"]');
+          if (themeMeta) {
+            themeMeta.setAttribute("content", isDark ? "#171a21" : "#ffffff");
           }
           var mobileView = localStorage.getItem("fantasy_hlg_mobile_table_view");
           document.documentElement.dataset.mobileTableView = mobileView === "cards" ? "cards" : "list";

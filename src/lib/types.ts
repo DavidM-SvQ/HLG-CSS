@@ -1,3 +1,4 @@
+export type StrictDataRow = Record<string, unknown>;
 export type DataRow = Record<string, any>;
 export type ParsedData<TRow extends DataRow = DataRow> = TRow[];
 

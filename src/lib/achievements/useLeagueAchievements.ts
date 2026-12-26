@@ -17,9 +17,10 @@ interface UseLeagueAchievementsOptions {
 export function useLeagueAchievements(
   options?: UseLeagueAchievementsOptions
 ): LeagueAchievementsReport {
-  const { files, selectedSeason } = useDataStore(
+  const { eleccionesData, configuracionData, selectedSeason } = useDataStore(
     useShallow((s) => ({
-      files: s.files,
+      eleccionesData: s.files.elecciones?.data,
+      configuracionData: s.files.configuracion?.data,
       selectedSeason: s.selectedSeason,
     }))
   );
@@ -34,6 +35,8 @@ export function useLeagueAchievements(
     raceCategoryByName,
     globalTeamWinsCount,
     globalTeamPartialWinsCount,
+    workerAchievementsReport,
+    workerAchievementsSignature,
   } = useComputedStore(
     useShallow((s) => ({
       leaderboard: s.leaderboard,
@@ -45,37 +48,53 @@ export function useLeagueAchievements(
       raceCategoryByName: s.raceCategoryByName,
       globalTeamWinsCount: s.globalTeamWinsCount,
       globalTeamPartialWinsCount: s.globalTeamPartialWinsCount,
+      workerAchievementsReport: s.achievementsReport,
+      workerAchievementsSignature: s.achievementsSignature,
     }))
   );
 
   const storedCriteria = useMemo(
-    () => parseAchievementsCriteria(files.configuracion?.data),
-    [files.configuracion?.data]
+    () => parseAchievementsCriteria(configuracionData),
+    [configuracionData]
   );
 
+  const hasCustomOptions = Boolean(options?.overrideCriteria || options?.includeDisabled);
   const effectiveCriteria = options?.overrideCriteria ?? storedCriteria;
   const includeDisabled = options?.includeDisabled ?? false;
 
-  return useMemo(
-    () =>
-      computeLeagueAchievements({
-        season: selectedSeason,
-        files,
-        leaderboard,
-        uniqueRaces,
-        raceWinners,
-        cyclistMetadata,
-        playerByCyclist,
-        cyclistRoundMap,
-        raceCategoryByName,
-        globalTeamWinsCount,
-        globalTeamPartialWinsCount,
-        criteria: effectiveCriteria,
-        includeDisabled,
-      }),
-    [
+  const expectedSignature = useMemo(() => {
+    if (hasCustomOptions || !leaderboard.length) return "";
+    return [
       selectedSeason,
-      files,
+      leaderboard.length,
+      leaderboard[0]?.puntos ?? 0,
+      uniqueRaces.length,
+      eleccionesData?.length ?? 0,
+      JSON.stringify(storedCriteria),
+    ].join("|");
+  }, [
+    hasCustomOptions,
+    selectedSeason,
+    leaderboard,
+    uniqueRaces.length,
+    eleccionesData?.length,
+    storedCriteria,
+  ]);
+
+  const canUseWorkerReport =
+    !hasCustomOptions &&
+    workerAchievementsReport !== null &&
+    expectedSignature !== "" &&
+    workerAchievementsSignature === expectedSignature;
+
+  return useMemo(() => {
+    if (canUseWorkerReport && workerAchievementsReport) {
+      return workerAchievementsReport;
+    }
+
+    return computeLeagueAchievements({
+      season: selectedSeason,
+      elecciones: eleccionesData ?? [],
       leaderboard,
       uniqueRaces,
       raceWinners,
@@ -85,8 +104,24 @@ export function useLeagueAchievements(
       raceCategoryByName,
       globalTeamWinsCount,
       globalTeamPartialWinsCount,
-      effectiveCriteria,
+      criteria: effectiveCriteria,
       includeDisabled,
-    ]
-  );
+    });
+  }, [
+    canUseWorkerReport,
+    workerAchievementsReport,
+    selectedSeason,
+    eleccionesData,
+    leaderboard,
+    uniqueRaces,
+    raceWinners,
+    cyclistMetadata,
+    playerByCyclist,
+    cyclistRoundMap,
+    raceCategoryByName,
+    globalTeamWinsCount,
+    globalTeamPartialWinsCount,
+    effectiveCriteria,
+    includeDisabled,
+  ]);
 }

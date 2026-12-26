@@ -1,23 +1,21 @@
 import React, { useState, useEffect, Suspense } from "react";
 import { Toaster } from "sonner";
-import { useDataStore } from "./lib/stores/useDataStore";
+import { useDataStore, resolveRealtimeFileKey } from "./lib/stores/useDataStore";
 import { useShallow } from "zustand/react/shallow";
 import { useAppComputations } from "./lib/hooks/useAppComputations";
 import { AlertCircle } from "lucide-react";
 import { AppHeader } from "./components/AppHeader";
 import { OfflineIndicator } from "./components/ui/OfflineIndicator";
+import { MobilePWAInstallBanner } from "./components/pwa/MobilePWAInstallBanner";
 import { useLocation } from "react-router-dom";
 import { TableSkeleton } from "./components/ui/Skeleton";
 
 import { supabase } from "./supabase";
 import { useAuth } from "./lib/auth/AuthContext";
-
-import { AppState, FileState } from "./lib/types";
-
+import { FileState } from "./lib/types";
 import { usePageView } from "./lib/analytics/usePageView";
 import { Button } from "./components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "./components/ui/dialog";
-
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { useTheme } from "./lib/theme/ThemeContext";
 import { lazyWithRetry } from "./lib/utils/lazyWithRetry";
@@ -30,23 +28,14 @@ const GlobalCommandPalette = lazyWithRetry(() => import("./components/search/Glo
 
 export default function App() {
   const location = useLocation();
-  
-  
-  
-  
-
   const {
-    user,
     isAuthReady,
-    isLoggingIn,
     showFrameWarning,
     setShowFrameWarning,
     isAdmin,
     isSupabaseConfigured,
-    handleLogin,
-    handleLogout
   } = useAuth();
-  
+
   const [view, setView] = useState<"public" | "admin">("public");
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [mountNotifier, setMountNotifier] = useState(false);
@@ -82,45 +71,7 @@ export default function App() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
-  
-  
-  
-  
-  
 
-  
-  
-  
-  
-
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-
-
-  
-  
-
-
-  // Info tab states
-  
   const { files, fetchGlobalFile, initializeGlobalFiles } = useDataStore(useShallow((s) => ({
     files: s.files,
     fetchGlobalFile: s.fetchGlobalFile,
@@ -129,7 +80,7 @@ export default function App() {
 
   useAppComputations();
   const currentTabName = location.pathname.split("/")[1] || "season";
-  
+
   useEffect(() => {
     document.title = "Fantasy Ciclismo HLG";
   }, []);
@@ -153,13 +104,6 @@ export default function App() {
     ...(selectedCyclist && { selectedCyclist }),
   });
 
-  // Removed isAdmin and isSupabaseConfigured (handled by AuthProvider)
-
-  // Auth listener removed (handled by AuthProvider)
-
-
-
-
   // Automatically switch view mode based on admin status and current route
   useEffect(() => {
     if (!isAdmin) {
@@ -175,23 +119,14 @@ export default function App() {
     }
   }, [isAdmin, location.pathname]);
 
-  const essentialFiles = ["carreras", "ciclistas", "elecciones", "equipos", "puntos", "resultados"];
-  const allFilesUploaded = essentialFiles.every(
-    (key) => files[key as keyof AppState].data !== null,
-  );
-
-  // Removed the useEffect for calculatePoints as it is now handled by useAppComputations
-
-  // Supabase sync for global files
+  // Supabase sync for global files (season-scoped Realtime updates)
   useEffect(() => {
-    // Always initialize to load any cached localforage data
     initializeGlobalFiles(isSupabaseConfigured);
 
     if (!isAuthReady || !isSupabaseConfigured) {
       return;
     }
 
-    // Real-time subscription
     const channel = supabase
       .channel("global_files_changes")
       .on(
@@ -202,9 +137,23 @@ export default function App() {
           table: "global_files",
         },
         (payload) => {
-          const id = (payload.new as any)?.id || (payload.old as any)?.id;
-          if (id && typeof id === "string" && !id.includes("__chunk_")) {
-            fetchGlobalFile(id as keyof AppState, false, isSupabaseConfigured);
+          const recordId = (payload.new as any)?.id || (payload.old as any)?.id;
+          if (!recordId || typeof recordId !== "string") return;
+
+          const state = useDataStore.getState();
+          const logicalKey = resolveRealtimeFileKey(
+            recordId,
+            state.selectedSeason,
+            state.seasonOptions,
+            state.activeSeason
+          );
+          if (logicalKey) {
+            fetchGlobalFile(
+              logicalKey,
+              true,
+              isSupabaseConfigured,
+              logicalKey === "configuracion" ? undefined : state.selectedSeason
+            );
           }
         },
       )
@@ -215,45 +164,6 @@ export default function App() {
     };
   }, [isAuthReady, isSupabaseConfigured, initializeGlobalFiles, fetchGlobalFile]);
 
-  // Login handler removed (handled by AuthProvider)
-
-  // Logout handler removed (handled by AuthProvider)
-
-  
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-{/* Removed dead routines */}
-
-
-  
-
   const lastUpdatedDates = (Object.values(files) as FileState[])
     .map((f) => (f.updatedAt ? new Date(f.updatedAt).getTime() : 0))
     .filter((t) => t > 0);
@@ -261,9 +171,6 @@ export default function App() {
     lastUpdatedDates.length > 0
       ? new Date(Math.max(...lastUpdatedDates))
       : null;
-
-  
-
 
   const { theme } = useTheme();
 
@@ -281,6 +188,7 @@ export default function App() {
           </Suspense>
         )}
         <OfflineIndicator />
+        <MobilePWAInstallBanner />
           
           <Dialog open={showFrameWarning} onOpenChange={setShowFrameWarning}>
           <DialogContent className="sm:max-w-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl rounded-2xl">
@@ -292,16 +200,16 @@ export default function App() {
                 </div>
               </div>
               
-              <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-2">
+              <h3 className="text-xl font-semibold text-foreground mb-2">
                 Autenticación pausada
               </h3>
-              <p className="text-slate-600 dark:text-slate-300 text-sm mb-6 leading-relaxed">
+              <p className="text-muted-foreground text-sm mb-6 leading-relaxed">
                 El navegador está bloqueando la ventana emergente (pop-up) de inicio de sesión de Google.
               </p>
               
-              <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-4 mb-6">
-                <p className="text-sm font-medium text-slate-900 dark:text-slate-100 mb-2">Pasos para iniciar sesión:</p>
-                <ol className="text-sm text-slate-700 dark:text-slate-300 list-decimal pl-4 space-y-1">
+              <div className="bg-surface-subtle border border-border rounded-xl p-4 mb-6">
+                <p className="text-sm font-medium text-foreground mb-2">Pasos para iniciar sesión:</p>
+                <ol className="text-sm text-muted-foreground list-decimal pl-4 space-y-1">
                   <li>Permite las ventanas emergentes para este sitio en la configuración de la barra de direcciones de tu navegador (arriba a la derecha).</li>
                   <li>Vuelve a hacer click en "Iniciar sesión".</li>
                 </ol>
@@ -352,7 +260,7 @@ export default function App() {
             </div>
           )}
 
-          <Suspense fallback={<div className="p-8 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800"><TableSkeleton rows={8} /></div>}>
+          <Suspense fallback={<div className="p-8 bg-surface-card rounded-2xl shadow-sm border border-border"><TableSkeleton rows={8} /></div>}>
             {view === "admin" ? (
               <AdminLayout />
             ) : (

@@ -541,21 +541,30 @@ async function loadSingleSeasonFile(
   }
 
   try {
-    const { data: records, error } = await supabase
-      .from("global_files")
-      .select("*")
-      .in("id", candidates);
+    let orderedIds = candidates;
+    if (candidates.length > 1) {
+      const { data: metaRows, error: metaErr } = await supabase
+        .from("global_files")
+        .select("id")
+        .in("id", candidates);
 
-    if (error || !Array.isArray(records) || records.length === 0) {
-      return [];
+      if (metaErr || !Array.isArray(metaRows) || metaRows.length === 0) {
+        return [];
+      }
+      const existingSet = new Set(metaRows.map((r: any) => r.id));
+      orderedIds = candidates.filter((cid) => existingSet.has(cid));
     }
 
-    const ordered = candidates
-      .map((cid) => records.find((r) => r.id === cid))
-      .filter(Boolean);
-
     let fallbackEmpty: any[] = [];
-    for (const rec of ordered) {
+    for (const cid of orderedIds) {
+      const { data: rec, error } = await supabase
+        .from("global_files")
+        .select("*")
+        .eq("id", cid)
+        .maybeSingle();
+
+      if (error || !rec) continue;
+
       const loaded = await loadGlobalFileData(supabase, rec);
       if (loaded?.data && Array.isArray(loaded.data)) {
         if (loaded.data.length > 0) {

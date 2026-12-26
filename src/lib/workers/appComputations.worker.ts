@@ -3,28 +3,67 @@ import {
   type ComputeSeasonInput,
   type ComputedSeasonPayload,
 } from '../computations/computeSeasonData';
+import {
+  computeLeagueAchievements,
+  type ComputeLeagueAchievementsInput,
+} from '../achievements/achievementsEngine';
+import type { LeagueAchievementsReport } from '../achievements/types';
 
-export interface ComputeWorkerRequest {
-  requestId: number;
-  payload: ComputeSeasonInput;
-}
+export type ComputeWorkerRequest =
+  | {
+      type: 'COMPUTE_SEASON';
+      requestId: number;
+      payload: ComputeSeasonInput;
+    }
+  | {
+      type: 'COMPUTE_ACHIEVEMENTS';
+      requestId: number;
+      payload: ComputeLeagueAchievementsInput;
+    };
 
-export interface ComputeWorkerResponse {
-  requestId: number;
-  ok: boolean;
-  result?: ComputedSeasonPayload;
-  error?: string;
-}
+export type ComputeWorkerResponse =
+  | {
+      type: 'COMPUTE_SEASON';
+      requestId: number;
+      ok: boolean;
+      result?: ComputedSeasonPayload;
+      error?: string;
+    }
+  | {
+      type: 'COMPUTE_ACHIEVEMENTS';
+      requestId: number;
+      ok: boolean;
+      result?: LeagueAchievementsReport;
+      error?: string;
+    };
 
 self.onmessage = (event: MessageEvent<ComputeWorkerRequest>) => {
-  const { requestId, payload } = event.data;
+  const message = event.data;
   try {
-    const result = computeSeasonData(payload);
-    const response: ComputeWorkerResponse = { requestId, ok: true, result };
+    if (message.type === 'COMPUTE_ACHIEVEMENTS') {
+      const result = computeLeagueAchievements(message.payload);
+      const response: ComputeWorkerResponse = {
+        type: 'COMPUTE_ACHIEVEMENTS',
+        requestId: message.requestId,
+        ok: true,
+        result,
+      };
+      self.postMessage(response);
+      return;
+    }
+
+    const result = computeSeasonData(message.payload);
+    const response: ComputeWorkerResponse = {
+      type: 'COMPUTE_SEASON',
+      requestId: message.requestId,
+      ok: true,
+      result,
+    };
     self.postMessage(response);
   } catch (err) {
     const response: ComputeWorkerResponse = {
-      requestId,
+      type: message.type,
+      requestId: message.requestId,
       ok: false,
       error: err instanceof Error ? err.message : String(err),
     };

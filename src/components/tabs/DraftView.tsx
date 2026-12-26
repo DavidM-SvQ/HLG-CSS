@@ -18,6 +18,7 @@ import {
   PixelGhost,
 } from "../ui/PixelArtIcons";
 import { getVal } from '../../lib/data-processing';
+import { ScrollableTabStrip } from '../ui/ScrollableTabStrip';
 import { lazyWithRetry } from '../../lib/utils/lazyWithRetry';
 
 const DraftElections = lazyWithRetry(() => import('./draft/DraftElections').then(m => ({ default: m.DraftElections })));
@@ -89,16 +90,21 @@ export const DraftView = () => {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+          <h2 className="text-xl font-bold text-foreground">
             Draft {selectedSeason || "2026"}
           </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Información y resultados del draft.
           </p>
         </div>
-        <div className="flex bg-slate-200/75 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 p-1 rounded-xl self-start overflow-x-auto max-w-full gap-1">
+        <ScrollableTabStrip
+          ariaLabel="Subsecciones de Draft"
+          fadeSurface="pill"
+          className="bg-slate-200/75 dark:bg-surface-elevated border border-slate-200/80 dark:border-border-strong p-1 rounded-xl self-stretch md:self-start max-w-full"
+          innerClassName="gap-1"
+        >
           {[
             { id: "elecciones", label: "Elecciones", icon: PixelClipboard },
             { id: "datos", label: "Datos", icon: PixelSpreadsheet },
@@ -113,10 +119,10 @@ export const DraftView = () => {
                 type="button"
                 onClick={() => setDraftSubTab(tab.id as "elecciones" | "datos" | "comparaciones" | "estrategia" | "fantasma")}
                 className={cn(
-                  "px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5",
+                  "px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70",
                   draftSubTab === tab.id
-                    ? "bg-white dark:bg-slate-900 text-slate-950 dark:text-amber-300 shadow-xs font-bold"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-slate-700/50",
+                    ? "bg-surface-card text-foreground dark:text-amber-300 shadow-xs font-bold"
+                    : "text-muted-foreground hover:text-foreground hover:bg-surface-card/60 dark:hover:bg-surface-hover",
                 )}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -124,7 +130,7 @@ export const DraftView = () => {
               </button>
             );
           })}
-        </div>
+        </ScrollableTabStrip>
       </div>
 
       {/* Draft Global Summary Cards */}

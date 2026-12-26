@@ -12,6 +12,8 @@ import {
   PixelBarChart,
   PixelSpreadsheet,
 } from './ui/PixelArtIcons';
+import { ScrollableTabStrip } from './ui/ScrollableTabStrip';
+import { ScrollableTabStrip } from './ui/ScrollableTabStrip';
 
 type AdminTabId =
   | "configuracion"
@@ -45,9 +47,11 @@ const ADMIN_TABS: { id: AdminTabId; label: string; icon: React.ComponentType<{ c
 
 export function AdminNav({ adminTab, setAdminTab }: AdminNavProps) {
   return (
-    <nav
-      aria-label="Secciones de administración"
-      className="flex items-center gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-3.5 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+    <ScrollableTabStrip
+      ariaLabel="Secciones de administración"
+      fadeSurface="canvas"
+      className="border-b border-border pb-3.5"
+      innerClassName="gap-1.5"
     >
       {ADMIN_TABS.map((tab) => {
         const isActive = adminTab === tab.id;
@@ -62,10 +66,10 @@ export function AdminNav({ adminTab, setAdminTab }: AdminNavProps) {
             type="button"
             onClick={() => setAdminTab(tab.id)}
             className={cn(
-              "flex items-center gap-2 px-3.5 py-2 rounded-lg font-semibold text-sm whitespace-nowrap transition-colors cursor-pointer",
+              "flex items-center gap-2 px-3.5 py-2 rounded-lg font-semibold text-sm whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40",
               isActive
                 ? activeStyle
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/70",
+                : "text-muted-foreground hover:text-foreground hover:bg-surface-hover/70",
             )}
           >
             <tab.icon className={cn("w-4 h-4 shrink-0 transition-opacity", isActive ? "opacity-100" : "opacity-85")} />
@@ -73,6 +77,6 @@ export function AdminNav({ adminTab, setAdminTab }: AdminNavProps) {
           </button>
         );
       })}
-    </nav>
+    </ScrollableTabStrip>
   );
 }

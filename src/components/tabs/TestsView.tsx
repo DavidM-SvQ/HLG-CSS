@@ -1,13 +1,18 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { ResponsiveContainer, ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ZAxis, BarChart, Bar, Legend } from 'recharts';
 import { cn } from '../../lib/utils';
 import { ChartTooltip } from '../ui/ChartTooltip';
-import { TestsIdeasTracker } from './tests/TestsIdeasTracker';
 import { TestsCalendarHeatmap } from './tests/TestsCalendarHeatmap';
 import { useDataStore } from '../../lib/stores/useDataStore';
 import { useComputedStore } from '../../lib/stores/useComputedStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useTestsViewData } from './tests/hooks/useTestsViewData';
+import { lazyWithRetry } from '../../lib/utils/lazyWithRetry';
+import { TableSkeleton } from '../ui/Skeleton';
+
+const TestsIdeasTracker = lazyWithRetry(() =>
+  import('./tests/TestsIdeasTracker').then((m) => ({ default: m.TestsIdeasTracker }))
+);
 
 export function TestsView() {
   const files = useDataStore((s) => s.files);
@@ -37,18 +42,20 @@ export function TestsView() {
 
   return (
     <div className="space-y-6">
-      <TestsIdeasTracker />
+      <Suspense fallback={<div className="p-6 bg-surface-card rounded-2xl border border-border"><TableSkeleton rows={3} /></div>}>
+        <TestsIdeasTracker />
+      </Suspense>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <TestsCalendarHeatmap files={files} playerTeamMap={playerTeamMap} leaderboard={leaderboard} />
       </div>
 
-      <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm overflow-hidden">
-        <div className="px-6 py-5 border-b border-neutral-100 bg-neutral-50/50">
-          <h2 className="text-lg font-semibold text-neutral-900">
+      <div className="bg-surface-card border border-border rounded-2xl shadow-sm overflow-hidden">
+        <div className="px-6 py-5 border-b border-border-subtle bg-surface-subtle/60">
+          <h2 className="text-lg font-semibold text-foreground">
             Rendimiento Oculto (Draft Scouter/ROI)
           </h2>
-          <p className="text-sm text-neutral-500 mt-1">Busca los "Robos" del draft (elegido muy tarde y con muchos puntos) y las "Decepciones" (elegido top 10 y con 0 puntos).</p>
+          <p className="text-sm text-muted-foreground mt-1">Busca los "Robos" del draft (elegido muy tarde y con muchos puntos) y las "Decepciones" (elegido top 10 y con 0 puntos).</p>
         </div>
         <div className="p-6">
           <div className="h-[600px] w-full">
@@ -76,9 +83,9 @@ export function TestsView() {
                       <ChartTooltip 
                         {...props}
                         formatter={(_value, _name, item) => (
-                          <div className="mt-2 space-y-1 text-sm text-neutral-600">
-                            <p><span className="font-medium">Orden Draft:</span> {item.payload.pickOrder}</p>
-                            <p><span className="font-medium">Puntos Totales:</span> {Math.round(item.payload.puntos)}</p>
+                          <div className="mt-2 space-y-1 text-sm text-muted-foreground">
+                            <p><span className="font-medium text-foreground">Orden Draft:</span> {item.payload.pickOrder}</p>
+                            <p><span className="font-medium text-foreground">Puntos Totales:</span> {Math.round(item.payload.puntos)}</p>
                           </div>
                         )}
                         labelFormatter={() => null}
@@ -90,28 +97,28 @@ export function TestsView() {
                 </ScatterChart>
               </ResponsiveContainer>
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-neutral-400 italic">No hay datos de elecciones cargados</div>
+              <div className="w-full h-full flex items-center justify-center text-muted-foreground italic">No hay datos de elecciones cargados</div>
             )}
           </div>
         </div>
       </div>
       
-      <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm overflow-hidden">
-        <div className="px-6 py-5 border-b border-neutral-100 bg-neutral-50/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-surface-card border border-border rounded-2xl shadow-sm overflow-hidden">
+        <div className="px-6 py-5 border-b border-border-subtle bg-surface-subtle/60 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-neutral-900">
+            <h2 className="text-lg font-semibold text-foreground">
               Dependencia Estrella vs. Bloque (Desigualdad)
             </h2>
-            <p className="text-sm text-neutral-500 mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               Porcentaje de puntos aportados por el Top N de ciclistas con más puntos en la temporada frente al resto del bloque.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-neutral-700 whitespace-nowrap">Top Estrellas:</span>
+            <span className="text-sm font-semibold text-foreground whitespace-nowrap">Top Estrellas:</span>
             <select 
               value={dependencyTopCount}
               onChange={(e) => setDependencyTopCount(Number(e.target.value))}
-              className="bg-white border border-neutral-200 text-neutral-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2"
+              className="bg-surface-elevated border border-border-strong text-foreground text-sm rounded-lg focus:ring-amber-500 focus:border-amber-500 block p-2"
             >
               <option value={1}>Top 1</option>
               <option value={3}>Top 3</option>

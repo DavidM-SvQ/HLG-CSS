@@ -22,6 +22,7 @@ import { useAuth } from "../../lib/auth/AuthContext";
 import { useRecapVisibility } from "../../lib/config/recapConfig";
 import { RecapLockedCard } from "../recap/RecapLockedCard";
 import { TableSkeleton } from "../ui/Skeleton";
+import { ScrollableTabStrip } from "../ui/ScrollableTabStrip";
 import { lazyWithRetry } from "../../lib/utils/lazyWithRetry";
 import { EyeOff } from "lucide-react";
 
@@ -88,9 +89,14 @@ export const SeasonView = () => {
     >
       <div className="space-y-8">
         {/* Season Sub-tabs Navigation & Race Progress */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-4 md:mb-6">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 md:gap-4 mb-4 md:mb-6">
           {/* Sub-tabs Navigation */}
-          <div className="flex bg-slate-200/75 dark:bg-[#242934] border border-slate-200/80 dark:border-[#343b4a] p-1 rounded-xl w-full sm:w-auto overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] gap-1">
+          <ScrollableTabStrip
+            ariaLabel="Subsecciones de temporada"
+            fadeSurface="pill"
+            className="bg-slate-200/75 dark:bg-surface-elevated border border-slate-200/80 dark:border-border-strong p-1 rounded-xl w-full sm:w-auto sm:max-w-full"
+            innerClassName="gap-1"
+          >
             {[
               { id: "puntos", label: "Puntos", icon: PixelBarChart, visible: true },
               { id: "victorias", label: "Victorias", icon: PixelTrophy, visible: true },
@@ -113,10 +119,10 @@ export const SeasonView = () => {
                 key={tab.id}
                 onClick={() => setSeasonSubTab(tab.id as "puntos" | "victorias" | "rendimiento" | "h2h" | "multitemporada" | "recap" | "logros")}
                 className={cn(
-                  "flex-1 sm:flex-none flex items-center justify-center gap-1.5 md:gap-2 px-4 sm:px-5 py-2 rounded-lg font-bold text-xs md:text-sm transition-all duration-150 whitespace-nowrap cursor-pointer",
+                  "flex-none flex items-center justify-center gap-1.5 md:gap-2 px-3.5 sm:px-4 py-2 rounded-lg font-bold text-xs md:text-sm transition-all duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70",
                   seasonSubTab === tab.id
-                    ? "bg-white dark:bg-[#1a1d24] text-slate-950 dark:text-amber-300 shadow-xs"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-[#2c3240]"
+                    ? "bg-surface-card text-foreground dark:text-amber-300 shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-surface-card/60 dark:hover:bg-surface-hover"
                 )}
               >
                 <tab.icon className="w-4 h-4 shrink-0" />
@@ -124,7 +130,7 @@ export const SeasonView = () => {
                 {"hiddenForPublic" in tab && tab.hiddenForPublic && (
                   <span
                     title="Oculto al público (vista previa de administrador)"
-                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-200 dark:bg-[#343b4a] text-[10px] font-bold text-slate-600 dark:text-slate-300"
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-surface-subtle dark:bg-border-strong text-[10px] font-bold text-muted-foreground"
                   >
                     <EyeOff className="w-2.5 h-2.5" />
                     Oculto
@@ -132,23 +138,23 @@ export const SeasonView = () => {
                 )}
               </button>
             ))}
-          </div>
+          </ScrollableTabStrip>
 
           {/* Carreras Terminadas Metric (solo vistas de temporada única) */}
           {seasonSubTab !== "multitemporada" && (
-            <div className="flex items-center gap-3 px-4 py-2 bg-white dark:bg-[#1a1d24] rounded-xl border border-slate-200 dark:border-[#2f3644] shadow-2xs self-start sm:self-auto">
+            <div className="flex items-center gap-3 px-4 py-2 bg-surface-card rounded-xl border border-border shadow-2xs self-start sm:self-auto shrink-0">
               <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-400/15 flex items-center justify-center font-bold shrink-0 border border-amber-200/70 dark:border-amber-400/30">
                 <PixelCheckeredFlag className="w-5 h-5" />
               </div>
               <div className="flex flex-col">
-                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
                   Carreras Terminadas
                 </span>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-base font-black text-slate-900 dark:text-slate-50 tabular-nums">
+                  <span className="text-base font-black text-foreground tabular-nums">
                     {uniqueRaces?.length || 0}
                   </span>
-                  <span className="text-xs font-bold text-slate-400 dark:text-slate-500 tabular-nums">
+                  <span className="text-xs font-bold text-muted-foreground tabular-nums">
                     / {files?.carreras?.data?.length || 0}
                   </span>
                   {files?.carreras?.data?.length ? (

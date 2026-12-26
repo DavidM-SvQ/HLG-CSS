@@ -20,6 +20,7 @@ import {
   PixelCrown,
   PixelInfo,
 } from "../ui/PixelArtIcons";
+import { ScrollableTabStrip } from "../ui/ScrollableTabStrip";
 import { lazyWithRetry } from "../../lib/utils/lazyWithRetry";
 
 const EMPTY_CONFIG: ConfigItemRow[] = [];
@@ -127,9 +128,12 @@ export function PublicLayout() {
   const activeTab =
     tabs.find((t) => location.pathname.startsWith(t.path)) || tabs[0];
 
+  const showMobileTableSwitcher =
+    activeTab.id !== "info" && activeTab.id !== "hall-of-fame";
+
   return (
-    <div className="space-y-4 md:space-y-6">
-      {/* Contextual Hero Banner (full roadbook hero on /season, compact live race bar on other tabs) */}
+    <div className="space-y-3 md:space-y-5">
+      {/* Contextual Hero Banner (compact telemetry strip on mobile, full roadbook hero on desktop) */}
       <HeroContextBanner
         isHome={isHome}
         heroBannerEnabled={heroBannerEnabled}
@@ -138,8 +142,13 @@ export function PublicLayout() {
         currentTabPath={activeTab.path}
       />
 
-      {/* Public Tabs Navigation */}
-      <div className="flex items-center justify-start sm:justify-center lg:justify-start gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-3.5 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] relative">
+      {/* Public Tabs Navigation with automatic horizontal overflow fade & scroll cues */}
+      <ScrollableTabStrip
+        ariaLabel="Secciones principales"
+        fadeSurface="canvas"
+        className="border-b border-border pb-2.5 md:pb-3.5"
+        innerClassName="justify-start sm:justify-center lg:justify-start gap-1.5 relative"
+      >
         {tabs.map((tab) => {
           const isActive = location.pathname.startsWith(tab.path) || (tab.path === "/season" && location.pathname === "/");
           return (
@@ -147,10 +156,10 @@ export function PublicLayout() {
               key={tab.id}
               to={tab.path}
               className={cn(
-                "relative flex items-center gap-2 px-3.5 py-2 rounded-xl font-bold text-sm whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40",
+                "relative flex items-center gap-2 px-3 md:px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap shrink-0 transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40",
                 isActive
-                  ? "text-slate-950 dark:text-amber-300"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-slate-800/70",
+                  ? "text-foreground dark:text-amber-300"
+                  : "text-muted-foreground hover:text-foreground hover:bg-surface-hover/60",
               )}
             >
               {isActive && (
@@ -166,9 +175,9 @@ export function PublicLayout() {
                 {tab.label}
               </span>
             </Link>
-          )
+          );
         })}
-      </div>
+      </ScrollableTabStrip>
 
       {/* Seasonal Recap Announcement Banner (when active) */}
       <RecapAnnouncementBanner />
@@ -176,44 +185,46 @@ export function PublicLayout() {
       {/* Personalized Favorite Team Quick Summary Banner */}
       <MyTeamSummaryBanner />
 
-      {/* Mobile-only Table Display Mode Switcher (Lista por defecto vs Tarjetas) */}
-      <div className="flex md:hidden items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#1a1d24] border border-slate-200/80 dark:border-[#2f3644] shadow-2xs">
-        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-          Vista de tablas
-        </span>
-        <div
-          role="group"
-          aria-label="Modo de visualización de tablas en móvil"
-          className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#242934] border border-slate-200/70 dark:border-[#343b4a]"
-        >
-          <button
-            type="button"
-            onClick={() => setMobileTableView("list")}
-            className={cn(
-              "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer",
-              mobileTableView === "list"
-                ? "bg-white dark:bg-[#1a1d24] text-slate-900 dark:text-amber-300 shadow-2xs"
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-            )}
+      {/* Mobile-only Table Display Mode Switcher (shown only on routes with data tables) */}
+      {showMobileTableSwitcher && (
+        <div className="flex md:hidden items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-surface-card border border-border shadow-2xs">
+          <span className="text-xs font-semibold text-muted-foreground">
+            Vista de tablas
+          </span>
+          <div
+            role="group"
+            aria-label="Modo de visualización de tablas en móvil"
+            className="inline-flex items-center p-0.5 rounded-lg bg-surface-elevated border border-border-strong/70"
           >
-            <List className="w-3.5 h-3.5" />
-            <span>Lista</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileTableView("cards")}
-            className={cn(
-              "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer",
-              mobileTableView === "cards"
-                ? "bg-white dark:bg-[#1a1d24] text-slate-900 dark:text-amber-300 shadow-2xs"
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-            )}
-          >
-            <LayoutGrid className="w-3.5 h-3.5" />
-            <span>Tarjetas</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setMobileTableView("list")}
+              className={cn(
+                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer",
+                mobileTableView === "list"
+                  ? "bg-surface-card text-foreground dark:text-amber-300 shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <List className="w-3.5 h-3.5" />
+              <span>Lista</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileTableView("cards")}
+              className={cn(
+                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer",
+                mobileTableView === "cards"
+                  ? "bg-surface-card text-foreground dark:text-amber-300 shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>Tarjetas</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Tab Content */}
       <Suspense fallback={<div className="p-8"><TableSkeleton rows={8} /></div>}>

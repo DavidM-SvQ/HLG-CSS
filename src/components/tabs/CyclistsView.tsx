@@ -49,13 +49,13 @@ export const CyclistsView: React.FC = () => {
     >
       <div className="space-y-6">
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-neutral-200 pb-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-4">
           <div>
-            <h2 className="text-xl font-bold text-neutral-900 flex items-center gap-2">
-              <Bike className="w-6 h-6 text-blue-600" />
+            <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+              <Bike className="w-6 h-6 text-sky-600 dark:text-sky-400" />
               Ciclistas
             </h2>
-            <p className="text-sm text-neutral-500 mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               Rendimiento, estadísticas de draft, ciclistas libres, detalle individual y comparativa cara a cara.
             </p>
           </div>

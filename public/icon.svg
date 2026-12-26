@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <!-- Asphalt dark slate rounded badge background -->
+  <rect x="0" y="0" width="32" height="32" rx="6" fill="#171a21" />
+  <!-- Top 4-color Grand Tour jersey stripe -->
+  <rect x="4" y="2" width="6" height="2" fill="#facc15" />
+  <rect x="10" y="2" width="6" height="2" fill="#ec4899" />
+  <rect x="16" y="2" width="6" height="2" fill="#ef4444" />
+  <rect x="22" y="2" width="6" height="2" fill="#22c55e" />
+  <!-- Pixel Cyclist Emblem (20x20 centered at offset 6,6) -->
+  <g transform="translate(6, 7)">
+    <!-- Helmet -->
+    <rect x="11" y="2" width="4" height="1" fill="#0f172a" />
+    <rect x="10" y="3" width="1" height="2" fill="#0f172a" />
+    <rect x="11" y="3" width="3" height="1" fill="#fef08a" />
+    <rect x="14" y="3" width="2" height="1" fill="#eab308" />
+    <rect x="11" y="4" width="5" height="1" fill="#eab308" />
+    <!-- Face & sunglasses -->
+    <rect x="12" y="5" width="3" height="1" fill="#fdba74" />
+    <rect x="14" y="5" width="2" height="1" fill="#0f172a" />
+    <!-- Yellow Jersey Torso -->
+    <rect x="7" y="6" width="5" height="1" fill="#facc15" />
+    <rect x="6" y="7" width="6" height="2" fill="#eab308" />
+    <rect x="8" y="6" width="3" height="1" fill="#fef08a" />
+    <!-- Arm -->
+    <rect x="11" y="8" width="2" height="1" fill="#fdba74" />
+    <rect x="12" y="9" width="2" height="1" fill="#fdba74" />
+    <!-- Bib shorts & legs -->
+    <rect x="5" y="8" width="2" height="2" fill="#0f172a" />
+    <rect x="7" y="9" width="2" height="2" fill="#0f172a" />
+    <rect x="8" y="11" width="2" height="2" fill="#fdba74" />
+    <rect x="9" y="13" width="2" height="1" fill="#ffffff" />
+    <!-- Racing Frame -->
+    <rect x="5" y="11" width="7" height="1" fill="#ef4444" />
+    <rect x="12" y="10" width="2" height="1" fill="#ef4444" />
+    <rect x="13" y="11" width="1" height="3" fill="#ef4444" />
+    <rect x="14" y="9" width="2" height="1" fill="#94a3b8" />
+    <rect x="15" y="10" width="1" height="1" fill="#94a3b8" />
+    <rect x="7" y="12" width="1" height="2" fill="#ef4444" />
+    <rect x="8" y="13" width="4" height="1" fill="#ef4444" />
+    <!-- Rear Wheel -->
+    <rect x="3" y="12" width="3" height="1" fill="#cbd5e1" />
+    <rect x="2" y="13" width="1" height="3" fill="#cbd5e1" />
+    <rect x="6" y="13" width="1" height="3" fill="#cbd5e1" />
+    <rect x="3" y="16" width="3" height="1" fill="#cbd5e1" />
+    <rect x="4" y="14" width="1" height="1" fill="#facc15" />
+    <rect x="3" y="13" width="1" height="1" fill="#94a3b8" />
+    <rect x="5" y="15" width="1" height="1" fill="#94a3b8" />
+    <!-- Front Wheel -->
+    <rect x="13" y="12" width="3" height="1" fill="#cbd5e1" />
+    <rect x="12" y="13" width="1" height="3" fill="#cbd5e1" />
+    <rect x="16" y="13" width="1" height="3" fill="#cbd5e1" />
+    <rect x="13" y="16" width="3" height="1" fill="#cbd5e1" />
+    <rect x="14" y="14" width="1" height="1" fill="#facc15" />
+    <rect x="13" y="13" width="1" height="1" fill="#94a3b8" />
+    <rect x="15" y="15" width="1" height="1" fill="#94a3b8" />
+    <!-- Speed lines -->
+    <rect x="1" y="7" width="3" height="1" fill="#facc15" opacity="0.85" />
+    <rect x="2" y="9" width="2" height="1" fill="#facc15" opacity="0.55" />
+    <!-- Road strip -->
+    <rect x="1" y="18" width="18" height="1" fill="#64748b" />
+  </g>
+</svg>

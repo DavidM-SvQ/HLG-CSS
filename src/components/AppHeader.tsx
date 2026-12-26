@@ -20,6 +20,7 @@ import {
   PixelSliders,
 } from "./ui/PixelArtIcons";
 import { MyTeamSelector } from "./MyTeamSelector";
+import { PWAInstallButton } from "./pwa/PWAInstallButton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { useShallow } from "zustand/react/shallow";
 
@@ -31,7 +32,7 @@ interface AppHeaderProps {
 }
 
 const ICON_BTN_BASE =
-  "inline-flex items-center justify-center w-8 h-8 md:w-9 md:h-9 rounded-lg border border-slate-200/90 dark:border-[#343b4a] bg-slate-100/90 dark:bg-[#242934] text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-[#2e3442] hover:text-slate-900 dark:hover:text-slate-100 transition-colors cursor-pointer shrink-0";
+  "inline-flex items-center justify-center w-8 h-8 md:w-9 md:h-9 rounded-lg border border-border-strong/70 bg-surface-elevated text-muted-foreground hover:bg-surface-hover hover:text-foreground transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50";
 
 export function AppHeader({
   view,
@@ -93,43 +94,41 @@ export function AppHeader({
   const userDisplayName = user?.user_metadata?.full_name || user?.email || "Usuario";
 
   return (
-    <header className="bg-white/90 dark:bg-[#171a21]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-[#2a2f3b] sticky top-0 z-40 transition-colors shadow-2xs">
+    <header className="bg-surface-card/95 backdrop-blur-md border-b border-border sticky top-0 z-40 transition-colors shadow-2xs">
       {/* Subtle 3px Grand Tour cycling jersey accent bar */}
       <div className="cycling-jersey-stripe h-[3px] w-full" aria-hidden="true" />
-      <div className="max-w-7xl mx-auto px-4 md:px-6 py-2.5 md:py-3 flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5">
-        {/* Brand + Status */}
-        <div className="flex items-center gap-2.5 md:gap-3 min-w-0">
-          <div className="bg-amber-50 dark:bg-[#242934] border border-amber-300/80 dark:border-amber-400/35 p-1.5 rounded-xl shrink-0 shadow-2xs flex items-center justify-center">
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-2 md:py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-2">
+        {/* Brand + Clean Unboxed Metadata */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="bg-amber-50 dark:bg-surface-elevated border border-amber-300/80 dark:border-amber-400/35 p-1 md:p-1.5 rounded-xl shrink-0 shadow-2xs flex items-center justify-center">
             <PixelCyclistEmblem
-              className="w-7 h-7"
+              className="w-6 h-6 md:w-7 md:h-7"
               title="Fantasy Ciclismo HLG"
             />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-base md:text-lg font-extrabold tracking-tight text-slate-900 dark:text-slate-50 truncate">
+              <h1 className="text-sm sm:text-base md:text-lg font-extrabold tracking-tight text-foreground truncate">
                 Fantasy Ciclismo HLG
               </h1>
               {selectedSeason !== activeSeason && (
-                <span className="hidden sm:inline-flex items-center text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-sm bg-amber-100 dark:bg-amber-400/20 text-amber-900 dark:text-amber-300 border border-amber-300/70 dark:border-amber-400/30 shrink-0">
-                  Histórico {selectedSeason}
+                <span className="hidden sm:inline text-[11px] font-bold text-amber-700 dark:text-amber-300 shrink-0 tabular-nums">
+                  · Histórico {selectedSeason}
                 </span>
               )}
             </div>
-            <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 mt-0.5">
-              <span
-                className={cn(
-                  "text-[9px] md:text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded shrink-0",
-                  view === "admin"
-                    ? "bg-purple-100 dark:bg-purple-500/20 text-purple-800 dark:text-purple-300"
-                    : "bg-slate-100 dark:bg-[#242934] text-slate-700 dark:text-slate-300"
-                )}
-              >
-                {view === "admin" ? "Panel de Control" : "Cuaderno de Ruta"}
-              </span>
+            <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground leading-tight">
+              {view === "admin" && (
+                <>
+                  <span className="font-bold text-purple-700 dark:text-purple-300 shrink-0">
+                    Panel de Control
+                  </span>
+                  {lastUpdated && <span aria-hidden="true">·</span>}
+                </>
+              )}
               {lastUpdated && (
-                <span className="text-[10px] md:text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 min-w-0 tabular-nums">
-                  <Clock className="w-2.5 h-2.5 md:w-3 md:h-3 shrink-0" />
+                <span className="inline-flex items-center gap-1 min-w-0 tabular-nums">
+                  <Clock className="w-2.5 h-2.5 md:w-3 md:h-3 shrink-0 opacity-80" />
                   <span className="truncate">
                     Act: {lastUpdated.toLocaleDateString()}{" "}
                     {lastUpdated.toLocaleTimeString([], {
@@ -141,7 +140,7 @@ export function AppHeader({
               )}
               {isSyncing && (
                 <span
-                  className="inline-flex items-center gap-1 text-[10px] md:text-xs font-medium text-amber-700 dark:text-amber-400"
+                  className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-400"
                   role="status"
                   aria-live="polite"
                 >
@@ -151,7 +150,7 @@ export function AppHeader({
               )}
               {!isSyncing && isOffline && (
                 <span
-                  className="inline-flex items-center gap-1 text-[10px] md:text-xs font-medium text-slate-500 dark:text-slate-400"
+                  className="inline-flex items-center gap-1 font-medium text-muted-foreground"
                   title="Mostrando datos guardados en caché local"
                 >
                   <WifiOff className="w-3 h-3 shrink-0" />
@@ -166,7 +165,7 @@ export function AppHeader({
         <div className="flex items-center justify-end gap-1.5 md:gap-2 w-full md:w-auto shrink-0">
           {/* Season Selector (compact, always visible) */}
           <div
-            className="flex items-center gap-1.5 h-8 md:h-9 bg-slate-100/90 dark:bg-[#242934] border border-slate-200/90 dark:border-[#343b4a] rounded-lg px-2 md:px-2.5 shrink-0"
+            className="flex items-center gap-1.5 h-8 md:h-9 bg-surface-elevated border border-border-strong/70 rounded-lg px-2 md:px-2.5 shrink-0"
             title="Cambiar temporada"
           >
             <PixelCalendar className="w-4 h-4 shrink-0" />
@@ -176,13 +175,13 @@ export function AppHeader({
                 setSelectedSeason(e.target.value, isSupabaseConfigured)
               }
               aria-label="Seleccionar temporada"
-              className="bg-transparent text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-none cursor-pointer pr-0.5 max-w-[130px] sm:max-w-[175px] truncate"
+              className="bg-transparent text-xs font-bold text-foreground focus:outline-none cursor-pointer pr-0.5 max-w-[125px] sm:max-w-[175px] truncate"
             >
               {visibleOptions.map((opt) => (
                 <option
                   key={opt.id}
                   value={opt.id}
-                  className="bg-white dark:bg-[#1a1d24] text-slate-900 dark:text-slate-100"
+                  className="bg-surface-card text-foreground"
                 >
                   {opt.label}
                 </option>
@@ -231,6 +230,9 @@ export function AppHeader({
               <span>{isDark ? "Modo claro" : "Modo oscuro"}</span>
             </TooltipContent>
           </Tooltip>
+
+          {/* In-App PWA Install Button (hidden automatically in standalone mode) */}
+          <PWAInstallButton />
 
           {/* Admin View Switcher (compact icon pair) */}
           {isAdmin && (

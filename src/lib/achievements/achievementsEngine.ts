@@ -1,4 +1,4 @@
-import { AppState, CyclistMetadata, PlayerScore } from "../types";
+import { AppState, CyclistMetadata, EleccionRow, PlayerScore } from "../types";
 import { PartialWinsSummary } from "../stores/useComputedStore";
 import {
   isGrandTour,
@@ -275,7 +275,8 @@ function computeCollectorTitle(unlockedCount: number, totalCount: number): strin
 
 export interface ComputeLeagueAchievementsInput {
   season: string;
-  files: AppState;
+  files?: Partial<AppState>;
+  elecciones?: EleccionRow[];
   leaderboard: PlayerScore[];
   uniqueRaces: string[];
   raceWinners: Record<string, string>;
@@ -295,6 +296,7 @@ export function computeLeagueAchievements(
   const {
     season,
     files,
+    elecciones,
     leaderboard,
     uniqueRaces,
     raceWinners,
@@ -389,7 +391,11 @@ export function computeLeagueAchievements(
   });
 
   // Also include 0-point drafted cyclists from elecciones so round medians are accurate
-  const eleccionesRows = Array.isArray(files?.elecciones?.data) ? files.elecciones.data : [];
+  const eleccionesRows = Array.isArray(elecciones)
+    ? elecciones
+    : Array.isArray(files?.elecciones?.data)
+      ? files.elecciones.data
+      : [];
   const teamLookupByPlayer = new Map<string, string>();
   activeTeams.forEach((t) => {
     teamLookupByPlayer.set(t.jugador.toLowerCase(), t.nombreEquipo || t.jugador);
